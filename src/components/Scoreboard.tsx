@@ -218,36 +218,34 @@ export function Scoreboard({ match, innings, flash }: ScoreboardProps) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {firstInnings ? (
-              <div className="inline-flex items-center gap-2 rounded-xl bg-black/25 px-3 py-1.5 text-xs text-chalk/85">
-                <TeamBadge
-                  shortName={firstInnings.battingTeamShort}
-                  name={firstInnings.battingTeamName}
-                  size="xs"
-                  tone="ghost"
-                />
-                <span>
-                  vs <strong>{firstInnings.battingTeamName}</strong>{' '}
-                  <span className="font-scoreboard text-sm font-bold text-straw">
+            <div className="inline-flex flex-wrap items-center gap-2 rounded-xl bg-black/25 px-3 py-1.5 text-xs text-chalk/90">
+              <TeamBadge
+                shortName={match.teamAShort}
+                name={match.teamAName}
+                size="xs"
+                tone="ghost"
+              />
+              <strong>{match.teamAName}</strong>
+              <span className="font-display font-bold uppercase text-straw">
+                vs
+              </span>
+              <TeamBadge
+                shortName={match.teamBShort}
+                name={match.teamBName}
+                size="xs"
+                tone="ghost"
+              />
+              <strong>{match.teamBName}</strong>
+              {firstInnings && (
+                <span className="ml-1 border-l border-chalk/20 pl-2 text-chalk/80">
+                  1st Inn ({firstInnings.battingTeamShort}):{' '}
+                  <strong className="font-scoreboard text-sm text-straw">
                     {firstInnings.runs}/{firstInnings.wickets}
-                  </span>{' '}
+                  </strong>{' '}
                   ({formatOvers(firstInnings.balls)} ov)
                 </span>
-              </div>
-            ) : (
-              <div className="inline-flex items-center gap-2 rounded-xl bg-black/25 px-3 py-1.5 text-xs text-chalk/85">
-                <TeamBadge
-                  shortName={innings.bowlingTeamShort}
-                  name={innings.bowlingTeamName}
-                  size="xs"
-                  tone="ghost"
-                />
-                <span>
-                  vs <strong>{innings.bowlingTeamName}</strong>{' '}
-                  <span className="text-chalk/65">(Bowling)</span>
-                </span>
-              </div>
-            )}
+              )}
+            </div>
 
             {match.tossWinner && (
               <span className="inline-flex items-center gap-1.5 rounded-xl border border-straw/25 bg-black/25 px-3 py-1.5 text-xs font-medium text-chalk/85">
