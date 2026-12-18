@@ -185,7 +185,14 @@ export function Scoreboard({ match, innings, flash }: ScoreboardProps) {
           <span className="rounded-md bg-white/10 px-2 py-0.5 font-display text-xs font-bold uppercase tracking-wider text-straw">
             Match {match.matchNumber}
           </span>
-          <span>{match.stage}</span>
+          <span className="font-display font-bold uppercase tracking-wider text-chalk">
+            {match.teamAName} <span className="text-straw">vs</span>{' '}
+            {match.teamBName}
+          </span>
+          <span aria-hidden="true" className="opacity-45">
+            •
+          </span>
+          <span className="text-chalk/70">{match.stage}</span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <ViewCountBadge matchId={match.id} isLive variant="hero" />
@@ -221,48 +228,39 @@ export function Scoreboard({ match, innings, flash }: ScoreboardProps) {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
-            <div className="inline-flex flex-wrap items-center gap-2 rounded-xl bg-black/25 px-3 py-1.5 text-xs text-chalk/90">
-              <TeamBadge
-                shortName={match.teamAShort}
-                name={match.teamAName}
-                size="xs"
-                tone="ghost"
-              />
-              <strong>{match.teamAName}</strong>
-              <span className="font-display font-bold uppercase text-straw">
-                vs
-              </span>
-              <TeamBadge
-                shortName={match.teamBShort}
-                name={match.teamBName}
-                size="xs"
-                tone="ghost"
-              />
-              <strong>{match.teamBName}</strong>
+          {(firstInnings || match.tossWinner) && (
+            <div className="flex flex-wrap items-center gap-2">
               {firstInnings && (
-                <span className="ml-1 border-l border-chalk/20 pl-2 text-chalk/80">
-                  1st Inn ({firstInnings.battingTeamShort}):{' '}
-                  <strong className="font-scoreboard text-sm text-straw">
-                    {firstInnings.runs}/{firstInnings.wickets}
-                  </strong>{' '}
-                  ({formatOvers(firstInnings.balls)} ov)
+                <div className="inline-flex items-center gap-2 rounded-xl bg-black/25 px-3 py-1.5 text-xs text-chalk/90">
+                  <TeamBadge
+                    shortName={firstInnings.battingTeamShort}
+                    name={firstInnings.battingTeamName}
+                    size="xs"
+                    tone="ghost"
+                  />
+                  <span>
+                    1st Inn ({firstInnings.battingTeamName}):{' '}
+                    <strong className="font-scoreboard text-sm text-straw">
+                      {firstInnings.runs}/{firstInnings.wickets}
+                    </strong>{' '}
+                    ({formatOvers(firstInnings.balls)} ov)
+                  </span>
+                </div>
+              )}
+
+              {match.tossWinner && (
+                <span className="inline-flex items-center gap-1.5 rounded-xl border border-straw/25 bg-black/25 px-3 py-1.5 text-xs font-medium text-chalk/85">
+                  <span className="font-display font-bold uppercase tracking-wider text-straw">
+                    Toss:
+                  </span>
+                  <span>
+                    <strong>{match.tossWinner}</strong> won &amp; chose to{' '}
+                    <strong>{match.tossDecision === 'bowl' ? 'bowl' : 'bat'}</strong>
+                  </span>
                 </span>
               )}
             </div>
-
-            {match.tossWinner && (
-              <span className="inline-flex items-center gap-1.5 rounded-xl border border-straw/25 bg-black/25 px-3 py-1.5 text-xs font-medium text-chalk/85">
-                <span className="font-display font-bold uppercase tracking-wider text-straw">
-                  Toss:
-                </span>
-                <span>
-                  <strong>{match.tossWinner}</strong> won &amp; chose to{' '}
-                  <strong>{match.tossDecision === 'bowl' ? 'bowl' : 'bat'}</strong>
-                </span>
-              </span>
-            )}
-          </div>
+          )}
         </div>
 
         {/* Big Score Counter */}
