@@ -25,6 +25,8 @@ def compute_player_history_docs(
         team_short: str,
         role: str = "BAT",
         is_captain: bool = False,
+        is_vice_captain: bool = False,
+        is_wicketkeeper: bool = False,
     ) -> dict[str, Any]:
         doc = players_by_id.get(player_id)
         if doc is None:
@@ -36,6 +38,8 @@ def compute_player_history_docs(
                 "teamShort": team_short,
                 "role": role,
                 "isCaptain": is_captain,
+                "isViceCaptain": is_vice_captain,
+                "isWicketkeeper": is_wicketkeeper,
                 "matchesPlayed": 0,
                 "inningsBatted": 0,
                 "runs": 0,
@@ -77,6 +81,10 @@ def compute_player_history_docs(
                 team_short=t_short,
                 role=str(p.get("role", "BAT")),
                 is_captain=bool(p.get("isCaptain", False)),
+                is_vice_captain=bool(p.get("isViceCaptain", False)),
+                is_wicketkeeper=bool(
+                    p.get("isWicketkeeper", False) or p.get("role") == "WK"
+                ),
             )
 
     seen_matches: set[str] = set()

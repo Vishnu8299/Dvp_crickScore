@@ -118,7 +118,18 @@ export function PlayerDetailPage() {
                 </span>
                 {playerHistory.isCaptain && (
                   <span className="rounded bg-straw px-2 py-0.5 font-display text-xs font-extrabold uppercase tracking-wider text-deep-green">
-                    Captain
+                    Captain (C)
+                  </span>
+                )}
+                {playerHistory.isViceCaptain && (
+                  <span className="rounded border border-straw/60 bg-straw/20 px-2 py-0.5 font-display text-xs font-extrabold uppercase tracking-wider text-straw">
+                    Vice-Captain (VC)
+                  </span>
+                )}
+                {(playerHistory.isWicketkeeper ||
+                  playerHistory.role === 'WK') && (
+                  <span className="rounded bg-white/15 px-2 py-0.5 font-display text-xs font-extrabold uppercase tracking-wider text-chalk">
+                    Wicketkeeper (WK)
                   </span>
                 )}
               </div>

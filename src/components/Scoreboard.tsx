@@ -1,7 +1,9 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   formatOvers,
+  formatPlayerDisplayName,
   formatRunRate,
+  useTeams,
   type BallEvent,
   type Innings,
   type Match,
@@ -60,6 +62,7 @@ function getCurrentOverBalls(innings: Innings): {
 }
 
 export function Scoreboard({ match, innings, flash }: ScoreboardProps) {
+  const { teams } = useTeams();
   const maxBalls = innings.maxOvers * 6;
   const ballsLeft = Math.max(0, maxBalls - innings.balls);
   const isPowerplay = innings.balls < 18;
@@ -317,7 +320,7 @@ export function Scoreboard({ match, innings, flash }: ScoreboardProps) {
                   </span>
                 </div>
                 <p className="mt-0.5 truncate font-display text-lg font-extrabold uppercase tracking-wide text-chalk sm:text-xl">
-                  {striker.name}
+                  {formatPlayerDisplayName(striker.playerId, striker.name, teams)}
                 </p>
               </div>
               <div className="shrink-0 text-right">
@@ -341,7 +344,11 @@ export function Scoreboard({ match, innings, flash }: ScoreboardProps) {
                   Non-Striker
                 </span>
                 <p className="mt-0.5 truncate font-display text-lg font-extrabold uppercase tracking-wide text-chalk/95 sm:text-xl">
-                  {nonStriker.name}
+                  {formatPlayerDisplayName(
+                    nonStriker.playerId,
+                    nonStriker.name,
+                    teams,
+                  )}
                 </p>
               </div>
               <div className="shrink-0 text-right">
@@ -371,7 +378,11 @@ export function Scoreboard({ match, innings, flash }: ScoreboardProps) {
                   </span>
                 </div>
                 <p className="mt-0.5 truncate font-display text-lg font-extrabold uppercase tracking-wide text-chalk sm:text-xl">
-                  {currentBowler.name}
+                  {formatPlayerDisplayName(
+                    currentBowler.playerId,
+                    currentBowler.name,
+                    teams,
+                  )}
                 </p>
               </div>
               <div className="shrink-0 text-right">

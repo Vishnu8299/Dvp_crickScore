@@ -848,3 +848,63 @@ def test_delete_team_endpoint_and_match_guard(client: TestClient):
     assert client.delete(f"/api/teams/{t1['id']}", headers=headers).status_code == 404
 
 
+def test_player_captain_vc_and_wicketkeeper_flags(client: TestClient):
+    headers = {"Authorization": "Bearer valid-allowed"}
+
+    team = client.post(
+        "/api/teams",
+        headers=headers,
+        json={"name": "Warriors", "village": "Warriors", "shortName": "WAR"},
+    ).json()
+
+    p1 = client.post(
+        f"/api/teams/{team['id']}/players",
+        headers=headers,
+        json={
+            "name": "Leader One",
+            "role": "BAT",
+            "isCaptain": True,
+            "isWicketkeeper": True,
+        },
+    ).json()
+    assert p1["isCaptain"] is True
+    assert p1["isWicketkeeper"] is True
+
+    p2 = client.post(
+        f"/api/teams/{team['id']}/players",
+        headers=headers,
+        json={
+            "name": "Deputy Two",
+            "role": "AR",
+            "isViceCaptain": True,
+        },
+    ).json()
+    assert p2["isViceCaptain"] is True
+
+    # Reassign Captain to p2 -> p1 loses isCaptain automatically
+    upd = client.put(
+        f"/api/teams/{team['id']}/players/{p2['id']}",
+        headers=headers,
+        json={
+            "name": "Deputy Two",
+            "role": "AR",
+            "isCaptain": True,
+            "isViceCaptain": False,
+            "isWicketkeeper": False,
+        },
+    )
+    assert upd.status_code == 200
+    roster = {p["id"]: p for p in upd.json()["players"]}
+    assert roster[p1["id"]].get("isCaptain") is False
+    assert roster[p1["id"]].get("isWicketkeeper") is True
+    assert roster[p2["id"]].get("isCaptain") is True
+
+    # Verify player_history reflects C and WK flags
+    h1 = client.get(f"/api/players/{p1['id']}/history").json()
+    h2 = client.get(f"/api/players/{p2['id']}/history").json()
+    assert h1["isWicketkeeper"] is True
+    assert h1["isCaptain"] is False
+    assert h2["isCaptain"] is True
+
+
+

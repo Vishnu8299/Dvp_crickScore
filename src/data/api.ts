@@ -857,7 +857,13 @@ export async function removeTeam(teamId: string): Promise<void> {
 
 export async function addPlayer(
   teamId: string,
-  input: { name: string; role?: PlayerRole; isCaptain?: boolean },
+  input: {
+    name: string;
+    role?: PlayerRole;
+    isCaptain?: boolean;
+    isViceCaptain?: boolean;
+    isWicketkeeper?: boolean;
+  },
 ): Promise<Player | null> {
   const created = await apiRequest<Player>(`/api/teams/${teamId}/players`, {
     method: 'POST',
@@ -865,6 +871,8 @@ export async function addPlayer(
       name: input.name,
       role: input.role ?? 'BAT',
       ...(input.isCaptain ? { isCaptain: true } : {}),
+      ...(input.isViceCaptain ? { isViceCaptain: true } : {}),
+      ...(input.isWicketkeeper ? { isWicketkeeper: true } : {}),
     },
   });
   await Promise.all([fetchInitialTeams(), fetchInitialMatches()]);
@@ -874,7 +882,13 @@ export async function addPlayer(
 export async function updatePlayer(
   teamId: string,
   playerId: string,
-  input: { name: string; role: PlayerRole; isCaptain?: boolean },
+  input: {
+    name: string;
+    role: PlayerRole;
+    isCaptain?: boolean;
+    isViceCaptain?: boolean;
+    isWicketkeeper?: boolean;
+  },
 ): Promise<void> {
   await apiRequest<Team>(`/api/teams/${teamId}/players/${playerId}`, {
     method: 'PUT',
@@ -1440,4 +1454,26 @@ export function useMatchSummary(matchId: string | undefined) {
   );
 
   return { summary, fallbackMatch, notFound, loading, error };
+}
+
+export function getPlayerRoleTags(playerId: string, teams: Team[]): string {
+  for (const team of teams) {
+    const p = team.players.find((pl) => pl.id === playerId);
+    if (!p) continue;
+    const tags: string[] = [];
+    if (p.isCaptain) tags.push('c');
+    if (p.isViceCaptain) tags.push('vc');
+    if (p.isWicketkeeper || p.role === 'WK') tags.push('wk');
+    return tags.length > 0 ? `(${tags.join(', ')})` : '';
+  }
+  return '';
+}
+
+export function formatPlayerDisplayName(
+  playerId: string,
+  name: string,
+  teams: Team[],
+): string {
+  const tags = getPlayerRoleTags(playerId, teams);
+  return tags ? `${name} ${tags}` : name;
 }

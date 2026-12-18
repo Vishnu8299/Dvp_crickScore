@@ -42,6 +42,16 @@ export function PlayerCard({ player, index, history }: PlayerCardProps) {
                   C
                 </span>
               )}
+              {player.isViceCaptain && (
+                <span className="shrink-0 rounded-md border border-straw/60 bg-straw/20 px-1.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-deep-green dark:text-straw">
+                  VC
+                </span>
+              )}
+              {(player.isWicketkeeper || player.role === 'WK') && (
+                <span className="shrink-0 rounded-md bg-deep-green/10 px-1.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-deep-green dark:bg-white/15 dark:text-chalk">
+                  WK
+                </span>
+              )}
             </div>
             {history && history.matchesPlayed > 0 && (
               <p className="font-scoreboard text-xs font-semibold text-deep-green/65 dark:text-straw/80">

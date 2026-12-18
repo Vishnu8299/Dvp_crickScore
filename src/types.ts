@@ -5,6 +5,8 @@ export interface Player {
   name: string;
   role: PlayerRole;
   isCaptain?: boolean;
+  isViceCaptain?: boolean;
+  isWicketkeeper?: boolean;
 }
 
 export interface Team {
@@ -204,6 +206,8 @@ export interface PlayerHistory {
   teamShort: string;
   role: PlayerRole;
   isCaptain: boolean;
+  isViceCaptain?: boolean;
+  isWicketkeeper?: boolean;
   matchesPlayed: number;
   inningsBatted: number;
   runs: number;

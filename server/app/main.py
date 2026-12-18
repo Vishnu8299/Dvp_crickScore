@@ -81,12 +81,16 @@ class PlayerCreate(BaseModel):
     name: str = Field(min_length=1)
     role: Literal["BAT", "BOWL", "AR", "WK"] = "BAT"
     isCaptain: bool = False
+    isViceCaptain: bool = False
+    isWicketkeeper: bool = False
 
 
 class PlayerUpdate(BaseModel):
     name: str = Field(min_length=1)
     role: Literal["BAT", "BOWL", "AR", "WK"]
     isCaptain: bool = False
+    isViceCaptain: bool = False
+    isWicketkeeper: bool = False
 
 
 class MatchCreate(BaseModel):
@@ -567,10 +571,24 @@ async def add_player(team_id: str, payload: PlayerCreate) -> dict[str, Any]:
     }
     if payload.isCaptain:
         player["isCaptain"] = True
+    if payload.isViceCaptain:
+        player["isViceCaptain"] = True
+    if payload.isWicketkeeper or payload.role == "WK":
+        player["isWicketkeeper"] = True
+
+    updated_players = []
+    for p in existing_players:
+        copied = copy.deepcopy(p)
+        if payload.isCaptain and copied.get("isCaptain"):
+            copied["isCaptain"] = False
+        if payload.isViceCaptain and copied.get("isViceCaptain"):
+            copied["isViceCaptain"] = False
+        updated_players.append(copied)
+    updated_players.append(player)
 
     await db["teams"].update_one(
         {"id": team_id},
-        {"$push": {"players": player}},
+        {"$set": {"players": updated_players}},
     )
 
     # Sync newly registered player into any active live match for this team
@@ -638,10 +656,17 @@ async def update_player(
                 "name": payload.name.strip(),
                 "role": payload.role,
                 "isCaptain": bool(payload.isCaptain),
+                "isViceCaptain": bool(payload.isViceCaptain),
+                "isWicketkeeper": bool(payload.isWicketkeeper or payload.role == "WK"),
             }
             updated_players.append(next_p)
         else:
-            updated_players.append(p)
+            copied = copy.deepcopy(p)
+            if payload.isCaptain and copied.get("isCaptain"):
+                copied["isCaptain"] = False
+            if payload.isViceCaptain and copied.get("isViceCaptain"):
+                copied["isViceCaptain"] = False
+            updated_players.append(copied)
 
     if not found:
         raise HTTPException(status_code=404, detail="Player not found.")

@@ -76,6 +76,9 @@ export function AdminPage() {
   const [editingPlayerId, setEditingPlayerId] = useState<string | null>(null);
   const [playerName, setPlayerName] = useState('');
   const [playerRole, setPlayerRole] = useState<PlayerRole>('BAT');
+  const [isCaptain, setIsCaptain] = useState(false);
+  const [isViceCaptain, setIsViceCaptain] = useState(false);
+  const [isWicketkeeper, setIsWicketkeeper] = useState(false);
   const [playerError, setPlayerError] = useState('');
   const [removePlayerTarget, setRemovePlayerTarget] = useState<{
     teamId: string;
@@ -202,19 +205,26 @@ export function AdminPage() {
     }
     setPlayerError('');
     try {
+      const payload = {
+        name: playerName,
+        role: playerRole,
+        isCaptain,
+        isViceCaptain,
+        isWicketkeeper: isWicketkeeper || playerRole === 'WK',
+      };
       if (editingPlayerId) {
-        await updatePlayer(selectedTeamId, editingPlayerId, {
-          name: playerName,
-          role: playerRole,
-        });
+        await updatePlayer(selectedTeamId, editingPlayerId, payload);
         showToast('Player updated', 'success');
       } else {
-        await addPlayer(selectedTeamId, { name: playerName, role: playerRole });
+        await addPlayer(selectedTeamId, payload);
         showToast('Player added', 'success');
       }
       setEditingPlayerId(null);
       setPlayerName('');
       setPlayerRole('BAT');
+      setIsCaptain(false);
+      setIsViceCaptain(false);
+      setIsWicketkeeper(false);
     } catch (err) {
       const msg =
         err instanceof Error ? err.message : 'Failed to save player.';
@@ -223,10 +233,20 @@ export function AdminPage() {
     }
   };
 
-  const startEditPlayer = (id: string, name: string, role: PlayerRole) => {
+  const startEditPlayer = (
+    id: string,
+    name: string,
+    role: PlayerRole,
+    captain?: boolean,
+    viceCaptain?: boolean,
+    wicketkeeper?: boolean,
+  ) => {
     setEditingPlayerId(id);
     setPlayerName(name);
     setPlayerRole(role);
+    setIsCaptain(Boolean(captain));
+    setIsViceCaptain(Boolean(viceCaptain));
+    setIsWicketkeeper(Boolean(wicketkeeper || role === 'WK'));
     setPlayerError('');
   };
 
@@ -604,9 +624,11 @@ export function AdminPage() {
                 </label>
                 <select
                   value={playerRole}
-                  onChange={(e) =>
-                    setPlayerRole(e.target.value as PlayerRole)
-                  }
+                  onChange={(e) => {
+                    const nextRole = e.target.value as PlayerRole;
+                    setPlayerRole(nextRole);
+                    if (nextRole === 'WK') setIsWicketkeeper(true);
+                  }}
                   className="w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2.5 text-sm font-semibold text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
                 >
                   {ROLES.map((r) => (
@@ -615,6 +637,57 @@ export function AdminPage() {
                     </option>
                   ))}
                 </select>
+              </div>
+
+              <div>
+                <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+                  Team Designations
+                </span>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !isCaptain;
+                      setIsCaptain(next);
+                      if (next) setIsViceCaptain(false);
+                    }}
+                    className={`rounded-xl border px-3 py-2 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
+                      isCaptain
+                        ? 'border-straw bg-straw text-deep-green shadow-sm'
+                        : 'border-deep-green/20 bg-chalk text-deep-green/80 hover:border-deep-green/40 dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk/80'
+                    }`}
+                  >
+                    {isCaptain ? '✓ Captain (C)' : 'Captain (C)'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = !isViceCaptain;
+                      setIsViceCaptain(next);
+                      if (next) setIsCaptain(false);
+                    }}
+                    className={`rounded-xl border px-3 py-2 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
+                      isViceCaptain
+                        ? 'border-deep-green bg-deep-green text-straw shadow-sm dark:border-straw dark:bg-straw/25 dark:text-straw'
+                        : 'border-deep-green/20 bg-chalk text-deep-green/80 hover:border-deep-green/40 dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk/80'
+                    }`}
+                  >
+                    {isViceCaptain ? '✓ Vice-Captain (VC)' : 'Vice-Captain (VC)'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setIsWicketkeeper((v) => !v)}
+                    className={`rounded-xl border px-3 py-2 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
+                      isWicketkeeper || playerRole === 'WK'
+                        ? 'border-ball-red bg-ball-red text-chalk shadow-sm'
+                        : 'border-deep-green/20 bg-chalk text-deep-green/80 hover:border-deep-green/40 dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk/80'
+                    }`}
+                  >
+                    {isWicketkeeper || playerRole === 'WK'
+                      ? '✓ Wicketkeeper (WK)'
+                      : 'Wicketkeeper (WK)'}
+                  </button>
+                </div>
               </div>
 
               {playerError && (
@@ -637,6 +710,9 @@ export function AdminPage() {
                       setEditingPlayerId(null);
                       setPlayerName('');
                       setPlayerRole('BAT');
+                      setIsCaptain(false);
+                      setIsViceCaptain(false);
+                      setIsWicketkeeper(false);
                       setPlayerError('');
                     }}
                     className="min-h-[44px] rounded-xl border border-deep-green/20 px-4 font-display text-sm font-bold uppercase tracking-wider dark:border-straw/25"
@@ -672,7 +748,7 @@ export function AdminPage() {
                     key={p.id}
                     className="flex items-center justify-between gap-3 px-4 py-3"
                   >
-                    <div className="flex min-w-0 items-center gap-2.5">
+                    <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
                       <span className="w-5 font-scoreboard text-xs font-bold text-deep-green/50 dark:text-chalk/50">
                         {idx + 1}
                       </span>
@@ -682,11 +758,35 @@ export function AdminPage() {
                       <span className="shrink-0 rounded-full bg-deep-green/10 px-2 py-0.5 text-[11px] font-bold uppercase text-deep-green dark:bg-white/10 dark:text-straw">
                         {p.role}
                       </span>
+                      {p.isCaptain && (
+                        <span className="shrink-0 rounded-md bg-straw px-1.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-deep-green">
+                          C
+                        </span>
+                      )}
+                      {p.isViceCaptain && (
+                        <span className="shrink-0 rounded-md border border-straw/60 bg-straw/20 px-1.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-deep-green dark:text-straw">
+                          VC
+                        </span>
+                      )}
+                      {(p.isWicketkeeper || p.role === 'WK') && (
+                        <span className="shrink-0 rounded-md bg-ball-red/15 px-1.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-ball-red dark:bg-ball-red/25 dark:text-chalk">
+                          WK
+                        </span>
+                      )}
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
                       <button
                         type="button"
-                        onClick={() => startEditPlayer(p.id, p.name, p.role)}
+                        onClick={() =>
+                          startEditPlayer(
+                            p.id,
+                            p.name,
+                            p.role,
+                            p.isCaptain,
+                            p.isViceCaptain,
+                            p.isWicketkeeper,
+                          )
+                        }
                         className="rounded-lg border border-deep-green/20 px-2.5 py-1 font-display text-xs font-bold uppercase tracking-wider text-deep-green dark:border-straw/25 dark:text-straw"
                       >
                         Edit

@@ -1,6 +1,11 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { formatOvers, formatRunRate } from '../data/api';
+import {
+  formatOvers,
+  formatPlayerDisplayName,
+  formatRunRate,
+  useTeams,
+} from '../data/api';
 import type {
   Batter,
   Bowler,
@@ -139,6 +144,7 @@ export function MatchScorecard({
   summary,
   statusNote,
 }: MatchScorecardProps) {
+  const { teams } = useTeams();
   const inningsList = match
     ? normalizeFromMatch(match)
     : summary
@@ -255,7 +261,11 @@ export function MatchScorecard({
                                   to={`/players/${b.playerId}`}
                                   className="font-semibold text-deep-green transition-colors hover:text-ball-red dark:text-sky-300 dark:hover:text-straw"
                                 >
-                                  {b.name}
+                                  {formatPlayerDisplayName(
+                                    b.playerId,
+                                    b.name,
+                                    teams,
+                                  )}
                                   {isStriker ? ' *' : ''}
                                 </Link>
                                 {isNonStriker && (
@@ -342,7 +352,11 @@ export function MatchScorecard({
                               to={`/players/${p.playerId}`}
                               className="hover:text-ball-red dark:hover:text-straw"
                             >
-                              {p.name}
+                              {formatPlayerDisplayName(
+                                p.playerId,
+                                p.name,
+                                teams,
+                              )}
                             </Link>
                             {idx < inn.didNotBat.length - 1 ? ', ' : ''}
                           </span>
@@ -400,7 +414,11 @@ export function MatchScorecard({
                                     to={`/players/${bw.playerId}`}
                                     className="font-semibold text-deep-green transition-colors hover:text-ball-red dark:text-sky-300 dark:hover:text-straw"
                                   >
-                                    {bw.name}
+                                    {formatPlayerDisplayName(
+                                      bw.playerId,
+                                      bw.name,
+                                      teams,
+                                    )}
                                   </Link>
                                   {isCurrent && (
                                     <span className="rounded bg-ball-red/15 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-ball-red dark:bg-ball-red/25 dark:text-straw">

@@ -12,9 +12,11 @@ import { TeamBadge } from '../components/TeamBadge';
 import {
   computeMatchAwards,
   formatOvers,
+  formatPlayerDisplayName,
   formatRunRate,
   useLiveMatch,
   useMatches,
+  useTeams,
   useTournamentStats,
   type Match,
 } from '../data/api';
@@ -268,6 +270,7 @@ function CompletedMatchScoreboardsSection({
 
 export function LivePage() {
   const { matches } = useMatches();
+  const { teams } = useTeams();
   const { liveMatch, lastCompletedMatch, nextMatch, loading, error } =
     useLiveMatch();
   const { stats: tournamentStats } = useTournamentStats();
@@ -539,7 +542,11 @@ export function LivePage() {
                               to={`/players/${batter.playerId}`}
                               className="transition-colors hover:text-ball-red dark:hover:text-straw"
                             >
-                              {batter.name}
+                              {formatPlayerDisplayName(
+                                batter.playerId,
+                                batter.name,
+                                teams,
+                              )}
                               {isStriker ? ' *' : ''}
                             </Link>
                             {isNonStriker && (
@@ -644,7 +651,11 @@ export function LivePage() {
                                 to={`/players/${bowler.playerId}`}
                                 className="transition-colors hover:text-ball-red dark:hover:text-straw"
                               >
-                                {bowler.name}
+                                {formatPlayerDisplayName(
+                                  bowler.playerId,
+                                  bowler.name,
+                                  teams,
+                                )}
                               </Link>
                               {isCurrent && (
                                 <span className="rounded bg-ball-red/15 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-ball-red dark:bg-ball-red/25 dark:text-straw">
