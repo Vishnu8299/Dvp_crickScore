@@ -77,7 +77,6 @@ export function Scoreboard({ match, innings, flash }: ScoreboardProps) {
 
   const isSecondInnings =
     innings.inningsNumber === 2 && innings.target !== undefined;
-  const firstInnings = match.innings.length > 1 ? match.innings[0] : null;
   const runsNeeded = isSecondInnings
     ? Math.max(0, (innings.target ?? 0) - innings.runs)
     : 0;
@@ -254,23 +253,12 @@ export function Scoreboard({ match, innings, flash }: ScoreboardProps) {
             </div>
           </div>
 
-          {firstInnings && (
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="inline-flex items-center gap-2 rounded-xl bg-black/25 px-3 py-1.5 text-xs text-chalk/90">
-                <TeamBadge
-                  shortName={firstInnings.battingTeamShort}
-                  name={firstInnings.battingTeamName}
-                  size="xs"
-                  tone="ghost"
-                />
-                <span>
-                  1st Inn ({firstInnings.battingTeamName}):{' '}
-                  <strong className="font-scoreboard text-sm text-straw">
-                    {firstInnings.runs}/{firstInnings.wickets}
-                  </strong>{' '}
-                  ({formatOvers(firstInnings.balls)} ov)
-                </span>
-              </div>
+          {isSecondInnings && (
+            <div className="inline-flex flex-wrap items-center gap-2 rounded-xl border border-straw/40 bg-straw/15 px-3.5 py-1.5">
+              <span className="font-display text-sm font-extrabold uppercase tracking-wider text-straw sm:text-base">
+                Need {runsNeeded} run{runsNeeded === 1 ? '' : 's'} from{' '}
+                {ballsLeft} ball{ballsLeft === 1 ? '' : 's'}
+              </span>
             </div>
           )}
         </div>
