@@ -179,39 +179,51 @@ export function Scoreboard({ match, innings, flash }: ScoreboardProps) {
         )}
       </AnimatePresence>
 
-      {/* Top Match Meta & Live Badge */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-chalk/15 pb-3">
-        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold tracking-wide text-chalk/80 sm:text-sm">
-          <span className="rounded-md bg-white/10 px-2 py-0.5 font-display text-xs font-bold uppercase tracking-wider text-straw">
-            Match {match.matchNumber}
-          </span>
-          <span className="font-display font-bold uppercase tracking-wider text-chalk">
-            {match.teamAName} <span className="text-straw">vs</span>{' '}
-            {match.teamBName}
-          </span>
-          <span aria-hidden="true" className="opacity-45">
-            •
-          </span>
-          <span className="text-chalk/70">{match.stage}</span>
-          {match.tossWinner && (
-            <>
-              <span aria-hidden="true" className="opacity-45">
-                •
-              </span>
-              <span className="text-xs font-medium text-chalk/85">
-                <strong className="font-display uppercase tracking-wider text-straw">
-                  Toss:
-                </strong>{' '}
-                <strong>{match.tossWinner}</strong> won &amp; chose to{' '}
-                <strong>{match.tossDecision === 'bowl' ? 'bowl' : 'bat'}</strong>
-              </span>
-            </>
-          )}
+      {/* Top Match Meta, Highlighted Matchup & Toss Ribbon */}
+      <div className="space-y-2.5 border-b border-chalk/15 pb-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold tracking-wide text-chalk/80 sm:text-sm">
+            <span className="rounded-md bg-straw px-2.5 py-0.5 font-display text-xs font-extrabold uppercase tracking-wider text-deep-green shadow-sm">
+              Match {match.matchNumber}
+            </span>
+            <span className="rounded-md border border-chalk/20 bg-white/10 px-2 py-0.5 font-display text-[11px] font-bold uppercase tracking-wider text-straw">
+              {match.stage}
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <ViewCountBadge matchId={match.id} isLive variant="hero" />
+            <ShareScoreButton match={match} innings={innings} variant="hero" />
+            <StatusBadge status="live" />
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <ViewCountBadge matchId={match.id} isLive variant="hero" />
-          <ShareScoreButton match={match} innings={innings} variant="hero" />
-          <StatusBadge status="live" />
+
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-straw/40 bg-gradient-to-r from-black/45 via-[#0B3D2E]/80 to-black/45 px-3.5 py-2 shadow-sm">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-display text-sm font-extrabold uppercase tracking-wide text-chalk sm:text-base">
+              {match.teamAName}
+            </span>
+            <span className="rounded-md bg-ball-red px-1.5 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-wider text-chalk shadow-sm">
+              vs
+            </span>
+            <span className="font-display text-sm font-extrabold uppercase tracking-wide text-chalk sm:text-base">
+              {match.teamBName}
+            </span>
+          </div>
+
+          {match.tossWinner && (
+            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-straw/40 bg-straw/15 px-2.5 py-1 text-xs">
+              <span className="rounded bg-straw px-1.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-deep-green">
+                Toss
+              </span>
+              <span className="font-semibold text-chalk">
+                <strong className="text-straw">{match.tossWinner}</strong> won
+                &amp; chose to{' '}
+                <strong className="uppercase text-straw">
+                  {match.tossDecision === 'bowl' ? 'bowl' : 'bat'}
+                </strong>
+              </span>
+            </div>
+          )}
         </div>
       </div>
 
