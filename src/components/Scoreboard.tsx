@@ -193,6 +193,20 @@ export function Scoreboard({ match, innings, flash }: ScoreboardProps) {
             •
           </span>
           <span className="text-chalk/70">{match.stage}</span>
+          {match.tossWinner && (
+            <>
+              <span aria-hidden="true" className="opacity-45">
+                •
+              </span>
+              <span className="text-xs font-medium text-chalk/85">
+                <strong className="font-display uppercase tracking-wider text-straw">
+                  Toss:
+                </strong>{' '}
+                <strong>{match.tossWinner}</strong> won &amp; chose to{' '}
+                <strong>{match.tossDecision === 'bowl' ? 'bowl' : 'bat'}</strong>
+              </span>
+            </>
+          )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <ViewCountBadge matchId={match.id} isLive variant="hero" />
@@ -228,37 +242,23 @@ export function Scoreboard({ match, innings, flash }: ScoreboardProps) {
             </div>
           </div>
 
-          {(firstInnings || match.tossWinner) && (
+          {firstInnings && (
             <div className="flex flex-wrap items-center gap-2">
-              {firstInnings && (
-                <div className="inline-flex items-center gap-2 rounded-xl bg-black/25 px-3 py-1.5 text-xs text-chalk/90">
-                  <TeamBadge
-                    shortName={firstInnings.battingTeamShort}
-                    name={firstInnings.battingTeamName}
-                    size="xs"
-                    tone="ghost"
-                  />
-                  <span>
-                    1st Inn ({firstInnings.battingTeamName}):{' '}
-                    <strong className="font-scoreboard text-sm text-straw">
-                      {firstInnings.runs}/{firstInnings.wickets}
-                    </strong>{' '}
-                    ({formatOvers(firstInnings.balls)} ov)
-                  </span>
-                </div>
-              )}
-
-              {match.tossWinner && (
-                <span className="inline-flex items-center gap-1.5 rounded-xl border border-straw/25 bg-black/25 px-3 py-1.5 text-xs font-medium text-chalk/85">
-                  <span className="font-display font-bold uppercase tracking-wider text-straw">
-                    Toss:
-                  </span>
-                  <span>
-                    <strong>{match.tossWinner}</strong> won &amp; chose to{' '}
-                    <strong>{match.tossDecision === 'bowl' ? 'bowl' : 'bat'}</strong>
-                  </span>
+              <div className="inline-flex items-center gap-2 rounded-xl bg-black/25 px-3 py-1.5 text-xs text-chalk/90">
+                <TeamBadge
+                  shortName={firstInnings.battingTeamShort}
+                  name={firstInnings.battingTeamName}
+                  size="xs"
+                  tone="ghost"
+                />
+                <span>
+                  1st Inn ({firstInnings.battingTeamName}):{' '}
+                  <strong className="font-scoreboard text-sm text-straw">
+                    {firstInnings.runs}/{firstInnings.wickets}
+                  </strong>{' '}
+                  ({formatOvers(firstInnings.balls)} ov)
                 </span>
-              )}
+              </div>
             </div>
           )}
         </div>
