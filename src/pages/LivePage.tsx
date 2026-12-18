@@ -305,6 +305,7 @@ export function LivePage() {
     null,
   );
   const lastSeenBallIdRef = useRef<string | null>(null);
+  const lastFlashedSignatureRef = useRef<string | null>(null);
 
   const completedMatches = useMemo(
     () =>
@@ -327,19 +328,29 @@ export function LivePage() {
   useEffect(() => {
     if (!latestBall) {
       lastSeenBallIdRef.current = null;
+      lastFlashedSignatureRef.current = null;
+      setFlash(null);
       return;
     }
 
+    const ballSignature = `${latestBall.overLabel}|${latestBall.chipLabel}|${latestBall.totalRuns}|${latestBall.isWicket}`;
+
     if (lastSeenBallIdRef.current === null) {
       lastSeenBallIdRef.current = latestBall.id;
+      lastFlashedSignatureRef.current = ballSignature;
       return;
     }
 
     if (lastSeenBallIdRef.current === latestBall.id) {
       return;
     }
-
     lastSeenBallIdRef.current = latestBall.id;
+
+    // Skip duplicate flash when server response confirms an already-flashed optimistic delivery
+    if (lastFlashedSignatureRef.current === ballSignature) {
+      return;
+    }
+    lastFlashedSignatureRef.current = ballSignature;
 
     let nextFlash: FlashEvent | null = null;
     if (latestBall.isWicket) {
@@ -354,15 +365,20 @@ export function LivePage() {
       nextFlash = { id: latestBall.id, label: 'FOUR!', tone: 'four' };
     }
 
-    if (!nextFlash) return;
-
-    setFlash(nextFlash);
-    const timeout = setTimeout(() => {
-      setFlash((current) => (current?.id === nextFlash?.id ? null : current));
-    }, 1700);
-
-    return () => clearTimeout(timeout);
+    if (nextFlash) {
+      setFlash(nextFlash);
+    }
   }, [latestBall]);
+
+  // Independent 2.5s auto-dismiss timer so subsequent balls never cancel hiding FOUR!/SIX!/WICKET!
+  useEffect(() => {
+    if (!flash) return;
+    const flashId = flash.id;
+    const timeout = setTimeout(() => {
+      setFlash((current) => (current?.id === flashId ? null : current));
+    }, 2500);
+    return () => clearTimeout(timeout);
+  }, [flash]);
 
   if (loading) {
     return <LoadingSkeleton lines={4} />;
