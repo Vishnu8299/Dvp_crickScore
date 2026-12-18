@@ -470,3 +470,46 @@ def test_runout_completed_runs_crossing_overthrows_and_extras():
                 "dismissedBatterId": "bat-99",
             },
         )
+
+
+def test_fielder_name_in_caught_and_runout_dismissal_and_commentary():
+    caught_inn = apply_ball(
+        create_test_innings(),
+        {
+            "isWicket": True,
+            "wicketType": "caught",
+            "fielderId": "bowl-2",
+            "fielderName": "Fielder Two",
+        },
+    )
+    assert caught_inn["batters"][0]["dismissal"] == "c Fielder Two b Bowler 1"
+    assert "Caught by Fielder Two off Bowler 1" in caught_inn["recentBalls"][-1]["commentary"]
+    assert caught_inn["recentBalls"][-1]["fielderName"] == "Fielder Two"
+
+    candb_inn = apply_ball(
+        create_test_innings(),
+        {
+            "isWicket": True,
+            "wicketType": "caught",
+            "fielderId": "bowl-1",
+            "fielderName": "Bowler 1",
+        },
+    )
+    assert candb_inn["batters"][0]["dismissal"] == "c & b Bowler 1"
+    assert "Caught & bowled by Bowler 1" in candb_inn["recentBalls"][-1]["commentary"]
+
+    ro_inn = apply_ball(
+        create_test_innings(),
+        {
+            "isWicket": True,
+            "wicketType": "runout",
+            "dismissedBatterId": "bat-2",
+            "completedRuns": 1,
+            "fielderId": "bowl-3",
+            "fielderName": "Charan",
+        },
+    )
+    assert ro_inn["batters"][1]["dismissal"] == "run out (Charan)"
+    assert "run out by Charan (1 run)" in ro_inn["recentBalls"][-1]["commentary"]
+    assert ro_inn["recentBalls"][-1]["fielderName"] == "Charan"
+

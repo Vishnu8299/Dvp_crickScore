@@ -56,6 +56,8 @@ export interface BallInput {
   isWicket?: boolean;
   wicketType?: WicketType;
   dismissedBatterId?: string;
+  fielderId?: string;
+  fielderName?: string;
   nextBatterId?: string;
   commentary?: string;
 }
@@ -81,6 +83,8 @@ export interface BallEvent {
   isWicket: boolean;
   wicketType?: WicketType;
   dismissedBatterId?: string;
+  fielderId?: string;
+  fielderName?: string;
   crossedAtWicket?: boolean;
   batterId: string;
   batterName: string;

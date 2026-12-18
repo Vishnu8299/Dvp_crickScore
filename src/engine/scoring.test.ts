@@ -545,4 +545,43 @@ describe('T10 scoring engine (applyBall)', () => {
     expect(roOverEnd.strikerId).toBe('bat-2');
     expect(roOverEnd.nonStrikerId).toBe('bat-3');
   });
+
+  it('records fielder name for caught, caught & bowled, stumped, and run out in scorecard & commentary', () => {
+    const caughtInn = applyBall(createTestInnings(), {
+      isWicket: true,
+      wicketType: 'caught',
+      fielderId: 'bowl-2',
+      fielderName: 'Fielder Two',
+    });
+    expect(caughtInn.batters[0].dismissal).toBe('c Fielder Two b Bowler 1');
+    expect(caughtInn.recentBalls[0].commentary).toContain(
+      'Caught by Fielder Two off Bowler 1',
+    );
+    expect(caughtInn.recentBalls[0].fielderName).toBe('Fielder Two');
+
+    const candbInn = applyBall(createTestInnings(), {
+      isWicket: true,
+      wicketType: 'caught',
+      fielderId: 'bowl-1',
+      fielderName: 'Bowler 1',
+    });
+    expect(candbInn.batters[0].dismissal).toBe('c & b Bowler 1');
+    expect(candbInn.recentBalls[0].commentary).toContain(
+      'Caught & bowled by Bowler 1',
+    );
+
+    const runOutInn = applyBall(createTestInnings(), {
+      isWicket: true,
+      wicketType: 'runout',
+      dismissedBatterId: 'bat-2',
+      completedRuns: 1,
+      fielderId: 'bowl-3',
+      fielderName: 'Charan',
+    });
+    expect(runOutInn.batters[1].dismissal).toBe('run out (Charan)');
+    expect(runOutInn.recentBalls[0].commentary).toContain(
+      'Batter 2 run out by Charan (1 run)',
+    );
+    expect(runOutInn.recentBalls[0].fielderName).toBe('Charan');
+  });
 });

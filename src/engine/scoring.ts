@@ -291,18 +291,28 @@ export function resolveDeliveryAllocation(ball: BallInput): DeliveryAllocation {
 function formatDismissal(
   wicketType: NonNullable<BallInput['wicketType']>,
   bowlerName: string,
+  bowlerId?: string,
+  fielderName?: string,
+  fielderId?: string,
 ): string {
+  const cleanFielder = fielderName?.trim();
+  const sameAsBowler =
+    Boolean(cleanFielder) &&
+    ((fielderId && bowlerId && fielderId === bowlerId) ||
+      cleanFielder?.toLowerCase() === bowlerName.toLowerCase());
+
   switch (wicketType) {
     case 'bowled':
       return `b ${bowlerName}`;
     case 'caught':
-      return `c sub b ${bowlerName}`;
+      if (sameAsBowler) return `c & b ${bowlerName}`;
+      return cleanFielder ? `c ${cleanFielder} b ${bowlerName}` : `c sub b ${bowlerName}`;
     case 'stumped':
-      return `st wk b ${bowlerName}`;
+      return cleanFielder ? `st ${cleanFielder} b ${bowlerName}` : `st wk b ${bowlerName}`;
     case 'hitwicket':
       return `hit wkt b ${bowlerName}`;
     case 'runout':
-      return 'run out';
+      return cleanFielder ? `run out (${cleanFielder})` : 'run out';
   }
 }
 
@@ -345,7 +355,16 @@ function buildCommentary(
   isWicket: boolean,
   wicketType?: BallInput['wicketType'],
   dismissedName?: string,
+  fielderName?: string,
+  bowlerId?: string,
+  fielderId?: string,
 ): string {
+  const cleanFielder = fielderName?.trim();
+  const sameAsBowler =
+    Boolean(cleanFielder) &&
+    ((fielderId && bowlerId && fielderId === bowlerId) ||
+      cleanFielder?.toLowerCase() === bowlerName.toLowerCase());
+
   if (isWicket) {
     if (wicketType === 'runout') {
       const targetName = dismissedName ?? batterName;
@@ -355,7 +374,18 @@ function buildCommentary(
               alloc.overthrowRuns > 0 ? ' incl. overthrows' : ''
             })`
           : '';
+      if (cleanFielder) {
+        return `${bowlerName} to ${batterName}, OUT (Run Out)! ${targetName} run out by ${cleanFielder}${runSummary}.`;
+      }
       return `${bowlerName} to ${batterName}, OUT (Run Out)! ${targetName} caught short of the crease${runSummary}.`;
+    }
+    if (wicketType === 'caught' && cleanFielder) {
+      return sameAsBowler
+        ? `${bowlerName} to ${batterName}, OUT! Caught & bowled by ${bowlerName}.`
+        : `${bowlerName} to ${batterName}, OUT! Caught by ${cleanFielder} off ${bowlerName}.`;
+    }
+    if (wicketType === 'stumped' && cleanFielder) {
+      return `${bowlerName} to ${batterName}, OUT! Stumped by ${cleanFielder} off ${bowlerName}.`;
     }
     const desc =
       wicketType === 'bowled'
@@ -488,6 +518,12 @@ export function applyBall(innings: Innings, ball: BallInput): Innings {
   const originalNonStrikerId = nonStrikerId;
   const crossedAtWicket = Boolean(ball.crossedAtWicket);
   let dismissedName: string | undefined;
+  const resolvedFielderId = ball.fielderId?.trim() || undefined;
+  const resolvedFielderName =
+    ball.fielderName?.trim() ||
+    (resolvedFielderId
+      ? innings.bowlingOrder.find((p) => p.playerId === resolvedFielderId)?.name
+      : undefined);
 
   if (isWicket) {
     newWickets = Math.min(10, innings.wickets + 1);
@@ -503,7 +539,13 @@ export function applyBall(innings: Innings, ball: BallInput): Innings {
 
     if (dismissedBatter) {
       dismissedBatter.isOut = true;
-      dismissedBatter.dismissal = formatDismissal(wicketType, bowlerName);
+      dismissedBatter.dismissal = formatDismissal(
+        wicketType,
+        bowlerName,
+        innings.currentBowlerId,
+        resolvedFielderName,
+        resolvedFielderId,
+      );
       dismissedName = dismissedBatter.name;
     }
 
@@ -643,6 +685,9 @@ export function applyBall(innings: Innings, ball: BallInput): Innings {
       isWicket,
       wicketType,
       dismissedName,
+      resolvedFielderName,
+      innings.currentBowlerId,
+      resolvedFielderId,
     );
 
   // Only include relevant delivery fields
@@ -669,6 +714,8 @@ export function applyBall(innings: Innings, ball: BallInput): Innings {
       ? {
           wicketType,
           dismissedBatterId: ball.dismissedBatterId ?? innings.strikerId,
+          ...(resolvedFielderId ? { fielderId: resolvedFielderId } : {}),
+          ...(resolvedFielderName ? { fielderName: resolvedFielderName } : {}),
           ...(wicketType === 'runout' && crossedAtWicket
             ? { crossedAtWicket: true }
             : {}),

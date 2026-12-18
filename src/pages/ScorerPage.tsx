@@ -507,6 +507,7 @@ export function ScorerPage() {
 
   const [wicketType, setWicketType] = useState<WicketType>('caught');
   const [dismissedBatterId, setDismissedBatterId] = useState<string>('');
+  const [fielderId, setFielderId] = useState<string>('');
   const [nextBatterId, setNextBatterId] = useState<string>('');
   const [wicketError, setWicketError] = useState<string>('');
 
@@ -784,6 +785,12 @@ export function ScorerPage() {
         addPlayerTeamId === currentInnings?.battingTeamId
       ) {
         setNextBatterId(created.id);
+      } else if (
+        created &&
+        (wicketSheetOpen || runOutSheetOpen) &&
+        addPlayerTeamId === currentInnings?.bowlingTeamId
+      ) {
+        setFielderId(created.id);
       }
       setAddPlayerSheetOpen(false);
       showToast(
@@ -811,10 +818,26 @@ export function ScorerPage() {
     setRunOutOverthrowMore(false);
     setRunOutCrossedAtWicket(false);
     setDismissedBatterId(currentInnings.strikerId);
+    setFielderId('');
     setNextBatterId(remainingBatters[0]?.playerId ?? '');
     setRunOutError('');
     setRunOutSheetOpen(true);
   };
+
+  const bowlingTeamPlayers = useMemo(() => {
+    if (!currentInnings) return [];
+    return (
+      teams.find((t) => t.id === currentInnings.bowlingTeamId)?.players ?? []
+    );
+  }, [currentInnings, teams]);
+
+  const selectedFielderName = useMemo(() => {
+    if (!fielderId) return undefined;
+    return (
+      bowlingTeamPlayers.find((p) => p.id === fielderId)?.name ??
+      currentInnings?.bowlingOrder.find((p) => p.playerId === fielderId)?.name
+    );
+  }, [fielderId, bowlingTeamPlayers, currentInnings]);
 
   const runOutBallInput = useMemo<BallInput>(() => {
     const base: BallInput = {
@@ -822,6 +845,8 @@ export function ScorerPage() {
       isWicket: true,
       wicketType: 'runout',
       dismissedBatterId: dismissedBatterId || currentInnings?.strikerId,
+      ...(fielderId ? { fielderId } : {}),
+      ...(selectedFielderName ? { fielderName: selectedFielderName } : {}),
       ...(runOutCrossedAtWicket ? { crossedAtWicket: true } : {}),
       ...(nextBatterId ? { nextBatterId } : {}),
     };
@@ -869,6 +894,8 @@ export function ScorerPage() {
     runOutOverthrowRuns,
     runOutCrossedAtWicket,
     dismissedBatterId,
+    fielderId,
+    selectedFielderName,
     nextBatterId,
     currentInnings?.strikerId,
   ]);
@@ -941,6 +968,7 @@ export function ScorerPage() {
     triggerTapFeedback();
     setWicketType('caught');
     setDismissedBatterId(currentInnings.strikerId);
+    setFielderId('');
     setNextBatterId(remainingBatters[0]?.playerId ?? '');
     setWicketError('');
     setNoBallOpen(false);
@@ -964,12 +992,19 @@ export function ScorerPage() {
     }
 
     const targetDismissed = currentInnings.strikerId;
+    const includeFielder =
+      (wicketType === 'caught' || wicketType === 'stumped') &&
+      Boolean(fielderId);
 
     setWicketSheetOpen(false);
     handleScoreBall({
       isWicket: true,
       wicketType,
       dismissedBatterId: targetDismissed,
+      ...(includeFielder ? { fielderId } : {}),
+      ...(includeFielder && selectedFielderName
+        ? { fielderName: selectedFielderName }
+        : {}),
       nextBatterId: needsNextBatter ? nextBatterId : undefined,
     });
   };
@@ -1040,13 +1075,6 @@ export function ScorerPage() {
   const currentBowler = currentInnings?.bowlers.find(
     (b) => b.playerId === currentInnings.currentBowlerId,
   );
-
-  const bowlingTeamPlayers = useMemo(() => {
-    if (!currentInnings) return [];
-    return (
-      teams.find((t) => t.id === currentInnings.bowlingTeamId)?.players ?? []
-    );
-  }, [currentInnings, teams]);
 
   const eligibleBowlers = useMemo(() => {
     if (!currentInnings) return [];
@@ -1625,6 +1653,49 @@ export function ScorerPage() {
               </div>
             </div>
           )}
+
+          {(wicketType === 'caught' || wicketType === 'stumped') &&
+            currentInnings && (
+              <div>
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+                    {wicketType === 'caught'
+                      ? `Caught By (${currentInnings.bowlingTeamShort})`
+                      : `Stumped By (${currentInnings.bowlingTeamShort})`}
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openAddPlayerSheet(currentInnings.bowlingTeamId)
+                    }
+                    className="font-display text-xs font-extrabold uppercase tracking-wider text-ball-red hover:underline dark:text-straw"
+                  >
+                    + Add Fielder
+                  </button>
+                </div>
+                <select
+                  value={fielderId}
+                  onChange={(e) => setFielderId(e.target.value)}
+                  className="w-full rounded-xl border border-deep-green/20 bg-white px-3 py-3 text-sm font-semibold text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
+                >
+                  <option value="">
+                    {wicketType === 'caught'
+                      ? 'Skip / Sub fielder'
+                      : 'Skip / Wicketkeeper'}
+                  </option>
+                  {bowlingTeamPlayers.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                      {p.id === currentInnings.currentBowlerId
+                        ? ' (Bowler — c & b)'
+                        : p.isWicketkeeper || p.role === 'WK'
+                          ? ' (WK)'
+                          : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
 
           {currentInnings && currentInnings.wickets + 1 < 10 && (
             <div>
@@ -2424,7 +2495,83 @@ export function ScorerPage() {
             </span>
           </label>
 
+          {/* Fielder (Run Out By) */}
+          {currentInnings && (
+            <div>
+              <div className="mb-1.5 flex items-center justify-between gap-2">
+                <label className="block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+                  Run Out By ({currentInnings.bowlingTeamShort} Fielder)
+                </label>
+                <button
+                  type="button"
+                  onClick={() =>
+                    openAddPlayerSheet(currentInnings.bowlingTeamId)
+                  }
+                  className="font-display text-xs font-extrabold uppercase tracking-wider text-ball-red hover:underline dark:text-straw"
+                >
+                  + Add Fielder
+                </button>
+              </div>
+              <select
+                value={fielderId}
+                onChange={(e) => setFielderId(e.target.value)}
+                className="w-full rounded-xl border border-deep-green/20 bg-white px-3 py-3 text-sm font-semibold text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
+              >
+                <option value="">Skip / Team fielding</option>
+                {bowlingTeamPlayers.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                    {p.isWicketkeeper || p.role === 'WK' ? ' (WK)' : ''}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
           {/* 5. Incoming Batter */}
+          {(wicketType === 'caught' || wicketType === 'stumped') &&
+            currentInnings && (
+              <div>
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+                    {wicketType === 'caught'
+                      ? `Caught By (${currentInnings.bowlingTeamShort})`
+                      : `Stumped By (${currentInnings.bowlingTeamShort})`}
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openAddPlayerSheet(currentInnings.bowlingTeamId)
+                    }
+                    className="font-display text-xs font-extrabold uppercase tracking-wider text-ball-red hover:underline dark:text-straw"
+                  >
+                    + Add Fielder
+                  </button>
+                </div>
+                <select
+                  value={fielderId}
+                  onChange={(e) => setFielderId(e.target.value)}
+                  className="w-full rounded-xl border border-deep-green/20 bg-white px-3 py-3 text-sm font-semibold text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
+                >
+                  <option value="">
+                    {wicketType === 'caught'
+                      ? 'Skip / Sub fielder'
+                      : 'Skip / Wicketkeeper'}
+                  </option>
+                  {bowlingTeamPlayers.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                      {p.id === currentInnings.currentBowlerId
+                        ? ' (Bowler — c & b)'
+                        : p.isWicketkeeper || p.role === 'WK'
+                          ? ' (WK)'
+                          : ''}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
           {currentInnings && currentInnings.wickets + 1 < 10 && (
             <div>
               <div className="mb-1.5 flex items-center justify-between gap-2">

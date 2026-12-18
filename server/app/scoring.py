@@ -269,16 +269,29 @@ def resolve_delivery_allocation(ball: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _format_dismissal(wicket_type: str, bowler_name: str) -> str:
+def _format_dismissal(
+    wicket_type: str,
+    bowler_name: str,
+    bowler_id: str | None = None,
+    fielder_name: str | None = None,
+    fielder_id: str | None = None,
+) -> str:
+    clean_fielder = fielder_name.strip() if fielder_name else ""
+    same_as_bowler = bool(clean_fielder) and (
+        (bool(fielder_id) and bool(bowler_id) and fielder_id == bowler_id)
+        or clean_fielder.lower() == bowler_name.lower()
+    )
     if wicket_type == "bowled":
         return f"b {bowler_name}"
     if wicket_type == "caught":
-        return f"c sub b {bowler_name}"
+        if same_as_bowler:
+            return f"c & b {bowler_name}"
+        return f"c {clean_fielder} b {bowler_name}" if clean_fielder else f"c sub b {bowler_name}"
     if wicket_type == "stumped":
-        return f"st wk b {bowler_name}"
+        return f"st {clean_fielder} b {bowler_name}" if clean_fielder else f"st wk b {bowler_name}"
     if wicket_type == "hitwicket":
         return f"hit wkt b {bowler_name}"
-    return "run out"
+    return f"run out ({clean_fielder})" if clean_fielder else "run out"
 
 
 def _build_chip_label(
@@ -321,7 +334,15 @@ def _build_commentary(
     is_wicket: bool,
     wicket_type: str | None,
     dismissed_name: str | None = None,
+    fielder_name: str | None = None,
+    bowler_id: str | None = None,
+    fielder_id: str | None = None,
 ) -> str:
+    clean_fielder = fielder_name.strip() if fielder_name else ""
+    same_as_bowler = bool(clean_fielder) and (
+        (bool(fielder_id) and bool(bowler_id) and fielder_id == bowler_id)
+        or clean_fielder.lower() == bowler_name.lower()
+    )
     if is_wicket:
         if wicket_type == "runout":
             target_name = dismissed_name or batter_name
@@ -329,7 +350,15 @@ def _build_commentary(
             if alloc["totalRuns"] > 0:
                 ot_note = " incl. overthrows" if alloc["overthrowRuns"] > 0 else ""
                 run_summary = f" ({_pluralize(alloc['totalRuns'], 'run')}{ot_note})"
+            if clean_fielder:
+                return f"{bowler_name} to {batter_name}, OUT (Run Out)! {target_name} run out by {clean_fielder}{run_summary}."
             return f"{bowler_name} to {batter_name}, OUT (Run Out)! {target_name} caught short of the crease{run_summary}."
+        if wicket_type == "caught" and clean_fielder:
+            if same_as_bowler:
+                return f"{bowler_name} to {batter_name}, OUT! Caught & bowled by {bowler_name}."
+            return f"{bowler_name} to {batter_name}, OUT! Caught by {clean_fielder} off {bowler_name}."
+        if wicket_type == "stumped" and clean_fielder:
+            return f"{bowler_name} to {batter_name}, OUT! Stumped by {clean_fielder} off {bowler_name}."
         if wicket_type == "bowled":
             desc = "clean bowled! Off stump goes cartwheeling"
         elif wicket_type == "stumped":
@@ -455,6 +484,15 @@ def apply_ball(innings: dict[str, Any], ball: dict[str, Any]) -> dict[str, Any]:
     original_non_striker_id = non_striker_id
     crossed_at_wicket = bool(ball.get("crossedAtWicket", False))
     dismissed_name: str | None = None
+    raw_fielder_id = str(ball.get("fielderId") or "").strip() or None
+    raw_fielder_name = str(ball.get("fielderName") or "").strip() or None
+    if not raw_fielder_name and raw_fielder_id:
+        f_entry = next(
+            (p for p in bowling_order if p.get("playerId") == raw_fielder_id),
+            None,
+        )
+        if f_entry:
+            raw_fielder_name = str(f_entry.get("name") or "").strip() or None
 
     if is_wicket:
         new_wickets = min(10, int(innings["wickets"]) + 1)
@@ -467,7 +505,13 @@ def apply_ball(innings: dict[str, Any], ball: dict[str, Any]) -> dict[str, Any]:
         )
         if dismissed_batter:
             dismissed_batter["isOut"] = True
-            dismissed_batter["dismissal"] = _format_dismissal(wicket_type, bowler_name)
+            dismissed_batter["dismissal"] = _format_dismissal(
+                wicket_type,
+                bowler_name,
+                current_bowler_id,
+                raw_fielder_name,
+                raw_fielder_id,
+            )
             dismissed_name = dismissed_batter["name"]
 
         if current_bowler and wicket_type != "runout":
@@ -599,6 +643,9 @@ def apply_ball(innings: dict[str, Any], ball: dict[str, Any]) -> dict[str, Any]:
         is_wicket,
         wicket_type if is_wicket else None,
         dismissed_name,
+        raw_fielder_name,
+        current_bowler_id,
+        raw_fielder_id,
     )
 
     suffix = "".join(random.choices(string.ascii_lowercase + string.digits, k=5))
@@ -642,6 +689,10 @@ def apply_ball(innings: dict[str, Any], ball: dict[str, Any]) -> dict[str, Any]:
     if is_wicket:
         event["wicketType"] = wicket_type
         event["dismissedBatterId"] = dismissed_id
+        if raw_fielder_id:
+            event["fielderId"] = raw_fielder_id
+        if raw_fielder_name:
+            event["fielderName"] = raw_fielder_name
         if wicket_type == "runout" and crossed_at_wicket:
             event["crossedAtWicket"] = True
 

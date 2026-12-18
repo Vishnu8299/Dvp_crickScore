@@ -138,6 +138,8 @@ class BallPayload(BaseModel):
     isWicket: bool = False
     wicketType: str | None = None
     dismissedBatterId: str | None = None
+    fielderId: str | None = None
+    fielderName: str | None = None
     nextBatterId: str | None = None
     commentary: str | None = None
     version: int | None = None
@@ -1005,6 +1007,15 @@ async def record_ball_endpoint(
         for k, v in payload.model_dump(exclude={"version"}).items()
         if v is not None
     }
+    if ball_input.get("fielderId") and not ball_input.get("fielderName"):
+        b_team = await db["teams"].find_one({"id": current_innings.get("bowlingTeamId")})
+        if b_team:
+            fp = next(
+                (p for p in b_team.get("players", []) if p.get("id") == ball_input["fielderId"]),
+                None,
+            )
+            if fp:
+                ball_input["fielderName"] = fp.get("name")
 
     try:
         updated_innings = apply_ball(current_innings, ball_input)
