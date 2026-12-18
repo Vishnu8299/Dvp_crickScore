@@ -2,7 +2,6 @@ import {
   createContext,
   useContext,
   useEffect,
-  useState,
   type ReactNode,
 } from 'react';
 
@@ -20,68 +19,25 @@ const STORAGE_KEY = 'dvppl-theme';
 
 const ThemeContext = createContext<ThemeContextValue | undefined>(undefined);
 
-function getSystemTheme(): ResolvedTheme {
-  if (typeof window === 'undefined') return 'light';
-  return window.matchMedia('(prefers-color-scheme: dark)').matches
-    ? 'dark'
-    : 'light';
-}
-
-function getInitialPreference(): ThemePreference {
-  if (typeof window === 'undefined') return 'system';
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored === 'light' || stored === 'dark' || stored === 'system') {
-      return stored;
-    }
-  } catch {
-    // Ignore storage access errors
-  }
-  return 'system';
-}
-
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [preference, setPreferenceState] = useState<ThemePreference>(
-    getInitialPreference,
-  );
-  const [systemTheme, setSystemTheme] = useState<ResolvedTheme>(getSystemTheme);
-
-  const resolvedTheme: ResolvedTheme =
-    preference === 'system' ? systemTheme : preference;
+  const preference: ThemePreference = 'dark';
+  const resolvedTheme: ResolvedTheme = 'dark';
 
   useEffect(() => {
-    const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-    const handleChange = (event: MediaQueryListEvent) => {
-      setSystemTheme(event.matches ? 'dark' : 'light');
-    };
-    mediaQuery.addEventListener('change', handleChange);
-    return () => mediaQuery.removeEventListener('change', handleChange);
-  }, []);
-
-  useEffect(() => {
-    const root = document.documentElement;
-    if (resolvedTheme === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
-  }, [resolvedTheme]);
-
-  const setPreference = (pref: ThemePreference) => {
-    setPreferenceState(pref);
+    document.documentElement.classList.add('dark');
     try {
-      if (pref === 'system') {
-        localStorage.removeItem(STORAGE_KEY);
-      } else {
-        localStorage.setItem(STORAGE_KEY, pref);
-      }
+      localStorage.setItem(STORAGE_KEY, 'dark');
     } catch {
       // Ignore storage access errors
     }
+  }, []);
+
+  const setPreference = (_pref: ThemePreference) => {
+    document.documentElement.classList.add('dark');
   };
 
   const toggleTheme = () => {
-    setPreference(resolvedTheme === 'dark' ? 'light' : 'dark');
+    document.documentElement.classList.add('dark');
   };
 
   return (
