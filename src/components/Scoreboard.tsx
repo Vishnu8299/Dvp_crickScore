@@ -174,6 +174,13 @@ export function Scoreboard({ match, innings, flash }: ScoreboardProps) {
           <span className="rounded-md bg-white/10 px-2 py-0.5 font-display text-xs font-bold uppercase tracking-wider text-straw">
             Match {match.matchNumber}
           </span>
+          <span className="font-display font-bold uppercase tracking-wider text-chalk">
+            {match.teamAName} <span className="text-straw">vs</span>{' '}
+            {match.teamBName}
+          </span>
+          <span aria-hidden="true" className="opacity-45">
+            •
+          </span>
           <span>{match.stage}</span>
           <span aria-hidden="true" className="opacity-45">
             •
@@ -210,23 +217,50 @@ export function Scoreboard({ match, innings, flash }: ScoreboardProps) {
             </div>
           </div>
 
-          {firstInnings && (
-            <div className="inline-flex items-center gap-2 rounded-xl bg-black/25 px-3 py-1.5 text-xs text-chalk/85">
-              <TeamBadge
-                shortName={firstInnings.battingTeamShort}
-                name={firstInnings.battingTeamName}
-                size="xs"
-                tone="ghost"
-              />
-              <span>
-                vs <strong>{firstInnings.battingTeamName}</strong>{' '}
-                <span className="font-scoreboard text-sm font-bold text-straw">
-                  {firstInnings.runs}/{firstInnings.wickets}
-                </span>{' '}
-                ({formatOvers(firstInnings.balls)} ov)
+          <div className="flex flex-wrap items-center gap-2">
+            {firstInnings ? (
+              <div className="inline-flex items-center gap-2 rounded-xl bg-black/25 px-3 py-1.5 text-xs text-chalk/85">
+                <TeamBadge
+                  shortName={firstInnings.battingTeamShort}
+                  name={firstInnings.battingTeamName}
+                  size="xs"
+                  tone="ghost"
+                />
+                <span>
+                  vs <strong>{firstInnings.battingTeamName}</strong>{' '}
+                  <span className="font-scoreboard text-sm font-bold text-straw">
+                    {firstInnings.runs}/{firstInnings.wickets}
+                  </span>{' '}
+                  ({formatOvers(firstInnings.balls)} ov)
+                </span>
+              </div>
+            ) : (
+              <div className="inline-flex items-center gap-2 rounded-xl bg-black/25 px-3 py-1.5 text-xs text-chalk/85">
+                <TeamBadge
+                  shortName={innings.bowlingTeamShort}
+                  name={innings.bowlingTeamName}
+                  size="xs"
+                  tone="ghost"
+                />
+                <span>
+                  vs <strong>{innings.bowlingTeamName}</strong>{' '}
+                  <span className="text-chalk/65">(Bowling)</span>
+                </span>
+              </div>
+            )}
+
+            {match.tossWinner && (
+              <span className="inline-flex items-center gap-1.5 rounded-xl border border-straw/25 bg-black/25 px-3 py-1.5 text-xs font-medium text-chalk/85">
+                <span className="font-display font-bold uppercase tracking-wider text-straw">
+                  Toss:
+                </span>
+                <span>
+                  <strong>{match.tossWinner}</strong> won &amp; chose to{' '}
+                  <strong>{match.tossDecision === 'bowl' ? 'bowl' : 'bat'}</strong>
+                </span>
               </span>
-            </div>
-          )}
+            )}
+          </div>
         </div>
 
         {/* Big Score Counter */}

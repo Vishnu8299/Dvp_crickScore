@@ -159,6 +159,12 @@ function MatchResultBlock({ match }: { match: Match }) {
       <h1 className="mt-3 font-display text-3xl font-extrabold uppercase tracking-wide text-straw sm:text-4xl">
         {match.result ?? 'Match Completed'}
       </h1>
+      <p className="mt-1 text-xs font-semibold text-chalk/80">
+        {match.teamAName} vs {match.teamBName}
+        {match.tossWinner
+          ? ` • Toss: ${match.tossWinner} won & chose to ${match.tossDecision === 'bowl' ? 'bowl' : 'bat'}`
+          : ''}
+      </p>
 
       <div className="mt-5 grid gap-3 sm:grid-cols-2">
         {match.innings.map((inn) => {
