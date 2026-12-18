@@ -981,7 +981,7 @@ export function AdminPage() {
                           <StatusBadge status={m.status} />
                         </div>
                         <p className="mt-0.5 text-xs text-deep-green/70 dark:text-chalk/70">
-                          {when} • {m.venue}
+                          {when} • {m.stage}
                         </p>
                       </div>
                       <div className="flex shrink-0 items-center gap-2">

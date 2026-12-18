@@ -98,7 +98,7 @@ function NextMatchCountdown({ match }: { match: Match }) {
       </div>
 
       <p className="mt-2 text-sm font-medium text-deep-green/75 dark:text-chalk/75">
-        {formattedDate} • {match.venue}
+        {formattedDate}
       </p>
 
       {countdown.isReady ? (
@@ -155,7 +155,7 @@ function MatchResultBlock({ match }: { match: Match }) {
           Match Result
         </span>
         <span className="text-xs font-semibold text-chalk/75">
-          Match {match.matchNumber} • {match.venue}
+          Match {match.matchNumber} • {match.stage}
         </span>
       </div>
 

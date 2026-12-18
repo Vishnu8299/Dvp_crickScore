@@ -185,18 +185,7 @@ export function Scoreboard({ match, innings, flash }: ScoreboardProps) {
           <span className="rounded-md bg-white/10 px-2 py-0.5 font-display text-xs font-bold uppercase tracking-wider text-straw">
             Match {match.matchNumber}
           </span>
-          <span className="font-display font-bold uppercase tracking-wider text-chalk">
-            {match.teamAName} <span className="text-straw">vs</span>{' '}
-            {match.teamBName}
-          </span>
-          <span aria-hidden="true" className="opacity-45">
-            •
-          </span>
           <span>{match.stage}</span>
-          <span aria-hidden="true" className="opacity-45">
-            •
-          </span>
-          <span className="text-chalk/70">{match.venue}</span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <ViewCountBadge matchId={match.id} isLive variant="hero" />

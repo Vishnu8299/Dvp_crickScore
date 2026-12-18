@@ -186,11 +186,6 @@ export function MatchCard({ match }: MatchCardProps) {
         </div>
       )}
 
-      {match.status === 'upcoming' && (
-        <p className="mt-3 text-xs font-medium text-deep-green/65 dark:text-chalk/65">
-          {match.venue}
-        </p>
-      )}
     </motion.article>
   );
 
