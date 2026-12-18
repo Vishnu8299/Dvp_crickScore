@@ -27,7 +27,7 @@ function formatCountdown(targetIso: string) {
   const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
   const minutes = Math.floor((diff / (1000 * 60)) % 60);
   const seconds = Math.floor((diff / 1000) % 60);
-  return { days, hours, minutes, seconds };
+  return { days, hours, minutes, seconds, isReady: diff === 0 };
 }
 
 function NextMatchCountdown({ match }: { match: Match }) {
@@ -98,21 +98,46 @@ function NextMatchCountdown({ match }: { match: Match }) {
         {formattedDate} • {match.venue}
       </p>
 
-      <div className="mt-5 grid grid-cols-4 gap-2.5 sm:max-w-md sm:gap-3">
-        {blocks.map((block) => (
-          <div
-            key={block.label}
-            className="flex flex-col items-center rounded-2xl border border-deep-green/15 bg-chalk py-3.5 dark:border-straw/20 dark:bg-[#071F17]"
-          >
-            <span className="font-scoreboard text-3xl font-extrabold leading-none text-deep-green dark:text-straw sm:text-4xl">
-              {String(block.value).padStart(2, '0')}
-            </span>
-            <span className="mt-1 text-[10px] font-bold uppercase tracking-widest text-deep-green/60 dark:text-chalk/60">
-              {block.label}
-            </span>
+      {countdown.isReady ? (
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-straw/40 bg-straw/15 px-4 py-3.5 dark:border-straw/30 dark:bg-straw/10">
+          <div className="flex items-center gap-2.5">
+            <span
+              className="inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-ball-red animate-pulse"
+              aria-hidden="true"
+            />
+            <div>
+              <p className="font-display text-lg font-extrabold uppercase tracking-wider text-deep-green dark:text-straw">
+                Starting Soon • Waiting for Toss
+              </p>
+              <p className="text-xs text-deep-green/75 dark:text-chalk/75">
+                Match time has arrived. Live ball-by-ball score will begin once the toss is completed.
+              </p>
+            </div>
           </div>
-        ))}
-      </div>
+          <Link
+            to="/schedule"
+            className="inline-flex shrink-0 rounded-xl border border-deep-green/20 bg-white px-3.5 py-2 font-display text-xs font-extrabold uppercase tracking-wider text-deep-green transition-colors hover:border-deep-green/40 dark:border-straw/30 dark:bg-[#071F17] dark:text-straw"
+          >
+            Full Schedule →
+          </Link>
+        </div>
+      ) : (
+        <div className="mt-5 grid grid-cols-4 gap-2.5 sm:max-w-md sm:gap-3">
+          {blocks.map((block) => (
+            <div
+              key={block.label}
+              className="flex flex-col items-center rounded-2xl border border-deep-green/15 bg-chalk py-3.5 dark:border-straw/20 dark:bg-[#071F17]"
+            >
+              <span className="font-scoreboard text-3xl font-extrabold leading-none text-deep-green dark:text-straw sm:text-4xl">
+                {String(block.value).padStart(2, '0')}
+              </span>
+              <span className="mt-1 text-[10px] font-bold uppercase tracking-widest text-deep-green/60 dark:text-chalk/60">
+                {block.label}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
     </section>
   );
 }

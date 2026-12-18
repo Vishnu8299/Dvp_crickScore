@@ -90,7 +90,9 @@ export function AdminPage() {
   const [editingMatchId, setEditingMatchId] = useState<string | null>(null);
   const [teamAId, setTeamAId] = useState<string>(teams[0]?.id ?? '');
   const [teamBId, setTeamBId] = useState<string>(teams[1]?.id ?? '');
-  const [fixtureDate, setFixtureDate] = useState('2027-01-11');
+  const [fixtureDate, setFixtureDate] = useState(
+    () => splitIsoDateAndTime(new Date().toISOString()).date,
+  );
   const [fixtureTime, setFixtureTime] = useState('09:30');
   const [fixtureError, setFixtureError] = useState('');
   const [deleteMatchTarget, setDeleteMatchTarget] = useState<Match | null>(
@@ -883,6 +885,34 @@ export function AdminPage() {
                 />
               </div>
             </div>
+
+            {fixtureDate && fixtureTime && (() => {
+              const previewIso = combineDateAndTime(fixtureDate, fixtureTime);
+              const previewDate = new Date(previewIso);
+              const isPast = !Number.isNaN(previewDate.getTime()) && previewDate.getTime() < Date.now();
+              return (
+                <p
+                  className={`rounded-lg px-3 py-2 text-xs font-semibold ${
+                    isPast
+                      ? 'bg-straw/25 text-deep-green dark:bg-straw/15 dark:text-straw'
+                      : 'bg-deep-green/5 text-deep-green/75 dark:bg-black/25 dark:text-chalk/75'
+                  }`}
+                >
+                  Starts:{' '}
+                  <strong>
+                    {previewDate.toLocaleString('en-IN', {
+                      weekday: 'short',
+                      day: 'numeric',
+                      month: 'short',
+                      year: 'numeric',
+                      hour: 'numeric',
+                      minute: '2-digit',
+                    })}
+                  </strong>
+                  {isPast ? ' (already passed — check AM/PM!)' : ''}
+                </p>
+              );
+            })()}
 
             {fixtureError && (
               <p className="rounded-lg bg-ball-red/10 px-3 py-2 text-xs font-semibold text-ball-red">
