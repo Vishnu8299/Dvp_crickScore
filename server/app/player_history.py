@@ -1,3 +1,4 @@
+import asyncio
 from datetime import datetime, timezone
 from typing import Any
 
@@ -294,30 +295,42 @@ def compute_player_history_docs(
     return result
 
 
+def _comparable_player_doc(doc: dict[str, Any]) -> dict[str, Any]:
+    return {k: v for k, v in doc.items() if k not in ("_id", "updatedAt")}
+
+
 async def sync_player_history(db: Any) -> list[dict[str, Any]]:
     """
-    Recompute and persist all player career stats and match-by-match histories
-    into the MongoDB `player_history` collection.
+    Recompute and persist changed player career stats and match-by-match histories
+    into the MongoDB `player_history` collection using parallel reads/writes.
     """
-    teams = await db["teams"].find({}).to_list(length=500)
-    matches = await db["matches"].find({}).to_list(length=1000)
+    teams, matches, existing_docs = await asyncio.gather(
+        db["teams"].find({}).to_list(length=500),
+        db["matches"].find({}).to_list(length=1000),
+        db["player_history"].find({}).to_list(length=5000),
+    )
     docs = compute_player_history_docs(teams, matches)
 
     col = db["player_history"]
-    existing_docs = await col.find({}).to_list(length=5000)
-    existing_ids = {str(d.get("playerId")) for d in existing_docs if d.get("playerId")}
+    existing_by_id = {
+        str(d["playerId"]): d for d in existing_docs if d.get("playerId")
+    }
     target_ids = {d["playerId"] for d in docs}
 
-    for stale_id in existing_ids - target_ids:
-        await col.delete_one({"playerId": stale_id})
+    write_tasks = [
+        col.delete_one({"playerId": stale_id})
+        for stale_id in existing_by_id.keys() - target_ids
+    ]
 
     for doc in docs:
-        if doc["playerId"] in existing_ids:
-            await col.update_one(
-                {"playerId": doc["playerId"]},
-                {"$set": doc},
-            )
-        else:
-            await col.insert_one(doc)
+        pid = doc["playerId"]
+        prev = existing_by_id.get(pid)
+        if prev is None:
+            write_tasks.append(col.insert_one(doc))
+        elif _comparable_player_doc(prev) != _comparable_player_doc(doc):
+            write_tasks.append(col.update_one({"playerId": pid}, {"$set": doc}))
+
+    if write_tasks:
+        await asyncio.gather(*write_tasks)
 
     return docs

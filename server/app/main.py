@@ -729,8 +729,10 @@ async def update_match(match_id: str, payload: MatchUpdate) -> dict[str, Any]:
         return_document=ReturnDocument.AFTER,
     )
     broker.publish_match(updated)
-    await sync_player_history(db)
-    await sync_match_summaries(db)
+    await asyncio.gather(
+        sync_player_history(db),
+        sync_match_summaries(db),
+    )
     return sanitize_match_full(updated)
 
 
@@ -792,8 +794,10 @@ async def _atomic_update_match(
             detail="Concurrent modification detected. Refresh and retry.",
         )
     broker.publish_match(updated)
-    await sync_player_history(db)
-    await sync_match_summaries(db)
+    await asyncio.gather(
+        sync_player_history(db),
+        sync_match_summaries(db),
+    )
     return sanitize_match_full(updated)
 
 

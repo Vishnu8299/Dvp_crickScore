@@ -675,12 +675,40 @@ export async function startSecondInnings(
   );
 }
 
+function applyOptimisticBallToMatchCache(
+  matchId: string,
+  ballInput: BallInput,
+): ServerMatchDoc | null {
+  const idx = matchesCache.findIndex((m) => m.id === matchId);
+  if (idx === -1) return null;
+  const prevMatch = matchesCache[idx];
+  const innIdx = prevMatch.currentInningsIndex;
+  const currentInn = prevMatch.innings[innIdx];
+  if (!currentInn || currentInn.isComplete) return null;
+
+  try {
+    const updatedInn = applyBall(currentInn, ballInput);
+    matchesCache = matchesCache.map((m, i) =>
+      i === idx
+        ? {
+            ...m,
+            innings: m.innings.map((inn, j) => (j === innIdx ? updatedInn : inn)),
+          }
+        : m,
+    );
+    notifyMatches();
+    return prevMatch;
+  } catch {
+    return null;
+  }
+}
+
 export async function recordBall(
   matchId: string,
   ballInput: BallInput,
 ): Promise<void> {
   return withMatchMutationLock(matchId, async () => {
-    const enqueueLocally = () => {
+    const enqueueLocally = (alreadyAppliedOptimistically = false) => {
       const queued: QueuedBall = {
         id: `q-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         matchId,
@@ -690,26 +718,8 @@ export async function recordBall(
       offlineQueue = [...offlineQueue, queued];
       saveOfflineQueue();
       notifyStatus();
-
-      const idx = matchesCache.findIndex((m) => m.id === matchId);
-      if (idx !== -1) {
-        const match = matchesCache[idx];
-        const innIdx = match.currentInningsIndex;
-        const currentInn = match.innings[innIdx];
-        if (currentInn && !currentInn.isComplete) {
-          const updatedInn = applyBall(currentInn, ballInput);
-          matchesCache = matchesCache.map((m, i) =>
-            i === idx
-              ? {
-                  ...m,
-                  innings: m.innings.map((inn, j) =>
-                    j === innIdx ? updatedInn : inn,
-                  ),
-                }
-              : m,
-          );
-          notifyMatches();
-        }
+      if (!alreadyAppliedOptimistically) {
+        applyOptimisticBallToMatchCache(matchId, ballInput);
       }
     };
 
@@ -717,11 +727,12 @@ export async function recordBall(
       offlineQueue.length > 0 ||
       (typeof navigator !== 'undefined' && !navigator.onLine)
     ) {
-      enqueueLocally();
+      enqueueLocally(false);
       void flushOfflineQueue();
       return;
     }
 
+    const prevSnapshot = applyOptimisticBallToMatchCache(matchId, ballInput);
     try {
       await postVersionedMatchMutation(
         matchId,
@@ -730,8 +741,11 @@ export async function recordBall(
       );
     } catch (err) {
       if (isNetworkFailure(err)) {
-        enqueueLocally();
+        enqueueLocally(prevSnapshot !== null);
         return;
+      }
+      if (prevSnapshot && !(err instanceof ApiHttpError && err.status === 409)) {
+        upsertMatchInCache(prevSnapshot);
       }
       throw err;
     }

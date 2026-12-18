@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import copy
 from datetime import datetime, timezone
 from typing import Any
@@ -329,32 +330,42 @@ def compute_match_summary_doc(match: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _comparable_summary_doc(doc: dict[str, Any]) -> dict[str, Any]:
+    return {k: v for k, v in doc.items() if k not in ("_id", "updatedAt")}
+
+
 async def sync_match_summaries(db: Any) -> list[dict[str, Any]]:
     """
     Ensure every completed match has its full overall summary stored in MongoDB
-    `match_summaries`, and remove entries for matches no longer completed.
+    `match_summaries`, skipping unchanged documents and writing in parallel.
     """
-    matches = await db["matches"].find({}).to_list(length=1000)
-    completed = [m for m in matches if m.get("status") == "completed"]
+    col = db["match_summaries"]
+    completed, existing_docs = await asyncio.gather(
+        db["matches"].find({"status": "completed"}).to_list(length=1000),
+        col.find({}).to_list(length=1000),
+    )
     completed.sort(key=lambda m: int(m.get("matchNumber", 0)))
 
     docs = [compute_match_summary_doc(m) for m in completed if m.get("id")]
-
-    col = db["match_summaries"]
-    existing_docs = await col.find({}).to_list(length=1000)
-    existing_ids = {str(d.get("matchId")) for d in existing_docs if d.get("matchId")}
+    existing_by_id = {
+        str(d["matchId"]): d for d in existing_docs if d.get("matchId")
+    }
     target_ids = {d["matchId"] for d in docs}
 
-    for stale_id in existing_ids - target_ids:
-        await col.delete_one({"matchId": stale_id})
+    write_tasks = [
+        col.delete_one({"matchId": stale_id})
+        for stale_id in existing_by_id.keys() - target_ids
+    ]
 
     for doc in docs:
-        if doc["matchId"] in existing_ids:
-            await col.update_one(
-                {"matchId": doc["matchId"]},
-                {"$set": doc},
-            )
-        else:
-            await col.insert_one(doc)
+        mid = doc["matchId"]
+        prev = existing_by_id.get(mid)
+        if prev is None:
+            write_tasks.append(col.insert_one(doc))
+        elif _comparable_summary_doc(prev) != _comparable_summary_doc(doc):
+            write_tasks.append(col.update_one({"matchId": mid}, {"$set": doc}))
+
+    if write_tasks:
+        await asyncio.gather(*write_tasks)
 
     return docs
