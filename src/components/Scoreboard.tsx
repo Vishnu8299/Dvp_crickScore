@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   formatOvers,
@@ -8,6 +9,7 @@ import {
   type Innings,
   type Match,
 } from '../data/api';
+import { groupBallsByOver } from './OversBreakdown';
 import { ShareScoreButton } from './ShareScoreButton';
 import { StatusBadge } from './StatusBadge';
 import { TeamBadge } from './TeamBadge';
@@ -64,6 +66,7 @@ function getCurrentOverBalls(innings: Innings): {
 
 export function Scoreboard({ match, innings, flash }: ScoreboardProps) {
   const { teams } = useTeams();
+  const [showAllOvers, setShowAllOvers] = useState(false);
   const maxBalls = innings.maxOvers * 6;
   const ballsLeft = Math.max(0, maxBalls - innings.balls);
   const isPowerplay = innings.balls < 18;
@@ -87,6 +90,12 @@ export function Scoreboard({ match, innings, flash }: ScoreboardProps) {
       : 0;
 
   const { overNumber, balls: currentOverBalls } = getCurrentOverBalls(innings);
+  const currentOverRuns = currentOverBalls.reduce(
+    (sum, b) => sum + b.totalRuns,
+    0,
+  );
+  const allOvers = groupBallsByOver(innings.recentBalls);
+  const previousOvers = allOvers.filter((o) => o.over !== overNumber);
   const striker =
     innings.batters.find((b) => b.playerId === innings.strikerId && !b.isOut) ??
     innings.batters.find((b) => b.playerId === innings.strikerId);
@@ -437,40 +446,118 @@ export function Scoreboard({ match, innings, flash }: ScoreboardProps) {
         </div>
       )}
 
-      {/* Over Timeline Chips */}
-      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-chalk/15 pt-4">
-        <span className="mr-1 rounded-lg bg-white/10 px-2.5 py-1 font-display text-xs font-extrabold uppercase tracking-wider text-straw">
-          Over {overNumber}
-        </span>
-        <div className="flex flex-wrap items-center gap-1.5">
-          {currentOverBalls.length === 0 ? (
-            <span className="text-xs italic text-chalk/60">
-              New over starting...
+      {/* Over Timeline Chips (Current Over + Total + All Overs) */}
+      <div className="mt-4 space-y-2.5 border-t border-chalk/15 pt-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="rounded-lg bg-white/10 px-2.5 py-1 font-display text-xs font-extrabold uppercase tracking-wider text-straw">
+              Over {overNumber}
             </span>
-          ) : (
-            currentOverBalls.map((ball, index) => {
-              const isNewest = index === currentOverBalls.length - 1;
-              return (
-                <motion.span
-                  key={ball.id}
-                  layout
-                  initial={
-                    isNewest
-                      ? { scale: 0.2, opacity: 0, y: -8 }
-                      : { scale: 1, opacity: 1 }
-                  }
-                  animate={{ scale: 1, opacity: 1, y: 0 }}
-                  whileHover={{ scale: 1.12, y: -2 }}
-                  transition={{ type: 'spring', stiffness: 520, damping: 22 }}
-                  className={`inline-flex h-8 min-w-[2.1rem] items-center justify-center rounded-full px-2 font-scoreboard text-sm tracking-wide ${getChipClasses(ball)}`}
-                  title={ball.commentary}
-                >
-                  {ball.chipLabel}
-                </motion.span>
-              );
-            })
+            <div className="flex flex-wrap items-center gap-1.5">
+              {currentOverBalls.length === 0 ? (
+                <span className="text-xs italic text-chalk/60">
+                  New over starting...
+                </span>
+              ) : (
+                currentOverBalls.map((ball, index) => {
+                  const isNewest = index === currentOverBalls.length - 1;
+                  return (
+                    <motion.span
+                      key={ball.id}
+                      layout
+                      initial={
+                        isNewest
+                          ? { scale: 0.2, opacity: 0, y: -8 }
+                          : { scale: 1, opacity: 1 }
+                      }
+                      animate={{ scale: 1, opacity: 1, y: 0 }}
+                      whileHover={{ scale: 1.12, y: -2 }}
+                      transition={{ type: 'spring', stiffness: 520, damping: 22 }}
+                      className={`inline-flex h-8 min-w-[2.1rem] items-center justify-center rounded-full px-2 font-scoreboard text-sm tracking-wide ${getChipClasses(ball)}`}
+                      title={ball.commentary}
+                    >
+                      {ball.chipLabel}
+                    </motion.span>
+                  );
+                })
+              )}
+            </div>
+            {currentOverBalls.length > 0 && (
+              <span className="rounded-lg border border-straw/35 bg-straw/15 px-2.5 py-0.5 font-scoreboard text-sm font-extrabold text-straw">
+                = {currentOverRuns} {currentOverRuns === 1 ? 'run' : 'runs'}
+              </span>
+            )}
+          </div>
+
+          {previousOvers.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setShowAllOvers((v) => !v)}
+              className="rounded-lg border border-chalk/25 bg-black/25 px-2.5 py-1 font-display text-[11px] font-bold uppercase tracking-wider text-straw transition-colors hover:border-straw/60"
+            >
+              {showAllOvers
+                ? 'Hide Overs ▲'
+                : `All Overs (${allOvers.length}) ▼`}
+            </button>
           )}
         </div>
+
+        {/* Always-visible compact previous overs summary strip + expandable ball-by-ball */}
+        {previousOvers.length > 0 && !showAllOvers && (
+          <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
+            {previousOvers.map((ov) => (
+              <button
+                key={`compact-ov-${ov.over}`}
+                type="button"
+                onClick={() => setShowAllOvers(true)}
+                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-chalk/15 bg-black/25 px-2.5 py-1 text-chalk/85 transition-colors hover:border-straw/45"
+                title={`Click to view all deliveries in Over ${ov.over}`}
+              >
+                <span className="font-display font-bold uppercase tracking-wider text-chalk/70">
+                  Ov {ov.over}:
+                </span>
+                <span className="font-scoreboard font-extrabold text-straw">
+                  {ov.runs}R
+                </span>
+                {ov.wickets > 0 && (
+                  <span className="font-scoreboard text-[11px] font-bold text-ball-red">
+                    ({ov.wickets}W)
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {showAllOvers && previousOvers.length > 0 && (
+          <div className="space-y-2 rounded-2xl border border-chalk/15 bg-black/30 p-3">
+            {previousOvers.map((ov) => (
+              <div
+                key={`hero-ov-${ov.over}`}
+                className="flex flex-wrap items-center justify-between gap-2 border-b border-chalk/10 pb-2 last:border-b-0 last:pb-0"
+              >
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="mr-1 min-w-[3.4rem] font-display text-xs font-extrabold uppercase tracking-wider text-chalk/80">
+                    Over {ov.over}
+                  </span>
+                  {ov.balls.map((ball) => (
+                    <span
+                      key={ball.id}
+                      title={ball.commentary}
+                      className={`inline-flex h-7 min-w-[1.85rem] items-center justify-center rounded-full px-1.5 font-scoreboard text-xs tracking-wide ${getChipClasses(ball)}`}
+                    >
+                      {ball.chipLabel}
+                    </span>
+                  ))}
+                </div>
+                <span className="shrink-0 font-scoreboard text-sm font-extrabold text-straw">
+                  = {ov.runs} {ov.runs === 1 ? 'run' : 'runs'}
+                  {ov.wickets > 0 ? ` • ${ov.wickets}W` : ''}
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Second Innings Chase Progress */}

@@ -6,6 +6,7 @@ import { ErrorState } from '../components/ErrorState';
 import { LoadingSkeleton } from '../components/LoadingSkeleton';
 import { AwardsSpotlight } from '../components/MatchAwardsCard';
 import { MatchScorecard } from '../components/MatchScorecard';
+import { OversBreakdown } from '../components/OversBreakdown';
 import { Scoreboard, type FlashEvent } from '../components/Scoreboard';
 import { ShareScoreButton } from '../components/ShareScoreButton';
 import { SponsorSlot } from '../components/SponsorSlot';
@@ -311,7 +312,7 @@ export function LivePage() {
     useLiveMatch();
   const { stats: tournamentStats } = useTournamentStats();
   const [flash, setFlash] = useState<FlashEvent | null>(null);
-  const [liveTab, setLiveTab] = useState<'live' | 'scorecard'>('live');
+  const [liveTab, setLiveTab] = useState<'live' | 'scorecard' | 'overs'>('live');
   const [selectedCompletedId, setSelectedCompletedId] = useState<string | null>(
     null,
   );
@@ -509,9 +510,24 @@ export function LivePage() {
         >
           Scorecard ({liveMatch.innings.length} Inn)
         </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={liveTab === 'overs'}
+          onClick={() => setLiveTab('overs')}
+          className={`flex-1 rounded-xl px-4 py-2 font-display text-sm font-extrabold uppercase tracking-wider transition-colors ${
+            liveTab === 'overs'
+              ? 'bg-deep-green text-straw shadow-sm dark:bg-straw dark:text-deep-green'
+              : 'text-deep-green/75 hover:text-deep-green dark:text-chalk/75 dark:hover:text-straw'
+          }`}
+        >
+          Overs
+        </button>
       </div>
 
-      {liveTab === 'scorecard' ? (
+      {liveTab === 'overs' ? (
+        <OversBreakdown inningsList={liveMatch.innings} />
+      ) : liveTab === 'scorecard' ? (
         <MatchScorecard
           match={liveMatch}
           statusNote={

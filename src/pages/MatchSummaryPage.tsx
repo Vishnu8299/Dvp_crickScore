@@ -4,6 +4,7 @@ import { ErrorState } from '../components/ErrorState';
 import { LoadingSkeleton } from '../components/LoadingSkeleton';
 import { AwardsSpotlight } from '../components/MatchAwardsCard';
 import { MatchScorecard } from '../components/MatchScorecard';
+import { OversBreakdown } from '../components/OversBreakdown';
 import { ShareScoreButton } from '../components/ShareScoreButton';
 import { StatusBadge } from '../components/StatusBadge';
 import { TeamBadge } from '../components/TeamBadge';
@@ -213,6 +214,11 @@ export function MatchSummaryPage() {
         summary={summary}
         statusNote={summary.result ?? undefined}
       />
+
+      {/* Over-by-Over Runs Breakdown */}
+      {summary.innings.some((inn) => inn.recentBalls.length > 0) && (
+        <OversBreakdown inningsList={summary.innings} />
+      )}
     </div>
   );
 }
