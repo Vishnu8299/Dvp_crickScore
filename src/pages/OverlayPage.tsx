@@ -1,9 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
-import { DeliveryStage } from '../components/DeliveryStage';
-import { QUEUE_RULES } from '../motion/deliveryConfig';
-import { useDeliveryFeed } from '../motion/useDeliveryFeed';
 import {
   computeBallsLeft,
   computeProjectedScore,
@@ -141,10 +138,8 @@ export function OverlayPage() {
   const isCompact = searchParams.get('compact') === '1';
   const showSponsor = searchParams.get('sponsor') !== '0';
   const isDarkTheme = searchParams.get('theme') === 'dark';
-  const showStage = searchParams.get('stage') === '1';
 
   const { match, nextMatch, teams, notFound } = useOverlayMatch(matchId);
-  const stageFeed = useDeliveryFeed(showStage ? match : null, showStage);
 
   const [scale, setScale] = useState(() =>
     typeof window !== 'undefined'
@@ -255,28 +250,19 @@ export function OverlayPage() {
     }
 
     if (toQueue.length > 0) {
-      setMomentQueue((prev) => {
-        const combined = [...prev, ...toQueue];
-        return combined.length > QUEUE_RULES.maxWaitingBeforeSkip
-          ? combined.slice(-QUEUE_RULES.maxWaitingBeforeSkip)
-          : combined;
-      });
+      setMomentQueue((prev) => [...prev, ...toQueue]);
     }
   }, [match, latestBall, activeInnings?.isComplete]);
 
-  // Display each queued moment for 2.5 seconds (1.6x speed when catching up)
+  // Display each queued moment for 2.5 seconds
   const currentMoment = momentQueue[0] ?? null;
   useEffect(() => {
     if (!currentMoment) return;
-    const displayMs =
-      momentQueue.length > 1
-        ? Math.round(2500 / QUEUE_RULES.fastForwardMultiplier)
-        : 2500;
     const timer = setTimeout(() => {
       setMomentQueue((prev) => prev.slice(1));
-    }, displayMs);
+    }, 2500);
     return () => clearTimeout(timer);
-  }, [currentMoment, momentQueue.length]);
+  }, [currentMoment]);
 
   // If explicit /overlay/:matchId is not found, render nothing (fully transparent)
   if (matchId && notFound) {
@@ -433,60 +419,37 @@ export function OverlayPage() {
         }}
         className="flex flex-col items-center justify-end px-[96px] pb-[54px]"
       >
-        {/* Optional Compact Stage (?stage=1) on Left + Centered Moment Pop-ups */}
-        <div
-          className={`mb-4 grid w-full max-w-[1680px] items-end gap-6 ${
-            showStage ? 'grid-cols-[360px_1fr_360px]' : 'grid-cols-1'
-          }`}
-        >
-          {showStage && (
-            <div
-              style={{ width: 360, height: 216 }}
-              className="shrink-0 overflow-hidden rounded-2xl shadow-[0_14px_34px_rgba(0,0,0,0.45)]"
-            >
-              <DeliveryStage
-                playback={stageFeed.current}
-                freeHitActive={stageFeed.freeHitActive}
-                compact
-                className="h-full w-full"
-              />
-            </div>
-          )}
-
-          {/* Moment Pop-ups above the bar (transform + opacity only, 2.5s queued) */}
-          <div className="flex h-[68px] items-center justify-center">
-            <AnimatePresence mode="wait">
-              {currentMoment ? (
+        {/* Moment Pop-ups above the bar (transform + opacity only, 2.5s queued) */}
+        <div className="mb-4 flex h-[68px] items-center justify-center">
+          <AnimatePresence mode="wait">
+            {currentMoment ? (
+              <motion.div
+                key={currentMoment.id}
+                initial={{ opacity: 0, y: 20 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -16 }}
+                transition={{ duration: 0.25, ease: 'easeOut' }}
+                className={`rounded-2xl px-10 py-2 font-display text-[38px] font-extrabold uppercase tracking-[0.2em] shadow-2xl ${getMomentBannerColors(
+                  currentMoment.label,
+                )}`}
+              >
+                {currentMoment.label}
+              </motion.div>
+            ) : (
+              nextIsFreeHit && (
                 <motion.div
-                  key={currentMoment.id}
-                  initial={{ opacity: 0, y: 20 }}
+                  key="free-hit-indicator"
+                  initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -16 }}
-                  transition={{ duration: 0.25, ease: 'easeOut' }}
-                  className={`rounded-2xl px-10 py-2 font-display text-[38px] font-extrabold uppercase tracking-[0.2em] shadow-2xl ${getMomentBannerColors(
-                    currentMoment.label,
-                  )}`}
+                  exit={{ opacity: 0, y: -10 }}
+                  transition={{ duration: 0.2 }}
+                  className="rounded-xl bg-straw px-6 py-1.5 font-display text-[24px] font-extrabold uppercase tracking-[0.18em] text-deep-green shadow-lg ring-2 ring-white"
                 >
-                  {currentMoment.label}
+                  FREE HIT DELIVERY
                 </motion.div>
-              ) : (
-                nextIsFreeHit && (
-                  <motion.div
-                    key="free-hit-indicator"
-                    initial={{ opacity: 0, y: 12 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -10 }}
-                    transition={{ duration: 0.2 }}
-                    className="rounded-xl bg-straw px-6 py-1.5 font-display text-[24px] font-extrabold uppercase tracking-[0.18em] text-deep-green shadow-lg ring-2 ring-white"
-                  >
-                    FREE HIT DELIVERY
-                  </motion.div>
-                )
-              )}
-            </AnimatePresence>
-          </div>
-
-          {showStage && <div className="w-[360px]" aria-hidden="true" />}
+              )
+            )}
+          </AnimatePresence>
         </div>
 
         {/* Main Broadcast Pill Bar */}

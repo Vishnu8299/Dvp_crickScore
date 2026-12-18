@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   formatOvers,
@@ -9,13 +9,6 @@ import {
   type Innings,
   type Match,
 } from '../data/api';
-import {
-  prefersReducedMotion,
-  readAnimPreference,
-  writeAnimPreference,
-} from '../motion/deliveryConfig';
-import { useDeliveryFeed } from '../motion/useDeliveryFeed';
-import { DeliveryStage } from './DeliveryStage';
 import { groupBallsByOver } from './OversBreakdown';
 import { ShareScoreButton } from './ShareScoreButton';
 import { StatusBadge } from './StatusBadge';
@@ -75,34 +68,6 @@ function getCurrentOverBalls(innings: Innings): {
 export function Scoreboard({ match, innings, flash }: ScoreboardProps) {
   const { teams } = useTeams();
   const [showAllOvers, setShowAllOvers] = useState(false);
-  const [animEnabled, setAnimEnabled] = useState<boolean>(() =>
-    prefersReducedMotion() ? false : readAnimPreference(),
-  );
-
-  useEffect(() => {
-    if (
-      typeof window === 'undefined' ||
-      typeof window.matchMedia !== 'function'
-    ) {
-      return;
-    }
-    const mql = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const onChange = () => {
-      if (mql.matches) {
-        setAnimEnabled(false);
-      }
-    };
-    mql.addEventListener?.('change', onChange);
-    return () => mql.removeEventListener?.('change', onChange);
-  }, []);
-
-  const deliveryFeed = useDeliveryFeed(match, animEnabled);
-
-  const handleToggleAnimations = () => {
-    const next = !animEnabled;
-    setAnimEnabled(next);
-    writeAnimPreference(next);
-  };
   const maxBalls = innings.maxOvers * 6;
   const ballsLeft = Math.max(0, maxBalls - innings.balls);
   const isPowerplay = innings.balls < 18;
@@ -469,44 +434,6 @@ export function Scoreboard({ match, innings, flash }: ScoreboardProps) {
           )}
         </div>
       )}
-
-      {/* Broadcast Delivery Stage */}
-      <div className="mt-4 border-t border-chalk/15 pt-4">
-        <div className="mb-2 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="font-display text-[11px] font-extrabold uppercase tracking-widest text-chalk/70">
-              Match Replay Stage
-            </span>
-            {deliveryFeed.queueLength > 0 && animEnabled && (
-              <span className="rounded bg-straw/20 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-straw">
-                +{deliveryFeed.queueLength} queued
-              </span>
-            )}
-          </div>
-          <button
-            type="button"
-            onClick={handleToggleAnimations}
-            aria-pressed={animEnabled}
-            className={`inline-flex min-h-[28px] items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wider transition ${
-              animEnabled
-                ? 'border-straw/50 bg-straw/20 text-straw hover:bg-straw/30'
-                : 'border-chalk/25 bg-black/25 text-chalk/70 hover:text-chalk'
-            }`}
-          >
-            <span
-              className={`h-1.5 w-1.5 rounded-full ${
-                animEnabled ? 'bg-straw' : 'bg-chalk/40'
-              }`}
-            />
-            Animations {animEnabled ? 'On' : 'Off'}
-          </button>
-        </div>
-        <DeliveryStage
-          playback={deliveryFeed.current}
-          freeHitActive={deliveryFeed.freeHitActive}
-          enabled={animEnabled}
-        />
-      </div>
 
       {/* Over Timeline Chips (Current Over + Total + All Overs) */}
       <div className="mt-4 space-y-2.5 border-t border-chalk/15 pt-4">
