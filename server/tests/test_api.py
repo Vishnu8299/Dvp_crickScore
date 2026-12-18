@@ -797,3 +797,54 @@ def test_sse_proxy_headers_and_broker_shutdown(client: TestClient):
 
     asyncio.run(verify_streams())
 
+
+def test_delete_team_endpoint_and_match_guard(client: TestClient):
+    headers = {"Authorization": "Bearer valid-allowed"}
+
+    t1 = client.post(
+        "/api/teams",
+        headers=headers,
+        json={"name": "Alpha XI", "village": "Alpha", "shortName": "ALP"},
+    ).json()
+    t2 = client.post(
+        "/api/teams",
+        headers=headers,
+        json={"name": "Beta XI", "village": "Beta", "shortName": "BET"},
+    ).json()
+    client.post(
+        f"/api/teams/{t1['id']}/players",
+        headers=headers,
+        json={"name": "Alpha Opener", "role": "BAT"},
+    )
+
+    m = client.post(
+        "/api/matches",
+        headers=headers,
+        json={
+            "teamAId": t1["id"],
+            "teamBId": t2["id"],
+            "startTime": "2027-01-12T10:00:00+05:30",
+        },
+    ).json()
+
+    # Blocked with 409 while fixture exists
+    blocked = client.delete(f"/api/teams/{t1['id']}", headers=headers)
+    assert blocked.status_code == 409
+
+    # Delete fixture, then team delete succeeds and cleans player_history
+    assert client.delete(f"/api/matches/{m['id']}", headers=headers).status_code == 200
+    deleted = client.delete(f"/api/teams/{t1['id']}", headers=headers)
+    assert deleted.status_code == 200
+    assert deleted.json() == {"deleted": True}
+
+    remaining_ids = [t["id"] for t in client.get("/api/teams").json()]
+    assert t1["id"] not in remaining_ids
+    assert t2["id"] in remaining_ids
+
+    hist_team_ids = [p["teamId"] for p in client.get("/api/players/history").json()]
+    assert t1["id"] not in hist_team_ids
+
+    # Deleting missing team returns 404
+    assert client.delete(f"/api/teams/{t1['id']}", headers=headers).status_code == 404
+
+

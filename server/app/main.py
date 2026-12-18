@@ -496,6 +496,27 @@ async def update_team(team_id: str, payload: TeamUpdate) -> dict[str, Any]:
     return _sanitize_team(updated)
 
 
+@app.delete("/api/teams/{team_id}", dependencies=[Depends(require_allowed_scorer)])
+async def delete_team(team_id: str) -> dict[str, bool]:
+    db = get_database()
+    existing = await db["teams"].find_one({"id": team_id})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Team not found.")
+
+    linked_match = await db["matches"].find_one(
+        {"$or": [{"teamAId": team_id}, {"teamBId": team_id}]}
+    )
+    if linked_match:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Cannot delete team while it has matches. Delete its fixtures first.",
+        )
+
+    await db["teams"].delete_one({"id": team_id})
+    await sync_player_history(db)
+    return {"deleted": True}
+
+
 def _append_player_to_innings_dict(
     inn: dict[str, Any],
     team_id: str,

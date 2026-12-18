@@ -13,6 +13,7 @@ import {
   addTeam,
   removeMatch,
   removePlayer,
+  removeTeam,
   updateMatch,
   updatePlayer,
   updateTeam,
@@ -63,6 +64,10 @@ export function AdminPage() {
   const [teamShortName, setTeamShortName] = useState('');
   const [teamColor, setTeamColor] = useState('#0B3D2E');
   const [teamError, setTeamError] = useState('');
+  const [deleteTeamTarget, setDeleteTeamTarget] = useState<{
+    id: string;
+    name: string;
+  } | null>(null);
 
   // Players Tab State
   const [selectedTeamId, setSelectedTeamId] = useState<string>(
@@ -160,6 +165,29 @@ export function AdminPage() {
     setTeamShortName(shortName ?? '');
     setTeamColor(color ?? '#0B3D2E');
     setTeamError('');
+  };
+
+  const confirmDeleteTeam = async () => {
+    if (!deleteTeamTarget) return;
+    const target = deleteTeamTarget;
+    setDeleteTeamTarget(null);
+    setTeamError('');
+    try {
+      await removeTeam(target.id);
+      if (editingTeamId === target.id) {
+        setEditingTeamId(null);
+        setTeamName('');
+        setTeamVillage('');
+        setTeamShortName('');
+        setTeamColor('#0B3D2E');
+      }
+      showToast('Team deleted', 'info');
+    } catch (err) {
+      const msg =
+        err instanceof Error ? err.message : 'Failed to delete team.';
+      setTeamError(msg);
+      showToast(msg, 'error');
+    }
   };
 
   const handlePlayerSubmit = async (e: React.FormEvent) => {
@@ -489,21 +517,32 @@ export function AdminPage() {
                         </p>
                       </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        startEditTeam(
-                          t.id,
-                          t.name,
-                          t.village,
-                          t.shortName,
-                          t.color,
-                        )
-                      }
-                      className="shrink-0 rounded-xl border border-deep-green/20 px-3 py-1.5 font-display text-xs font-bold uppercase tracking-wider text-deep-green transition-colors hover:bg-deep-green/5 dark:border-straw/25 dark:text-straw dark:hover:bg-white/10"
-                    >
-                      Edit
-                    </button>
+                    <div className="flex shrink-0 items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          startEditTeam(
+                            t.id,
+                            t.name,
+                            t.village,
+                            t.shortName,
+                            t.color,
+                          )
+                        }
+                        className="rounded-xl border border-deep-green/20 px-3 py-1.5 font-display text-xs font-bold uppercase tracking-wider text-deep-green transition-colors hover:bg-deep-green/5 dark:border-straw/25 dark:text-straw dark:hover:bg-white/10"
+                      >
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setDeleteTeamTarget({ id: t.id, name: t.name })
+                        }
+                        className="rounded-xl border border-ball-red/35 px-3 py-1.5 font-display text-xs font-bold uppercase tracking-wider text-ball-red transition-colors hover:bg-ball-red/10"
+                      >
+                        Delete
+                      </button>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -839,6 +878,20 @@ export function AdminPage() {
           </section>
         </div>
       )}
+
+      {/* Delete Team Confirmation */}
+      <ConfirmationDialog
+        open={deleteTeamTarget !== null}
+        title="Delete Team?"
+        description={
+          deleteTeamTarget
+            ? `Delete ${deleteTeamTarget.name} and its player roster? Teams with scheduled, live, or completed fixtures cannot be deleted until their fixtures are removed.`
+            : ''
+        }
+        confirmLabel="Delete Team"
+        onConfirm={() => void confirmDeleteTeam()}
+        onCancel={() => setDeleteTeamTarget(null)}
+      />
 
       {/* Delete Fixture Confirmation */}
       <ConfirmationDialog

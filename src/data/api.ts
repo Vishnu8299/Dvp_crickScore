@@ -848,6 +848,13 @@ export async function updateTeam(
   await Promise.all([fetchInitialTeams(), fetchInitialMatches()]);
 }
 
+export async function removeTeam(teamId: string): Promise<void> {
+  await apiRequest<{ deleted: boolean }>(`/api/teams/${teamId}`, {
+    method: 'DELETE',
+  });
+  await fetchInitialTeams();
+}
+
 export async function addPlayer(
   teamId: string,
   input: { name: string; role?: PlayerRole; isCaptain?: boolean },
