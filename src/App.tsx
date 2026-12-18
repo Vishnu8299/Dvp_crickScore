@@ -6,6 +6,7 @@ import { AuthProvider } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { ToastProvider } from './context/ToastContext';
 import { AdminPage } from './pages/AdminPage';
+import { DemoStagePage } from './pages/DemoStagePage';
 import { LivePage } from './pages/LivePage';
 import { MatchSummaryPage } from './pages/MatchSummaryPage';
 import { OverlayPage } from './pages/OverlayPage';
@@ -32,6 +33,7 @@ export function App() {
                   <Route path="/teams/:teamId" element={<TeamDetailPage />} />
                   <Route path="/players/:playerId" element={<PlayerDetailPage />} />
                   <Route path="/matches/:matchId" element={<MatchSummaryPage />} />
+                  <Route path="/demo" element={<DemoStagePage />} />
                   <Route
                     path="/scorer"
                     element={
