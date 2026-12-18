@@ -13,7 +13,6 @@ import {
   addTeam,
   removeMatch,
   removePlayer,
-  seedSampleData,
   updateMatch,
   updatePlayer,
   updateTeam,
@@ -56,8 +55,6 @@ export function AdminPage() {
   const { showToast } = useToast();
 
   const [tab, setTab] = useState<AdminTab>('teams');
-  const [seeding, setSeeding] = useState(false);
-  const [seedError, setSeedError] = useState<string | null>(null);
 
   // Teams Tab State
   const [editingTeamId, setEditingTeamId] = useState<string | null>(null);
@@ -105,22 +102,6 @@ export function AdminPage() {
   }, [teams, selectedTeamId, teamAId, teamBId]);
 
   const selectedTeam = teams.find((t) => t.id === selectedTeamId) ?? null;
-
-  const handleLoadSampleData = async () => {
-    setSeeding(true);
-    setSeedError(null);
-    try {
-      await seedSampleData();
-      showToast('Loaded 6 teams and 6 sample matches!', 'success');
-    } catch (err) {
-      const msg =
-        err instanceof Error ? err.message : 'Failed to load sample data.';
-      setSeedError(msg);
-      showToast(msg, 'error');
-    } finally {
-      setSeeding(false);
-    }
-  };
 
   const handleTeamSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -312,35 +293,6 @@ export function AdminPage() {
 
   return (
     <div className="space-y-6">
-      {teams.length === 0 && (
-        <section className="stadium-hero-bg flex flex-col items-start justify-between gap-4 rounded-2xl border border-straw/40 p-5 text-chalk shadow-md sm:flex-row sm:items-center">
-          <div>
-            <span className="inline-flex rounded-full bg-straw px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-deep-green">
-              Initial Setup
-            </span>
-            <h2 className="mt-2 font-display text-2xl font-extrabold uppercase tracking-wide text-straw">
-              Database Is Empty
-            </h2>
-            <p className="text-xs text-chalk/80">
-              Load the 6 DVPPL Season 5 teams and 6 sample matches into MongoDB.
-            </p>
-            {seedError && (
-              <p className="mt-1.5 text-xs font-semibold text-ball-red bg-chalk/95 rounded px-2 py-0.5 inline-block">
-                {seedError}
-              </p>
-            )}
-          </div>
-          <button
-            type="button"
-            disabled={seeding}
-            onClick={() => void handleLoadSampleData()}
-            className="min-h-[48px] shrink-0 rounded-xl bg-straw px-5 font-display text-base font-extrabold uppercase tracking-wider text-deep-green shadow-sm transition-opacity hover:opacity-95 disabled:opacity-50"
-          >
-            {seeding ? 'Loading...' : 'Load sample data'}
-          </button>
-        </section>
-      )}
-
       {/* Header + Tabs */}
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
@@ -512,7 +464,7 @@ export function AdminPage() {
               <div className="p-6">
                 <EmptyState
                   title="No Teams Yet"
-                  description="Add a team on the left or click Load sample data above."
+                  description="Add your first team on the left to start configuring the tournament."
                 />
               </div>
             ) : (
