@@ -90,6 +90,26 @@ export function Scoreboard({ match, innings, flash }: ScoreboardProps) {
     innings.batters.find(
       (b) => b.playerId === innings.nonStrikerId && !b.isOut,
     ) ?? innings.batters.find((b) => b.playerId === innings.nonStrikerId);
+  const currentBowlerFromStats = innings.bowlers.find(
+    (b) => b.playerId === innings.currentBowlerId,
+  );
+  const currentBowlerOrder = innings.bowlingOrder.find(
+    (b) => b.playerId === innings.currentBowlerId,
+  );
+  const currentBowler =
+    currentBowlerFromStats ??
+    (currentBowlerOrder
+      ? {
+          playerId: currentBowlerOrder.playerId,
+          name: currentBowlerOrder.name,
+          balls: 0,
+          maidens: 0,
+          runsConceded: 0,
+          wickets: 0,
+          wides: 0,
+          noBalls: 0,
+        }
+      : undefined);
 
   return (
     <motion.section
@@ -277,9 +297,13 @@ export function Scoreboard({ match, innings, flash }: ScoreboardProps) {
         </div>
       </div>
 
-      {/* Striker & Non-Striker at the Crease */}
-      {(striker || nonStriker) && (
-        <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+      {/* Striker, Non-Striker & Current Bowler at the Crease */}
+      {(striker || nonStriker || currentBowler) && (
+        <div
+          className={`mt-3 grid grid-cols-1 gap-2.5 ${
+            currentBowler ? 'sm:grid-cols-3' : 'sm:grid-cols-2'
+          }`}
+        >
           {striker && (
             <div className="flex items-center justify-between gap-3 rounded-2xl border border-straw/45 bg-black/35 px-3.5 py-2.5 shadow-sm backdrop-blur-sm">
               <div className="min-w-0">
@@ -329,6 +353,36 @@ export function Scoreboard({ match, innings, flash }: ScoreboardProps) {
                 </p>
                 <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-chalk/60">
                   {nonStriker.fours}×4 • {nonStriker.sixes}×6
+                </p>
+              </div>
+            </div>
+          )}
+
+          {currentBowler && (
+            <div className="flex items-center justify-between gap-3 rounded-2xl border border-ball-red/50 bg-black/35 px-3.5 py-2.5 shadow-sm backdrop-blur-sm">
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span
+                    className="inline-block h-2 w-2 shrink-0 rounded-full bg-ball-red"
+                    aria-hidden="true"
+                  />
+                  <span className="text-[10px] font-extrabold uppercase tracking-widest text-straw">
+                    Bowling
+                  </span>
+                </div>
+                <p className="mt-0.5 truncate font-display text-lg font-extrabold uppercase tracking-wide text-chalk sm:text-xl">
+                  {currentBowler.name}
+                </p>
+              </div>
+              <div className="shrink-0 text-right">
+                <p className="font-scoreboard text-2xl font-extrabold leading-none text-chalk sm:text-3xl">
+                  {currentBowler.wickets}-{currentBowler.runsConceded}
+                  <span className="ml-1 text-sm font-semibold text-straw/90">
+                    ({formatOvers(currentBowler.balls)})
+                  </span>
+                </p>
+                <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-chalk/65">
+                  Econ {formatRunRate(currentBowler.runsConceded, currentBowler.balls)}
                 </p>
               </div>
             </div>

@@ -1,10 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
 import { LoadingSkeleton } from '../components/LoadingSkeleton';
 import { AwardsSpotlight } from '../components/MatchAwardsCard';
+import { MatchScorecard } from '../components/MatchScorecard';
 import { Scoreboard, type FlashEvent } from '../components/Scoreboard';
 import { SponsorSlot } from '../components/SponsorSlot';
 import { TeamBadge } from '../components/TeamBadge';
@@ -13,6 +14,7 @@ import {
   formatOvers,
   formatRunRate,
   useLiveMatch,
+  useMatches,
   useTournamentStats,
   type Match,
 } from '../data/api';
@@ -194,12 +196,97 @@ function MatchResultBlock({ match }: { match: Match }) {
   );
 }
 
+function CompletedMatchScoreboardsSection({
+  completedMatches,
+  selectedId,
+  onSelect,
+}: {
+  completedMatches: Match[];
+  selectedId: string | null;
+  onSelect: (id: string) => void;
+}) {
+  if (completedMatches.length === 0) return null;
+  const activeCompleted =
+    completedMatches.find((m) => m.id === selectedId) ?? completedMatches[0];
+
+  return (
+    <section className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="font-display text-xs font-bold uppercase tracking-[0.2em] text-ball-red dark:text-straw">
+            Completed Match Scorecards
+          </p>
+          <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk sm:text-3xl">
+            Match {activeCompleted.matchNumber}: {activeCompleted.teamAShort}{' '}
+            vs {activeCompleted.teamBShort}
+          </h2>
+        </div>
+
+        <Link
+          to={`/matches/${activeCompleted.id}`}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-deep-green/20 bg-white px-3.5 py-2 font-display text-xs font-extrabold uppercase tracking-wider text-deep-green shadow-sm transition-colors hover:border-deep-green/40 hover:text-ball-red dark:border-straw/25 dark:bg-[#0B2D22] dark:text-straw dark:hover:border-straw"
+        >
+          Match Awards &amp; Totals →
+        </Link>
+      </div>
+
+      {completedMatches.length > 1 && (
+        <div
+          className="flex flex-wrap items-center gap-2"
+          role="tablist"
+          aria-label="Select completed match scorecard"
+        >
+          {completedMatches.map((m) => {
+            const isSelected = m.id === activeCompleted.id;
+            return (
+              <button
+                key={m.id}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                onClick={() => onSelect(m.id)}
+                className={`rounded-full px-3.5 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
+                  isSelected
+                    ? 'bg-deep-green text-straw shadow-sm dark:bg-straw dark:text-deep-green'
+                    : 'border border-deep-green/20 bg-white text-deep-green/80 hover:border-deep-green/40 dark:border-straw/25 dark:bg-[#0B2D22] dark:text-chalk/80 dark:hover:border-straw/50'
+                }`}
+              >
+                M{m.matchNumber}: {m.teamAShort} vs {m.teamBShort}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      <MatchScorecard
+        match={activeCompleted}
+        statusNote={activeCompleted.result ?? 'Completed Match'}
+      />
+    </section>
+  );
+}
+
 export function LivePage() {
+  const { matches } = useMatches();
   const { liveMatch, lastCompletedMatch, nextMatch, loading, error } =
     useLiveMatch();
   const { stats: tournamentStats } = useTournamentStats();
   const [flash, setFlash] = useState<FlashEvent | null>(null);
+  const [liveTab, setLiveTab] = useState<'live' | 'scorecard'>('live');
+  const [selectedCompletedId, setSelectedCompletedId] = useState<string | null>(
+    null,
+  );
   const lastSeenBallIdRef = useRef<string | null>(null);
+
+  const completedMatches = useMemo(
+    () =>
+      matches
+        .filter((m) => m.status === 'completed')
+        .sort((a, b) => b.matchNumber - a.matchNumber),
+    [matches],
+  );
+
+  const heroCompletedMatch = lastCompletedMatch ?? completedMatches[0] ?? null;
 
   const activeInnings = liveMatch
     ? liveMatch.innings[liveMatch.currentInningsIndex]
@@ -258,11 +345,17 @@ export function LivePage() {
   }
 
   if (!liveMatch || !activeInnings) {
+    const idleSelectedCompleted =
+      completedMatches.find((m) => m.id === selectedCompletedId) ??
+      heroCompletedMatch;
+
     return (
       <div className="space-y-6">
-        {lastCompletedMatch && <MatchResultBlock match={lastCompletedMatch} />}
+        {idleSelectedCompleted && (
+          <MatchResultBlock match={idleSelectedCompleted} />
+        )}
 
-        {!lastCompletedMatch && !nextMatch && (
+        {!idleSelectedCompleted && !nextMatch && (
           <EmptyState
             title="No Live Match Right Now"
             description="Fixtures and live ball-by-ball scores will appear here once scheduled by tournament officials."
@@ -288,6 +381,12 @@ export function LivePage() {
         </section>
 
         {nextMatch && <NextMatchCountdown match={nextMatch} />}
+
+        <CompletedMatchScoreboardsSection
+          completedMatches={completedMatches}
+          selectedId={selectedCompletedId}
+          onSelect={setSelectedCompletedId}
+        />
 
         <AwardsSpotlight
           title="Tournament Leaders"
@@ -323,8 +422,52 @@ export function LivePage() {
         </div>
       </section>
 
-      {/* Batters, Bowlers & Ball-by-Ball Commentary */}
-      <div className="grid gap-5 lg:grid-cols-12">
+      {/* Live / Full Scorecard Switcher */}
+      <div
+        className="flex items-center gap-1 rounded-2xl border border-deep-green/15 bg-white p-1 shadow-sm dark:border-straw/20 dark:bg-[#0B2D22]"
+        role="tablist"
+        aria-label="Live match view mode"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={liveTab === 'live'}
+          onClick={() => setLiveTab('live')}
+          className={`flex-1 rounded-xl px-4 py-2 font-display text-sm font-extrabold uppercase tracking-wider transition-colors ${
+            liveTab === 'live'
+              ? 'bg-deep-green text-straw shadow-sm dark:bg-straw dark:text-deep-green'
+              : 'text-deep-green/75 hover:text-deep-green dark:text-chalk/75 dark:hover:text-straw'
+          }`}
+        >
+          Live
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={liveTab === 'scorecard'}
+          onClick={() => setLiveTab('scorecard')}
+          className={`flex-1 rounded-xl px-4 py-2 font-display text-sm font-extrabold uppercase tracking-wider transition-colors ${
+            liveTab === 'scorecard'
+              ? 'bg-deep-green text-straw shadow-sm dark:bg-straw dark:text-deep-green'
+              : 'text-deep-green/75 hover:text-deep-green dark:text-chalk/75 dark:hover:text-straw'
+          }`}
+        >
+          Scorecard ({liveMatch.innings.length} Inn)
+        </button>
+      </div>
+
+      {liveTab === 'scorecard' ? (
+        <MatchScorecard
+          match={liveMatch}
+          statusNote={
+            activeInnings.inningsNumber === 2 && activeInnings.target
+              ? `${activeInnings.battingTeamName} need ${Math.max(0, activeInnings.target - activeInnings.runs)} runs from ${Math.max(0, activeInnings.maxOvers * 6 - activeInnings.balls)} balls`
+              : `${activeInnings.battingTeamName} batting — ${activeInnings.runs}/${activeInnings.wickets} (${formatOvers(activeInnings.balls)} ov)`
+          }
+        />
+      ) : (
+        /* Batters, Bowlers & Ball-by-Ball Commentary */
+        <div className="grid gap-5 lg:grid-cols-12">
         <div className="space-y-5 lg:col-span-7">
           {/* Batting Statistics Table */}
           <motion.section
@@ -605,6 +748,14 @@ export function LivePage() {
           )}
         </motion.section>
       </div>
+      )}
+
+      {/* Completed Match Scoreboards right on Home */}
+      <CompletedMatchScoreboardsSection
+        completedMatches={completedMatches}
+        selectedId={selectedCompletedId}
+        onSelect={setSelectedCompletedId}
+      />
 
       {/* Match & Tournament Award Spotlights */}
       <AwardsSpotlight

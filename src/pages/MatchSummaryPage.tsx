@@ -3,9 +3,10 @@ import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
 import { LoadingSkeleton } from '../components/LoadingSkeleton';
 import { AwardsSpotlight } from '../components/MatchAwardsCard';
+import { MatchScorecard } from '../components/MatchScorecard';
 import { StatusBadge } from '../components/StatusBadge';
 import { TeamBadge } from '../components/TeamBadge';
-import { formatOvers, formatRunRate, useMatchSummary } from '../data/api';
+import { useMatchSummary } from '../data/api';
 
 export function MatchSummaryPage() {
   const { matchId } = useParams<{ matchId: string }>();
@@ -204,154 +205,10 @@ export function MatchSummaryPage() {
       </section>
 
       {/* Full Innings Scorecards */}
-      {summary.innings.map((inn) => (
-        <section
-          key={inn.inningsNumber}
-          className="overflow-hidden rounded-2xl border border-deep-green/15 bg-white shadow-sm dark:border-straw/20 dark:bg-[#0B2D22]"
-        >
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-deep-green/10 bg-deep-green/5 px-4 py-3.5 dark:border-straw/15 dark:bg-black/20">
-            <div className="flex items-center gap-2.5">
-              <TeamBadge shortName={inn.battingTeamShort} size="xs" />
-              <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
-                {inn.battingTeamName} — {inn.inningsNumber === 1 ? '1st' : '2nd'}{' '}
-                Innings
-              </h2>
-            </div>
-            <div className="font-scoreboard text-xl font-extrabold text-deep-green dark:text-straw">
-              {inn.runs}/{inn.wickets}{' '}
-              <span className="text-sm font-semibold opacity-75">
-                ({inn.overs} ov • RR {inn.runRate.toFixed(2)})
-              </span>
-            </div>
-          </div>
-
-          <div className="grid gap-0 lg:grid-cols-12">
-            {/* Batting Scorecard */}
-            <div className="overflow-x-auto border-b border-deep-green/10 dark:border-straw/15 lg:col-span-7 lg:border-b-0 lg:border-r">
-              <table className="w-full text-left text-sm">
-                <thead className="bg-deep-green/5 text-[11px] uppercase tracking-wider text-deep-green/70 dark:bg-black/25 dark:text-straw/80">
-                  <tr>
-                    <th className="px-4 py-2.5 font-bold">Batter</th>
-                    <th className="px-2 py-2.5 text-right font-bold">R</th>
-                    <th className="px-2 py-2.5 text-right font-bold">B</th>
-                    <th className="px-2 py-2.5 text-right font-bold">4s</th>
-                    <th className="px-2 py-2.5 text-right font-bold">6s</th>
-                    <th className="px-4 py-2.5 text-right font-bold">SR</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-deep-green/10 dark:divide-straw/10">
-                  {inn.batters.map((b) => {
-                    const sr =
-                      b.balls > 0 ? ((b.runs / b.balls) * 100).toFixed(1) : '0.0';
-                    return (
-                      <tr key={b.playerId}>
-                        <td className="px-4 py-2.5">
-                          <Link
-                            to={`/players/${b.playerId}`}
-                            className="font-semibold text-deep-green hover:text-ball-red dark:text-chalk dark:hover:text-straw"
-                          >
-                            {b.name}
-                          </Link>
-                          <p className="text-xs text-deep-green/65 dark:text-chalk/65">
-                            {b.isOut ? b.dismissal ?? 'out' : 'not out'}
-                          </p>
-                        </td>
-                        <td className="px-2 py-2.5 text-right font-scoreboard text-lg font-extrabold text-deep-green dark:text-chalk">
-                          {b.runs}
-                        </td>
-                        <td className="px-2 py-2.5 text-right font-scoreboard text-base text-deep-green/80 dark:text-chalk/80">
-                          {b.balls}
-                        </td>
-                        <td className="px-2 py-2.5 text-right font-scoreboard text-base text-deep-green/80 dark:text-chalk/80">
-                          {b.fours}
-                        </td>
-                        <td className="px-2 py-2.5 text-right font-scoreboard text-base text-deep-green/80 dark:text-chalk/80">
-                          {b.sixes}
-                        </td>
-                        <td className="px-4 py-2.5 text-right font-scoreboard text-base text-deep-green/80 dark:text-chalk/80">
-                          {sr}
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-              <div className="border-t border-deep-green/10 bg-chalk/60 px-4 py-2 text-xs font-semibold text-deep-green/75 dark:border-straw/10 dark:bg-black/20 dark:text-chalk/75">
-                Extras: <strong>{inn.extras.total}</strong> (wd {inn.extras.wides},
-                nb {inn.extras.noBalls}, b {inn.extras.byes}, lb {inn.extras.legByes})
-              </div>
-            </div>
-
-            {/* Bowling Scorecard & Fall of Wickets */}
-            <div className="flex flex-col justify-between lg:col-span-5">
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead className="bg-deep-green/5 text-[11px] uppercase tracking-wider text-deep-green/70 dark:bg-black/25 dark:text-straw/80">
-                    <tr>
-                      <th className="px-4 py-2.5 font-bold">Bowler</th>
-                      <th className="px-2 py-2.5 text-right font-bold">O</th>
-                      <th className="px-2 py-2.5 text-right font-bold">M</th>
-                      <th className="px-2 py-2.5 text-right font-bold">R</th>
-                      <th className="px-2 py-2.5 text-right font-bold">W</th>
-                      <th className="px-4 py-2.5 text-right font-bold">Econ</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-deep-green/10 dark:divide-straw/10">
-                    {inn.bowlers.map((bw) => (
-                      <tr key={bw.playerId}>
-                        <td className="px-4 py-2.5 font-semibold text-deep-green dark:text-chalk">
-                          <Link
-                            to={`/players/${bw.playerId}`}
-                            className="hover:text-ball-red dark:hover:text-straw"
-                          >
-                            {bw.name}
-                          </Link>
-                        </td>
-                        <td className="px-2 py-2.5 text-right font-scoreboard text-base font-bold text-deep-green/80 dark:text-chalk/80">
-                          {formatOvers(bw.balls)}
-                        </td>
-                        <td className="px-2 py-2.5 text-right font-scoreboard text-base text-deep-green/80 dark:text-chalk/80">
-                          {bw.maidens}
-                        </td>
-                        <td className="px-2 py-2.5 text-right font-scoreboard text-base text-deep-green/80 dark:text-chalk/80">
-                          {bw.runsConceded}
-                        </td>
-                        <td className="px-2 py-2.5 text-right font-scoreboard text-lg font-extrabold text-ball-red dark:text-straw">
-                          {bw.wickets}
-                        </td>
-                        <td className="px-4 py-2.5 text-right font-scoreboard text-base text-deep-green/80 dark:text-chalk/80">
-                          {formatRunRate(bw.runsConceded, bw.balls)}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-
-              {inn.fallOfWickets.length > 0 && (
-                <div className="border-t border-deep-green/10 bg-chalk/60 px-4 py-3 dark:border-straw/10 dark:bg-black/20">
-                  <p className="mb-1.5 text-[10px] font-bold uppercase tracking-widest text-deep-green/60 dark:text-straw/75">
-                    Fall of Wickets
-                  </p>
-                  <div className="flex flex-wrap gap-2 text-xs">
-                    {inn.fallOfWickets.map((f) => (
-                      <span
-                        key={`${f.wicketNumber}-${f.batterId}`}
-                        className="rounded-lg border border-deep-green/15 bg-white px-2 py-1 font-medium text-deep-green dark:border-straw/20 dark:bg-[#0B2D22] dark:text-chalk"
-                      >
-                        <strong className="font-scoreboard">
-                          {f.score}-{f.wicketNumber}
-                        </strong>{' '}
-                        ({f.batterName}, {f.overLabel})
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-          </div>
-        </section>
-      ))}
+      <MatchScorecard
+        summary={summary}
+        statusNote={summary.result ?? undefined}
+      />
     </div>
   );
 }
