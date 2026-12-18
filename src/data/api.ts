@@ -1,0 +1,1351 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  computeBallsLeft,
+  computeProjectedScore,
+  computeRunsNeeded,
+  formatNeedBannerText,
+  formatRequiredRate,
+  formatWonByText,
+  getTeamColor,
+  getTeamShortCode,
+  isFreeHitDelivery,
+  shiftHexColor,
+} from '../engine/overlay';
+import {
+  applyBall,
+  canBowlerBowl,
+  formatOvers,
+  formatRunRate,
+  getEligibleBowlers,
+  MAX_BALLS_PER_BOWLER,
+  MAX_OVERS_PER_BOWLER,
+  MAX_OVERS_PER_INNINGS,
+  resolveDeliveryAllocation,
+  type DeliveryAllocation,
+} from '../engine/scoring';
+import { computeStandings, formatNrr } from '../engine/standings';
+import {
+  computeMatchAwards,
+  computeTournamentStats,
+  type BatterAward,
+  type BowlerAward,
+  type ExtrasBreakdown,
+  type MatchAwards,
+  type MvpAward,
+  type TeamBattingComparison,
+  type TournamentAwards,
+  type TournamentStats,
+} from '../engine/stats';
+import { auth } from '../lib/firebase';
+import type {
+  BallEvent,
+  BallInput,
+  DeliveryType,
+  FallOfWicket,
+  Innings,
+  Match,
+  MatchStatus,
+  MatchSummary,
+  MatchSummaryInnings,
+  Player,
+  PlayerHistory,
+  PlayerHistoryMatch,
+  PlayerRole,
+  Team,
+  TeamStanding,
+  WicketType,
+} from '../types';
+
+export {
+  canBowlerBowl,
+  computeBallsLeft,
+  computeMatchAwards,
+  computeProjectedScore,
+  computeRunsNeeded,
+  formatNeedBannerText,
+  formatNrr,
+  formatOvers,
+  formatRequiredRate,
+  formatRunRate,
+  formatWonByText,
+  getEligibleBowlers,
+  getTeamColor,
+  getTeamShortCode,
+  isFreeHitDelivery,
+  MAX_BALLS_PER_BOWLER,
+  MAX_OVERS_PER_BOWLER,
+  MAX_OVERS_PER_INNINGS,
+  resolveDeliveryAllocation,
+  shiftHexColor,
+};
+export type {
+  BallEvent,
+  BallInput,
+  BatterAward,
+  BowlerAward,
+  DeliveryAllocation,
+  DeliveryType,
+  ExtrasBreakdown,
+  FallOfWicket,
+  Innings,
+  Match,
+  MatchAwards,
+  MatchStatus,
+  MatchSummary,
+  MatchSummaryInnings,
+  MvpAward,
+  Player,
+  PlayerHistory,
+  PlayerHistoryMatch,
+  PlayerRole,
+  Team,
+  TeamBattingComparison,
+  TeamStanding,
+  TournamentAwards,
+  TournamentStats,
+  WicketType,
+};
+
+const API_URL = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(
+  /\/+$/,
+  '',
+);
+
+const OFFLINE_QUEUE_KEY = 'dvppl-scorer-queue';
+
+interface BallHistoryEntry {
+  inningsIndex: number;
+  bowlerId: string;
+  ball: BallInput;
+}
+
+interface ServerMatchDoc extends Match {
+  version?: number;
+  balls?: BallHistoryEntry[];
+  inningsSnapshots?: Record<string, Innings>;
+}
+
+interface QueuedBall {
+  id: string;
+  matchId: string;
+  ballInput: BallInput;
+  createdAt: number;
+}
+
+type Listener = () => void;
+
+const matchesListeners = new Set<Listener>();
+const teamsListeners = new Set<Listener>();
+const statusListeners = new Set<Listener>();
+
+let matchesCache: ServerMatchDoc[] = [];
+let matchesLoading = true;
+let matchesError: string | null = null;
+let prevLiveMatchIds = new Set<string>();
+let lastFinishedLiveMatchId: string | null = null;
+
+let teamsCache: Team[] = [];
+let teamsLoading = true;
+let teamsError: string | null = null;
+
+let reconnecting = false;
+let matchesSse: EventSource | null = null;
+let matchesStarted = false;
+let teamsStarted = false;
+let sseReconnectAttempt = 0;
+let sseReconnectTimer: ReturnType<typeof setTimeout> | null = null;
+
+const matchSyncChannel =
+  typeof BroadcastChannel !== 'undefined'
+    ? new BroadcastChannel('dvppl-matches-sync')
+    : null;
+
+let offlineQueue: QueuedBall[] = loadOfflineQueue();
+let flushingQueue = false;
+let onlineListenerAttached = false;
+
+function loadOfflineQueue(): QueuedBall[] {
+  if (typeof window === 'undefined') return [];
+  try {
+    const raw = window.localStorage.getItem(OFFLINE_QUEUE_KEY);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as QueuedBall[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function saveOfflineQueue() {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(offlineQueue));
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function notifyMatches() {
+  matchesListeners.forEach((l) => l());
+}
+
+function notifyTeams() {
+  teamsListeners.forEach((l) => l());
+}
+
+function notifyStatus() {
+  statusListeners.forEach((l) => l());
+}
+
+function setReconnecting(next: boolean) {
+  if (reconnecting !== next) {
+    reconnecting = next;
+    notifyStatus();
+  }
+}
+
+function upsertMatchInCache(incoming: ServerMatchDoc, fromBroadcast = false) {
+  const prev = matchesCache.find((m) => m.id === incoming.id);
+  if (prev?.status === 'live' && incoming.status === 'completed') {
+    lastFinishedLiveMatchId = incoming.id;
+  }
+  if (incoming.status === 'live') {
+    prevLiveMatchIds.add(incoming.id);
+  } else {
+    prevLiveMatchIds.delete(incoming.id);
+  }
+
+  const idx = matchesCache.findIndex((m) => m.id === incoming.id);
+  if (idx === -1) {
+    matchesCache = [...matchesCache, incoming].sort(
+      (a, b) => a.matchNumber - b.matchNumber,
+    );
+  } else {
+    matchesCache = matchesCache.map((m, i) => (i === idx ? incoming : m));
+  }
+  if (!fromBroadcast && matchSyncChannel) {
+    try {
+      matchSyncChannel.postMessage({ type: 'upsert', match: incoming });
+    } catch {
+      // Ignore postMessage clone errors
+    }
+  }
+  notifyMatches();
+}
+
+function replaceMatchesCache(list: ServerMatchDoc[], fromBroadcast = false) {
+  const sorted = [...list].sort((a, b) => a.matchNumber - b.matchNumber);
+  for (const m of sorted) {
+    if (m.status === 'completed' && prevLiveMatchIds.has(m.id)) {
+      lastFinishedLiveMatchId = m.id;
+    }
+  }
+  prevLiveMatchIds = new Set(
+    sorted.filter((m) => m.status === 'live').map((m) => m.id),
+  );
+  matchesCache = sorted;
+  matchesLoading = false;
+  matchesError = null;
+  if (!fromBroadcast && matchSyncChannel) {
+    try {
+      matchSyncChannel.postMessage({ type: 'replace', matches: sorted });
+    } catch {
+      // Ignore postMessage clone errors
+    }
+  }
+  notifyMatches();
+}
+
+function applyOptimisticQueueToCache() {
+  if (offlineQueue.length === 0) return;
+  for (const item of offlineQueue) {
+    const idx = matchesCache.findIndex((m) => m.id === item.matchId);
+    if (idx === -1) continue;
+    const match = matchesCache[idx];
+    const innIdx = match.currentInningsIndex;
+    const currentInn = match.innings[innIdx];
+    if (!currentInn || currentInn.isComplete) continue;
+    try {
+      const updatedInn = applyBall(currentInn, item.ballInput);
+      const updatedInningsList = match.innings.map((inn, i) =>
+        i === innIdx ? updatedInn : inn,
+      );
+      matchesCache = matchesCache.map((m, i) =>
+        i === idx ? { ...m, innings: updatedInningsList } : m,
+      );
+    } catch {
+      // Ignore invalid optimistic ball
+    }
+  }
+}
+
+if (matchSyncChannel) {
+  matchSyncChannel.onmessage = (evt: MessageEvent) => {
+    const data = evt.data as
+      | { type: 'upsert'; match: ServerMatchDoc }
+      | { type: 'replace'; matches: ServerMatchDoc[] }
+      | { type: 'delete'; id: string }
+      | undefined;
+    if (!data) return;
+    if (data.type === 'upsert' && data.match) {
+      upsertMatchInCache(data.match, true);
+    } else if (data.type === 'replace' && Array.isArray(data.matches)) {
+      replaceMatchesCache(data.matches, true);
+    } else if (data.type === 'delete' && data.id) {
+      matchesCache = matchesCache.filter((m) => m.id !== data.id);
+      notifyMatches();
+    }
+  };
+}
+
+function connectMatchesListSse() {
+  if (typeof EventSource === 'undefined') return;
+  if (matchesSse) {
+    matchesSse.close();
+    matchesSse = null;
+  }
+
+  const es = new EventSource(`${API_URL}/api/stream/matches`);
+  matchesSse = es;
+
+  es.onopen = () => {
+    sseReconnectAttempt = 0;
+    setReconnecting(false);
+    if (teamsError) {
+      void fetchInitialTeams();
+    }
+    void flushOfflineQueue();
+  };
+
+  es.addEventListener('init', (evt) => {
+    sseReconnectAttempt = 0;
+    setReconnecting(false);
+    try {
+      const parsed = JSON.parse((evt as MessageEvent).data) as ServerMatchDoc[];
+      // Preserve full details (balls/inningsSnapshots) if already fetched for live match
+      const merged = parsed.map((summary) => {
+        const existing = matchesCache.find((m) => m.id === summary.id);
+        return existing
+          ? {
+              ...summary,
+              balls: existing.balls ?? summary.balls,
+              inningsSnapshots:
+                existing.inningsSnapshots ?? summary.inningsSnapshots,
+              version: summary.version ?? existing.version,
+            }
+          : summary;
+      });
+      replaceMatchesCache(merged);
+      applyOptimisticQueueToCache();
+      notifyMatches();
+    } catch {
+      // Ignore malformed SSE payload
+    }
+  });
+
+  es.addEventListener('match_update', (evt) => {
+    try {
+      const summary = JSON.parse((evt as MessageEvent).data) as ServerMatchDoc;
+      const existing = matchesCache.find((m) => m.id === summary.id);
+      const merged = existing
+        ? {
+            ...summary,
+            balls: existing.balls ?? summary.balls,
+            inningsSnapshots:
+              existing.inningsSnapshots ?? summary.inningsSnapshots,
+            version: summary.version ?? existing.version,
+          }
+        : summary;
+      upsertMatchInCache(merged);
+    } catch {
+      // Ignore malformed SSE payload
+    }
+  });
+
+  es.addEventListener('match_deleted', (evt) => {
+    try {
+      const payload = JSON.parse((evt as MessageEvent).data) as { id: string };
+      matchesCache = matchesCache.filter((m) => m.id !== payload.id);
+      if (matchSyncChannel) {
+        matchSyncChannel.postMessage({ type: 'delete', id: payload.id });
+      }
+      notifyMatches();
+    } catch {
+      // Ignore malformed SSE payload
+    }
+  });
+
+  es.onerror = () => {
+    es.close();
+    if (matchesSse === es) {
+      matchesSse = null;
+    }
+    setReconnecting(true);
+    const delay = Math.min(30000, 1000 * 2 ** sseReconnectAttempt);
+    sseReconnectAttempt += 1;
+    if (sseReconnectTimer) clearTimeout(sseReconnectTimer);
+    sseReconnectTimer = setTimeout(() => {
+      connectMatchesListSse();
+    }, delay);
+  };
+}
+
+async function fetchInitialMatches() {
+  try {
+    const res = await fetch(`${API_URL}/api/matches`);
+    if (!res.ok) {
+      throw new Error(`Server error (${res.status}) loading matches.`);
+    }
+    const data = (await res.json()) as ServerMatchDoc[];
+    replaceMatchesCache(data);
+    applyOptimisticQueueToCache();
+    notifyMatches();
+  } catch (err) {
+    matchesLoading = false;
+    matchesError =
+      err instanceof Error
+        ? err.message
+        : 'Could not reach the DVPPL API server.';
+    notifyMatches();
+  }
+}
+
+async function fetchInitialTeams() {
+  try {
+    const res = await fetch(`${API_URL}/api/teams`);
+    if (!res.ok) {
+      throw new Error(`Server error (${res.status}) loading teams.`);
+    }
+    teamsCache = ((await res.json()) as Team[]).sort((a, b) =>
+      a.name.localeCompare(b.name),
+    );
+    teamsLoading = false;
+    teamsError = null;
+    notifyTeams();
+  } catch (err) {
+    teamsLoading = false;
+    teamsError =
+      err instanceof Error
+        ? err.message
+        : 'Could not reach the DVPPL API server.';
+    notifyTeams();
+  }
+}
+
+function ensureMatchesSubscription() {
+  if (!onlineListenerAttached && typeof window !== 'undefined') {
+    onlineListenerAttached = true;
+    window.addEventListener('online', () => {
+      void flushOfflineQueue();
+    });
+  }
+  if (matchesStarted) {
+    if (matchesError) {
+      void fetchInitialMatches();
+    }
+    return;
+  }
+  matchesStarted = true;
+  void fetchInitialMatches();
+  connectMatchesListSse();
+}
+
+function ensureTeamsSubscription() {
+  if (teamsStarted) {
+    if (teamsError) {
+      void fetchInitialTeams();
+    }
+    return;
+  }
+  teamsStarted = true;
+  void fetchInitialTeams();
+}
+
+async function getAuthHeaders(): Promise<Record<string, string>> {
+  const user = auth.currentUser;
+  if (!user) {
+    throw new Error('You must sign in with Google before making changes.');
+  }
+  const token = await user.getIdToken();
+  return {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${token}`,
+  };
+}
+
+function isNetworkFailure(err: unknown): boolean {
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return true;
+  return err instanceof TypeError;
+}
+
+async function apiRequest<T>(
+  path: string,
+  options: { method?: string; body?: unknown } = {},
+): Promise<T> {
+  const headers = await getAuthHeaders();
+  const res = await fetch(`${API_URL}${path}`, {
+    method: options.method ?? 'POST',
+    headers,
+    body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
+  });
+  if (!res.ok) {
+    let detail = `Request failed (${res.status})`;
+    try {
+      const errBody = (await res.json()) as { detail?: string };
+      if (errBody.detail) detail = errBody.detail;
+    } catch {
+      // Ignore parse error
+    }
+    throw new Error(detail);
+  }
+  if (res.status === 204) return undefined as T;
+  return (await res.json()) as T;
+}
+
+function getMatchVersion(matchId: string): number | undefined {
+  return matchesCache.find((m) => m.id === matchId)?.version;
+}
+
+export async function flushOfflineQueue(): Promise<void> {
+  if (flushingQueue || offlineQueue.length === 0) return;
+  if (typeof navigator !== 'undefined' && !navigator.onLine) return;
+  if (!auth.currentUser) return;
+
+  flushingQueue = true;
+  try {
+    while (offlineQueue.length > 0) {
+      const next = offlineQueue[0];
+      let version = getMatchVersion(next.matchId);
+      if (version === undefined) {
+        const freshRes = await fetch(`${API_URL}/api/matches/${next.matchId}`);
+        if (freshRes.ok) {
+          const freshMatch = (await freshRes.json()) as ServerMatchDoc;
+          upsertMatchInCache(freshMatch);
+          version = freshMatch.version;
+        }
+      }
+
+      try {
+        const updated = await apiRequest<ServerMatchDoc>(
+          `/api/matches/${next.matchId}/ball`,
+          {
+            method: 'POST',
+            body: { ...next.ballInput, version },
+          },
+        );
+        offlineQueue = offlineQueue.slice(1);
+        saveOfflineQueue();
+        upsertMatchInCache(updated);
+        notifyStatus();
+      } catch (err) {
+        if (isNetworkFailure(err)) {
+          break;
+        }
+        // On 409 conflict, refresh match version and retry once
+        if (err instanceof Error && err.message.toLowerCase().includes('version')) {
+          const freshRes = await fetch(`${API_URL}/api/matches/${next.matchId}`);
+          if (freshRes.ok) {
+            const freshMatch = (await freshRes.json()) as ServerMatchDoc;
+            upsertMatchInCache(freshMatch);
+            continue;
+          }
+        }
+        // Drop unrecoverable ball error so queue does not wedge forever
+        offlineQueue = offlineQueue.slice(1);
+        saveOfflineQueue();
+        notifyStatus();
+        throw err;
+      }
+    }
+  } finally {
+    flushingQueue = false;
+  }
+}
+
+// ============================================================================
+// SCORER MUTATIONS
+// ============================================================================
+
+export interface StartMatchInput {
+  tossWinner: string;
+  tossDecision: 'bat' | 'bowl';
+  battingFirst: string;
+  openers: [string, string];
+  openingBowler: string;
+}
+
+export async function startMatch(
+  matchId: string,
+  config: StartMatchInput,
+): Promise<void> {
+  const updated = await apiRequest<ServerMatchDoc>(
+    `/api/matches/${matchId}/start`,
+    {
+      method: 'POST',
+      body: { ...config, version: getMatchVersion(matchId) },
+    },
+  );
+  upsertMatchInCache(updated);
+}
+
+export async function startSecondInnings(
+  matchId: string,
+  config: { openers: [string, string]; openingBowler: string },
+): Promise<void> {
+  const updated = await apiRequest<ServerMatchDoc>(
+    `/api/matches/${matchId}/second-innings`,
+    {
+      method: 'POST',
+      body: { ...config, version: getMatchVersion(matchId) },
+    },
+  );
+  upsertMatchInCache(updated);
+}
+
+export async function recordBall(
+  matchId: string,
+  ballInput: BallInput,
+): Promise<void> {
+  const enqueueLocally = () => {
+    const queued: QueuedBall = {
+      id: `q-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      matchId,
+      ballInput: { ...ballInput },
+      createdAt: Date.now(),
+    };
+    offlineQueue = [...offlineQueue, queued];
+    saveOfflineQueue();
+    notifyStatus();
+
+    const idx = matchesCache.findIndex((m) => m.id === matchId);
+    if (idx !== -1) {
+      const match = matchesCache[idx];
+      const innIdx = match.currentInningsIndex;
+      const currentInn = match.innings[innIdx];
+      if (currentInn && !currentInn.isComplete) {
+        const updatedInn = applyBall(currentInn, ballInput);
+        matchesCache = matchesCache.map((m, i) =>
+          i === idx
+            ? {
+                ...m,
+                innings: m.innings.map((inn, j) =>
+                  j === innIdx ? updatedInn : inn,
+                ),
+              }
+            : m,
+        );
+        notifyMatches();
+      }
+    }
+  };
+
+  if (
+    offlineQueue.length > 0 ||
+    (typeof navigator !== 'undefined' && !navigator.onLine)
+  ) {
+    enqueueLocally();
+    void flushOfflineQueue();
+    return;
+  }
+
+  try {
+    const updated = await apiRequest<ServerMatchDoc>(
+      `/api/matches/${matchId}/ball`,
+      {
+        method: 'POST',
+        body: { ...ballInput, version: getMatchVersion(matchId) },
+      },
+    );
+    upsertMatchInCache(updated);
+  } catch (err) {
+    if (isNetworkFailure(err)) {
+      enqueueLocally();
+      return;
+    }
+    throw err;
+  }
+}
+
+export async function undoLastBall(matchId: string): Promise<boolean> {
+  // If there are unsynced offline balls for this match, pop the last queued one first
+  const lastQueuedIdx = [...offlineQueue]
+    .reverse()
+    .findIndex((q) => q.matchId === matchId);
+  if (lastQueuedIdx !== -1) {
+    const actualIdx = offlineQueue.length - 1 - lastQueuedIdx;
+    offlineQueue = offlineQueue.filter((_, i) => i !== actualIdx);
+    saveOfflineQueue();
+    notifyStatus();
+    await fetchInitialMatches();
+    return true;
+  }
+
+  const updated = await apiRequest<ServerMatchDoc>(
+    `/api/matches/${matchId}/undo`,
+    {
+      method: 'POST',
+      body: { version: getMatchVersion(matchId) },
+    },
+  );
+  upsertMatchInCache(updated);
+  return true;
+}
+
+export function canUndoLastBall(matchId: string): boolean {
+  if (offlineQueue.some((q) => q.matchId === matchId)) return true;
+  const match = matchesCache.find((m) => m.id === matchId);
+  if (!match || !match.balls) return false;
+  return match.balls.some((b) => b.inningsIndex === match.currentInningsIndex);
+}
+
+export async function changeBowler(
+  matchId: string,
+  bowlerId: string,
+): Promise<void> {
+  const updated = await apiRequest<ServerMatchDoc>(
+    `/api/matches/${matchId}/bowler`,
+    {
+      method: 'POST',
+      body: { bowlerId, version: getMatchVersion(matchId) },
+    },
+  );
+  upsertMatchInCache(updated);
+}
+
+export async function endInnings(matchId: string): Promise<void> {
+  const updated = await apiRequest<ServerMatchDoc>(
+    `/api/matches/${matchId}/end-innings`,
+    {
+      method: 'POST',
+      body: { version: getMatchVersion(matchId) },
+    },
+  );
+  upsertMatchInCache(updated);
+}
+
+export async function endMatch(matchId: string): Promise<void> {
+  const updated = await apiRequest<ServerMatchDoc>(
+    `/api/matches/${matchId}/end-match`,
+    {
+      method: 'POST',
+      body: { version: getMatchVersion(matchId) },
+    },
+  );
+  upsertMatchInCache(updated);
+}
+
+// ============================================================================
+// ADMIN CRUD MUTATIONS
+// ============================================================================
+
+export async function addTeam(input: {
+  name: string;
+  village: string;
+  shortName?: string;
+  color?: string;
+}): Promise<Team> {
+  const created = await apiRequest<Team>('/api/teams', {
+    method: 'POST',
+    body: input,
+  });
+  await fetchInitialTeams();
+  return created;
+}
+
+export async function updateTeam(
+  teamId: string,
+  input: { name: string; village: string; shortName?: string; color?: string },
+): Promise<void> {
+  await apiRequest<Team>(`/api/teams/${teamId}`, {
+    method: 'PUT',
+    body: input,
+  });
+  await Promise.all([fetchInitialTeams(), fetchInitialMatches()]);
+}
+
+export async function addPlayer(
+  teamId: string,
+  input: { name: string; role?: PlayerRole; isCaptain?: boolean },
+): Promise<Player | null> {
+  const created = await apiRequest<Player>(`/api/teams/${teamId}/players`, {
+    method: 'POST',
+    body: {
+      name: input.name,
+      role: input.role ?? 'BAT',
+      ...(input.isCaptain ? { isCaptain: true } : {}),
+    },
+  });
+  await Promise.all([fetchInitialTeams(), fetchInitialMatches()]);
+  return created;
+}
+
+export async function updatePlayer(
+  teamId: string,
+  playerId: string,
+  input: { name: string; role: PlayerRole; isCaptain?: boolean },
+): Promise<void> {
+  await apiRequest<Team>(`/api/teams/${teamId}/players/${playerId}`, {
+    method: 'PUT',
+    body: input,
+  });
+  await fetchInitialTeams();
+}
+
+export async function removePlayer(
+  teamId: string,
+  playerId: string,
+): Promise<void> {
+  await apiRequest<{ deleted: boolean }>(
+    `/api/teams/${teamId}/players/${playerId}`,
+    { method: 'DELETE' },
+  );
+  await fetchInitialTeams();
+}
+
+export async function addMatch(input: {
+  teamAId: string;
+  teamBId: string;
+  startTime: string;
+  venue?: string;
+  stage?: string;
+}): Promise<Match | null> {
+  const created = await apiRequest<ServerMatchDoc>('/api/matches', {
+    method: 'POST',
+    body: input,
+  });
+  upsertMatchInCache(created);
+  return created;
+}
+
+export async function updateMatch(
+  matchId: string,
+  input: {
+    teamAId: string;
+    teamBId: string;
+    startTime: string;
+    venue?: string;
+    stage?: string;
+  },
+): Promise<void> {
+  const updated = await apiRequest<ServerMatchDoc>(`/api/matches/${matchId}`, {
+    method: 'PUT',
+    body: input,
+  });
+  upsertMatchInCache(updated);
+}
+
+export async function removeMatch(matchId: string): Promise<void> {
+  await apiRequest<{ deleted: boolean }>(`/api/matches/${matchId}`, {
+    method: 'DELETE',
+  });
+  matchesCache = matchesCache.filter((m) => m.id !== matchId);
+  notifyMatches();
+}
+
+// ============================================================================
+// SEED SAMPLE DATA (Admin only when teams collection is empty)
+// ============================================================================
+
+export async function seedSampleData(): Promise<void> {
+  await apiRequest('/api/admin/seed', { method: 'POST' });
+  await Promise.all([fetchInitialTeams(), fetchInitialMatches()]);
+}
+
+// ============================================================================
+// NO-OP DEMO TICKER EXPORTS (signature compatibility)
+// ============================================================================
+
+export function startDemoTicker() {}
+export function stopDemoTicker() {}
+export function toggleDemoTicker() {}
+export function resetDemoLiveMatch() {}
+
+export function useDemoTicker() {
+  return {
+    isRunning: false,
+    toggleDemoTicker,
+    startDemoTicker,
+    stopDemoTicker,
+  };
+}
+
+// ============================================================================
+// READ & STATUS HOOKS
+// ============================================================================
+
+export function useConnectionStatus() {
+  const [, setVersion] = useState(0);
+
+  useEffect(() => {
+    const listener = () => setVersion((v) => v + 1);
+    statusListeners.add(listener);
+    return () => {
+      statusListeners.delete(listener);
+    };
+  }, []);
+
+  return {
+    reconnecting,
+    pendingBallsCount: offlineQueue.length,
+  };
+}
+
+export function useMatches() {
+  const [, setVersion] = useState(0);
+
+  useEffect(() => {
+    const listener = () => setVersion((v) => v + 1);
+    matchesListeners.add(listener);
+    ensureMatchesSubscription();
+    setVersion((v) => v + 1);
+    return () => {
+      matchesListeners.delete(listener);
+    };
+  }, []);
+
+  return {
+    matches: matchesCache as Match[],
+    loading: matchesLoading,
+    error: matchesError,
+  };
+}
+
+export function useLiveMatch() {
+  const { matches, loading, error } = useMatches();
+
+  const liveMatch = matches.find((m) => m.status === 'live') ?? null;
+  const lastCompletedMatch =
+    !liveMatch && lastFinishedLiveMatchId
+      ? matches.find((m) => m.id === lastFinishedLiveMatchId) ?? null
+      : null;
+
+  const upcomingMatches = matches
+    .filter((m) => m.status === 'upcoming')
+    .sort(
+      (a, b) =>
+        new Date(a.startTime).getTime() - new Date(b.startTime).getTime(),
+    );
+  const nextMatch = upcomingMatches[0] ?? null;
+
+  return {
+    liveMatch,
+    lastCompletedMatch,
+    nextMatch,
+    loading,
+    error,
+    resetDemo: resetDemoLiveMatch,
+  };
+}
+
+export function useTeams() {
+  const [, setVersion] = useState(0);
+
+  useEffect(() => {
+    const listener = () => setVersion((v) => v + 1);
+    teamsListeners.add(listener);
+    ensureTeamsSubscription();
+    setVersion((v) => v + 1);
+    return () => {
+      teamsListeners.delete(listener);
+    };
+  }, []);
+
+  return {
+    teams: teamsCache,
+    loading: teamsLoading,
+    error: teamsError,
+  };
+}
+
+export function useStandings() {
+  const { matches, loading: matchesLoading, error: matchesError } = useMatches();
+  const { teams, loading: teamsLoading, error: teamsError } = useTeams();
+
+  const standings = useMemo(
+    () => computeStandings(teams, matches),
+    [teams, matches],
+  );
+
+  return {
+    standings,
+    loading: matchesLoading || teamsLoading,
+    error: matchesError ?? teamsError,
+  };
+}
+
+export function useTeam(teamId: string | undefined) {
+  const { matches, loading: matchesLoading, error: matchesError } = useMatches();
+  const { teams, loading: teamsLoading, error: teamsError } = useTeams();
+
+  const team = useMemo(
+    () => (teamId ? teams.find((t) => t.id === teamId) ?? null : null),
+    [teams, teamId],
+  );
+
+  const teamMatches = useMemo(() => {
+    if (!teamId) return [];
+    return matches
+      .filter((m) => m.teamAId === teamId || m.teamBId === teamId)
+      .sort(
+        (a, b) =>
+          new Date(a.startTime).getTime() - new Date(b.startTime).getTime(),
+      );
+  }, [matches, teamId]);
+
+  const standing = useMemo(() => {
+    if (!teamId) return null;
+    return (
+      computeStandings(teams, matches).find((s) => s.teamId === teamId) ?? null
+    );
+  }, [teams, matches, teamId]);
+
+  return {
+    team,
+    players: team?.players ?? [],
+    matches: teamMatches,
+    standing,
+    loading: matchesLoading || teamsLoading,
+    error: matchesError ?? teamsError,
+  };
+}
+
+export function useTournamentStats() {
+  const { matches, loading: matchesLoading, error: matchesError } = useMatches();
+  const { teams, loading: teamsLoading, error: teamsError } = useTeams();
+
+  const stats = useMemo(
+    () => computeTournamentStats(teams, matches),
+    [teams, matches],
+  );
+
+  return {
+    stats,
+    loading: matchesLoading || teamsLoading,
+    error: matchesError ?? teamsError,
+  };
+}
+
+/**
+ * Overlay data hook for /overlay and /overlay/:matchId.
+ * - With matchId: subscribes ONLY to /api/stream/matches/:matchId and retains
+ *   last known state if SSE drops, returning notFound=true if 404.
+ * - Without matchId: tracks live match (or next upcoming match) via /api/stream/matches.
+ */
+export function useOverlayMatch(matchId?: string) {
+  const { teams } = useTeams();
+  const [singleMatch, setSingleMatch] = useState<Match | null>(null);
+  const [notFound, setNotFound] = useState(false);
+  const [autoVersion, setAutoVersion] = useState(0);
+  const lastAutoMatchRef = useRef<Match | null>(null);
+
+  useEffect(() => {
+    if (!matchId) {
+      setSingleMatch(null);
+      setNotFound(false);
+      const listener = () => setAutoVersion((v) => v + 1);
+      matchesListeners.add(listener);
+      ensureMatchesSubscription();
+      setAutoVersion((v) => v + 1);
+      return () => {
+        matchesListeners.delete(listener);
+      };
+    }
+
+    let cancelled = false;
+    let es: EventSource | null = null;
+    let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+    let attempt = 0;
+
+    setNotFound(false);
+
+    const connectStream = () => {
+      if (cancelled || typeof EventSource === 'undefined') return;
+      es = new EventSource(`${API_URL}/api/stream/matches/${matchId}`);
+
+      es.addEventListener('match', (evt) => {
+        if (cancelled) return;
+        attempt = 0;
+        try {
+          const parsed = JSON.parse((evt as MessageEvent).data) as Match;
+          setSingleMatch(parsed);
+          setNotFound(false);
+        } catch {
+          // Ignore malformed payload
+        }
+      });
+
+      es.onerror = () => {
+        es?.close();
+        es = null;
+        if (cancelled) return;
+        const delay = Math.min(30000, 1000 * 2 ** attempt);
+        attempt += 1;
+        reconnectTimer = setTimeout(connectStream, delay);
+      };
+    };
+
+    void (async () => {
+      try {
+        const res = await fetch(`${API_URL}/api/matches/${matchId}`);
+        if (cancelled) return;
+        if (res.status === 404) {
+          setNotFound(true);
+          setSingleMatch(null);
+          return;
+        }
+        if (res.ok) {
+          const doc = (await res.json()) as Match;
+          if (!cancelled) {
+            setSingleMatch(doc);
+            setNotFound(false);
+          }
+        }
+      } catch {
+        // Keep last known score and let SSE reconnect silently
+      }
+      if (!cancelled) {
+        connectStream();
+      }
+    })();
+
+    const bc =
+      typeof BroadcastChannel !== 'undefined'
+        ? new BroadcastChannel('dvppl-matches-sync')
+        : null;
+    if (bc) {
+      bc.onmessage = (evt: MessageEvent) => {
+        if (cancelled) return;
+        const data = evt.data as
+          | { type: 'upsert'; match: Match }
+          | { type: 'replace'; matches: Match[] }
+          | { type: 'delete'; id: string }
+          | undefined;
+        if (!data) return;
+        if (data.type === 'upsert' && data.match?.id === matchId) {
+          setSingleMatch(data.match);
+          setNotFound(false);
+        } else if (data.type === 'replace' && Array.isArray(data.matches)) {
+          const found = data.matches.find((m) => m.id === matchId);
+          if (found) {
+            setSingleMatch(found);
+            setNotFound(false);
+          }
+        } else if (data.type === 'delete' && data.id === matchId) {
+          setNotFound(true);
+          setSingleMatch(null);
+        }
+      };
+    }
+
+    return () => {
+      cancelled = true;
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      es?.close();
+      bc?.close();
+    };
+  }, [matchId]);
+
+  const autoState = useMemo(() => {
+    if (matchId) return { match: null as Match | null, nextMatch: null as Match | null };
+    const all = matchesCache as Match[];
+    const live = all.find((m) => m.status === 'live') ?? null;
+    const finished =
+      !live && lastFinishedLiveMatchId
+        ? all.find((m) => m.id === lastFinishedLiveMatchId) ?? null
+        : null;
+    const resolved = live ?? finished;
+    if (resolved) {
+      lastAutoMatchRef.current = resolved;
+    } else if (matchesCache.length > 0 && !live && !finished) {
+      // Matches loaded and none is currently live -> clear stale live ref so next upcoming can show
+      lastAutoMatchRef.current = null;
+    }
+    const upcoming = all
+      .filter((m) => m.status === 'upcoming')
+      .sort(
+        (a, b) =>
+          new Date(a.startTime).getTime() - new Date(b.startTime).getTime(),
+      );
+    return {
+      match: resolved ?? lastAutoMatchRef.current,
+      nextMatch: upcoming[0] ?? null,
+    };
+  }, [matchId, autoVersion]);
+
+  if (matchId) {
+    return {
+      match: singleMatch,
+      nextMatch: null as Match | null,
+      teams,
+      notFound,
+    };
+  }
+
+  return {
+    match: autoState.match,
+    nextMatch: autoState.nextMatch,
+    teams,
+    notFound: false,
+  };
+}
+
+export function usePlayerHistories() {
+  const { matches } = useMatches();
+  const { teams } = useTeams();
+  const [histories, setHistories] = useState<PlayerHistory[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch(`${API_URL}/api/players/history`);
+        if (!res.ok) {
+          throw new Error(`Server error (${res.status}) loading player history.`);
+        }
+        const data = (await res.json()) as PlayerHistory[];
+        if (!cancelled) {
+          setHistories(data);
+          setError(null);
+          setLoading(false);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : 'Failed to load player history.',
+          );
+          setLoading(false);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [matches, teams]);
+
+  return { histories, loading, error };
+}
+
+export function usePlayerHistory(playerId: string | undefined) {
+  const { matches } = useMatches();
+  const { teams } = useTeams();
+  const [playerHistory, setPlayerHistory] = useState<PlayerHistory | null>(null);
+  const [notFound, setNotFound] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!playerId) {
+      setPlayerHistory(null);
+      setNotFound(true);
+      setLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setNotFound(false);
+
+    void (async () => {
+      try {
+        const res = await fetch(`${API_URL}/api/players/${playerId}/history`);
+        if (cancelled) return;
+        if (res.status === 404) {
+          setPlayerHistory(null);
+          setNotFound(true);
+          setError(null);
+          setLoading(false);
+          return;
+        }
+        if (!res.ok) {
+          throw new Error(`Server error (${res.status}) loading player history.`);
+        }
+        const data = (await res.json()) as PlayerHistory;
+        if (!cancelled) {
+          setPlayerHistory(data);
+          setNotFound(false);
+          setError(null);
+          setLoading(false);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : 'Failed to load player history.',
+          );
+          setLoading(false);
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [playerId, matches, teams]);
+
+  return { playerHistory, notFound, loading, error };
+}
+
+export function useMatchSummary(matchId: string | undefined) {
+  const { matches } = useMatches();
+  const [summary, setSummary] = useState<MatchSummary | null>(null);
+  const [notFound, setNotFound] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!matchId) {
+      setSummary(null);
+      setNotFound(true);
+      setLoading(false);
+      return;
+    }
+    let cancelled = false;
+    setNotFound(false);
+
+    void (async () => {
+      try {
+        const res = await fetch(`${API_URL}/api/matches/${matchId}/summary`);
+        if (cancelled) return;
+        if (res.status === 404) {
+          setSummary(null);
+          setNotFound(true);
+          setError(null);
+          setLoading(false);
+          return;
+        }
+        if (!res.ok) {
+          throw new Error(`Server error (${res.status}) loading match summary.`);
+        }
+        const data = (await res.json()) as MatchSummary;
+        if (!cancelled) {
+          setSummary(data);
+          setNotFound(false);
+          setError(null);
+          setLoading(false);
+        }
+      } catch (err) {
+        if (!cancelled) {
+          setError(
+            err instanceof Error
+              ? err.message
+              : 'Failed to load match summary.',
+          );
+          setLoading(false);
+        }
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [matchId, matches]);
+
+  const fallbackMatch = useMemo(
+    () => (matchId ? matches.find((m) => m.id === matchId) ?? null : null),
+    [matches, matchId],
+  );
+
+  return { summary, fallbackMatch, notFound, loading, error };
+}

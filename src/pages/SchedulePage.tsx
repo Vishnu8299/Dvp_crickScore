@@ -1,0 +1,189 @@
+import { useMemo, useState } from 'react';
+import { motion } from 'framer-motion';
+import { EmptyState } from '../components/EmptyState';
+import { ErrorState } from '../components/ErrorState';
+import { LoadingSkeleton } from '../components/LoadingSkeleton';
+import { MatchCard } from '../components/MatchCard';
+import { useMatches, type Match, type MatchStatus } from '../data/api';
+
+type FilterOption = 'all' | MatchStatus;
+
+const FILTER_OPTIONS: { value: FilterOption; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'live', label: 'Live' },
+  { value: 'upcoming', label: 'Upcoming' },
+  { value: 'completed', label: 'Completed' },
+];
+
+function formatDateHeading(iso: string): string {
+  return new Date(iso).toLocaleDateString('en-IN', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+  });
+}
+
+function getDateKey(iso: string): string {
+  const d = new Date(iso);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export function SchedulePage() {
+  const { matches, loading, error } = useMatches();
+  const [filter, setFilter] = useState<FilterOption>('all');
+
+  const counts = useMemo(
+    () => ({
+      all: matches.length,
+      live: matches.filter((m) => m.status === 'live').length,
+      upcoming: matches.filter((m) => m.status === 'upcoming').length,
+      completed: matches.filter((m) => m.status === 'completed').length,
+    }),
+    [matches],
+  );
+
+  const groupedByDate = useMemo(() => {
+    const filtered =
+      filter === 'all' ? matches : matches.filter((m) => m.status === filter);
+
+    const sorted = [...filtered].sort(
+      (a, b) =>
+        new Date(a.startTime).getTime() - new Date(b.startTime).getTime(),
+    );
+
+    const groups: { key: string; heading: string; matches: Match[] }[] = [];
+    for (const match of sorted) {
+      const key = getDateKey(match.startTime);
+      let group = groups.find((g) => g.key === key);
+      if (!group) {
+        group = {
+          key,
+          heading: formatDateHeading(match.startTime),
+          matches: [],
+        };
+        groups.push(group);
+      }
+      group.matches.push(match);
+    }
+    return groups;
+  }, [matches, filter]);
+
+  if (loading) {
+    return <LoadingSkeleton lines={4} />;
+  }
+
+  if (error) {
+    return <ErrorState message={error} />;
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Header + Filter Chips */}
+      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div>
+          <p className="font-display text-xs font-bold uppercase tracking-[0.2em] text-ball-red dark:text-straw">
+            Tournament Fixtures
+          </p>
+          <h1 className="font-display text-4xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk sm:text-5xl">
+            Schedule
+          </h1>
+          <p className="mt-0.5 text-sm text-deep-green/70 dark:text-chalk/70">
+            DVPPL Season 5 T10 matchdays, live clashes, and results
+          </p>
+        </div>
+
+        <div
+          className="flex flex-wrap items-center gap-2"
+          role="group"
+          aria-label="Filter matches by status"
+        >
+          {FILTER_OPTIONS.map((option) => {
+            const active = filter === option.value;
+            const count = counts[option.value];
+            return (
+              <button
+                key={option.value}
+                type="button"
+                onClick={() => setFilter(option.value)}
+                className={`relative inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-display text-sm font-bold uppercase tracking-wider transition-colors ${
+                  active
+                    ? 'text-straw dark:text-deep-green'
+                    : 'border border-deep-green/20 bg-white text-deep-green/80 hover:border-deep-green/40 dark:border-straw/25 dark:bg-[#0B2D22] dark:text-chalk/80 dark:hover:border-straw/50'
+                }`}
+              >
+                {active && (
+                  <motion.span
+                    layoutId="schedule-filter-pill"
+                    className="absolute inset-0 rounded-full bg-deep-green shadow-sm dark:bg-straw"
+                    transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+                  />
+                )}
+                <span className="relative z-10">{option.label}</span>
+                <span
+                  className={`relative z-10 rounded-full px-1.5 py-0.2 font-scoreboard text-xs ${
+                    active
+                      ? 'bg-white/15 text-straw dark:bg-deep-green/15 dark:text-deep-green'
+                      : 'bg-deep-green/10 text-deep-green/65 dark:bg-black/25 dark:text-chalk/65'
+                  }`}
+                >
+                  {count}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {groupedByDate.length === 0 ? (
+        <EmptyState
+          title={`No ${filter === 'all' ? '' : `${filter} `}matches`}
+          description="Try another filter to see upcoming fixtures or completed tournament results."
+          action={
+            filter !== 'all' ? (
+              <button
+                type="button"
+                onClick={() => setFilter('all')}
+                className="rounded-xl bg-deep-green px-4 py-2 font-display text-sm font-bold uppercase tracking-wider text-straw dark:bg-straw dark:text-deep-green"
+              >
+                Show All Matches
+              </button>
+            ) : undefined
+          }
+        />
+      ) : (
+        <div className="space-y-7">
+          {groupedByDate.map((group) => (
+            <section key={group.key} className="space-y-3">
+              <div className="flex items-center justify-between border-b border-deep-green/15 pb-2 dark:border-straw/20">
+                <h2 className="font-display text-xl font-extrabold uppercase tracking-wider text-deep-green dark:text-straw">
+                  {group.heading}
+                </h2>
+                <span className="font-scoreboard text-xs font-bold uppercase tracking-wider text-deep-green/60 dark:text-chalk/60">
+                  {group.matches.length} match
+                  {group.matches.length === 1 ? '' : 'es'}
+                </span>
+              </div>
+
+              <div className="grid gap-3.5 md:grid-cols-2">
+                {group.matches.map((match, idx) => (
+                  <motion.div
+                    key={match.id}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.2, delay: Math.min(idx * 0.04, 0.2) }}
+                  >
+                    <MatchCard match={match} />
+                  </motion.div>
+                ))}
+              </div>
+            </section>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,0 +1,26 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAllowedScorer() {
+      // IMPORTANT: Keep this email list in sync with ALLOWED_EMAILS in src/config/allowedScorers.ts
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in [
+          'vishnuvardhanv046@gmail.com',
+          'MAIN_SCORER@gmail.com',
+          'BACKUP_SCORER@gmail.com'
+        ];
+    }
+
+    match /teams/{id} {
+      allow read: if true;
+      allow write: if isAllowedScorer();
+    }
+
+    match /matches/{id} {
+      allow read: if true;
+      allow write: if isAllowedScorer();
+    }
+  }
+}

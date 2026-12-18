@@ -1,0 +1,131 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: 'Mukta', sans-serif;
+    scroll-behavior: smooth;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    font-family: 'Barlow Condensed', sans-serif;
+  }
+}
+
+.font-scoreboard {
+  font-family: 'Barlow Condensed', sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.stadium-hero-bg {
+  background-color: #0b3d2e;
+  background-image:
+    linear-gradient(165deg,
+      rgba(6, 34, 25, 0.72) 0%,
+      rgba(11, 61, 46, 0.54) 48%,
+      rgba(5, 24, 18, 0.84) 100%),
+    radial-gradient(115% 85% at 88% 0%,
+      rgba(233, 196, 106, 0.16) 0%,
+      rgba(233, 196, 106, 0) 56%),
+    url('/stadium-bg.jpg');
+  background-size: cover, cover, cover;
+  background-position: center, center, center 62%;
+  background-repeat: no-repeat, no-repeat, no-repeat;
+}
+
+.stadium-hero-bg.pitch-stripes {
+  background-color: #0b3d2e;
+  background-image:
+    linear-gradient(165deg,
+      rgba(6, 34, 25, 0.72) 0%,
+      rgba(11, 61, 46, 0.52) 48%,
+      rgba(5, 24, 18, 0.84) 100%),
+    radial-gradient(115% 85% at 88% 0%,
+      rgba(233, 196, 106, 0.16) 0%,
+      rgba(233, 196, 106, 0) 56%),
+    repeating-linear-gradient(90deg,
+      rgba(245, 248, 242, 0.025) 0px,
+      rgba(245, 248, 242, 0.025) 26px,
+      transparent 26px,
+      transparent 52px),
+    url('/stadium-bg.jpg');
+  background-size: cover, cover, auto, cover;
+  background-position: center, center, center, center 62%;
+  background-repeat: no-repeat, no-repeat, repeat, no-repeat;
+}
+
+.broadcast-ambient {
+  background-image:
+    radial-gradient(60% 40% at 50% 0%,
+      rgba(233, 196, 106, 0.1) 0%,
+      rgba(233, 196, 106, 0) 70%),
+    radial-gradient(45% 35% at 90% 20%,
+      rgba(200, 36, 43, 0.06) 0%,
+      rgba(200, 36, 43, 0) 70%);
+}
+
+@keyframes broadcast-sweep {
+  0% {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+
+  100% {
+    transform: translateX(260%) skewX(-18deg);
+  }
+}
+
+.shimmer-sweep {
+  position: relative;
+  overflow: hidden;
+}
+
+.shimmer-sweep::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: linear-gradient(90deg,
+      transparent,
+      rgba(255, 255, 255, 0.35),
+      transparent);
+  animation: broadcast-sweep 2.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .shimmer-sweep::after {
+    animation: none;
+  }
+}
+
+.home-stadium-backdrop {
+  background-color: #e9efe5;
+  background-image:
+    linear-gradient(180deg,
+      rgba(245, 248, 242, 0.72) 0%,
+      rgba(245, 248, 242, 0.82) 55%,
+      rgba(245, 248, 242, 0.92) 100%),
+    url('/page-bg.jpg');
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+}
+
+.dark .home-stadium-backdrop {
+  background-color: #051610;
+  background-image:
+    linear-gradient(180deg,
+      rgba(5, 22, 16, 0.62) 0%,
+      rgba(7, 31, 23, 0.74) 55%,
+      rgba(5, 20, 15, 0.88) 100%),
+    url('/page-bg.jpg');
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+}

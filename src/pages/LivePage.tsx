@@ -1,0 +1,629 @@
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import { EmptyState } from '../components/EmptyState';
+import { ErrorState } from '../components/ErrorState';
+import { LoadingSkeleton } from '../components/LoadingSkeleton';
+import { AwardsSpotlight } from '../components/MatchAwardsCard';
+import { Scoreboard, type FlashEvent } from '../components/Scoreboard';
+import { SponsorSlot } from '../components/SponsorSlot';
+import { TeamBadge } from '../components/TeamBadge';
+import {
+  computeMatchAwards,
+  formatOvers,
+  formatRunRate,
+  useLiveMatch,
+  useTournamentStats,
+  type Match,
+} from '../data/api';
+
+function formatCountdown(targetIso: string) {
+  const diff = Math.max(0, new Date(targetIso).getTime() - Date.now());
+  const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+  const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+  const minutes = Math.floor((diff / (1000 * 60)) % 60);
+  const seconds = Math.floor((diff / 1000) % 60);
+  return { days, hours, minutes, seconds };
+}
+
+function NextMatchCountdown({ match }: { match: Match }) {
+  const [countdown, setCountdown] = useState(() =>
+    formatCountdown(match.startTime),
+  );
+
+  useEffect(() => {
+    setCountdown(formatCountdown(match.startTime));
+    const timer = setInterval(() => {
+      setCountdown(formatCountdown(match.startTime));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [match.startTime]);
+
+  const formattedDate = new Date(match.startTime).toLocaleString('en-IN', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  });
+
+  const blocks = [
+    { label: 'Days', value: countdown.days },
+    { label: 'Hrs', value: countdown.hours },
+    { label: 'Min', value: countdown.minutes },
+    { label: 'Sec', value: countdown.seconds },
+  ];
+
+  return (
+    <section className="overflow-hidden rounded-3xl border border-deep-green/15 bg-white p-5 shadow-sm dark:border-straw/20 dark:bg-[#0B2D22] sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="inline-flex items-center gap-2 rounded-full bg-straw/30 px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-deep-green dark:bg-straw/20 dark:text-straw">
+          Up Next • Match {match.matchNumber}
+        </span>
+        <span className="text-xs font-semibold uppercase tracking-wider text-deep-green/65 dark:text-chalk/65">
+          {match.stage}
+        </span>
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <div className="flex items-center gap-2.5">
+          <TeamBadge
+            shortName={match.teamAShort}
+            name={match.teamAName}
+            size="md"
+          />
+          <span className="font-display text-xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk sm:text-3xl">
+            {match.teamAName}
+          </span>
+        </div>
+
+        <span className="rounded-lg bg-ball-red/15 px-2 py-0.5 font-display text-base font-extrabold uppercase text-ball-red dark:bg-ball-red/25 dark:text-straw">
+          vs
+        </span>
+
+        <div className="flex items-center gap-2.5">
+          <TeamBadge
+            shortName={match.teamBShort}
+            name={match.teamBName}
+            size="md"
+          />
+          <span className="font-display text-xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk sm:text-3xl">
+            {match.teamBName}
+          </span>
+        </div>
+      </div>
+
+      <p className="mt-2 text-sm font-medium text-deep-green/75 dark:text-chalk/75">
+        {formattedDate} • {match.venue}
+      </p>
+
+      <div className="mt-5 grid grid-cols-4 gap-2.5 sm:max-w-md sm:gap-3">
+        {blocks.map((block) => (
+          <div
+            key={block.label}
+            className="flex flex-col items-center rounded-2xl border border-deep-green/15 bg-chalk py-3.5 dark:border-straw/20 dark:bg-[#071F17]"
+          >
+            <span className="font-scoreboard text-3xl font-extrabold leading-none text-deep-green dark:text-straw sm:text-4xl">
+              {String(block.value).padStart(2, '0')}
+            </span>
+            <span className="mt-1 text-[10px] font-bold uppercase tracking-widest text-deep-green/60 dark:text-chalk/60">
+              {block.label}
+            </span>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function MatchResultBlock({ match }: { match: Match }) {
+  const awards = computeMatchAwards(match);
+
+  return (
+    <section className="stadium-hero-bg pitch-stripes overflow-hidden rounded-3xl border border-straw/40 p-5 text-chalk shadow-xl sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <span className="inline-flex items-center gap-2 rounded-full bg-straw px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-deep-green">
+          Match Result
+        </span>
+        <span className="text-xs font-semibold text-chalk/75">
+          Match {match.matchNumber} • {match.venue}
+        </span>
+      </div>
+
+      <h1 className="mt-3 font-display text-3xl font-extrabold uppercase tracking-wide text-straw sm:text-4xl">
+        {match.result ?? 'Match Completed'}
+      </h1>
+
+      <div className="mt-5 grid gap-3 sm:grid-cols-2">
+        {match.innings.map((inn) => {
+          const isWinner = match.winnerTeamId === inn.battingTeamId;
+          return (
+            <div
+              key={inn.inningsNumber}
+              className={`flex items-center justify-between rounded-2xl border px-4 py-3.5 ${
+                isWinner
+                  ? 'border-straw/50 bg-straw/15'
+                  : 'border-chalk/15 bg-black/20'
+              }`}
+            >
+              <div className="flex min-w-0 items-center gap-3">
+                <TeamBadge
+                  shortName={inn.battingTeamShort}
+                  name={inn.battingTeamName}
+                  size="sm"
+                  tone={isWinner ? 'gold' : 'ghost'}
+                />
+                <div className="min-w-0">
+                  <p className="truncate font-display text-lg font-extrabold uppercase tracking-wide text-chalk">
+                    {inn.battingTeamName}
+                  </p>
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-chalk/70">
+                    {inn.inningsNumber === 1 ? '1st Innings' : '2nd Innings'}
+                  </p>
+                </div>
+              </div>
+              <div className="shrink-0 text-right">
+                <p className="font-scoreboard text-2xl font-extrabold text-chalk">
+                  {inn.runs}/{inn.wickets}
+                </p>
+                <p className="font-scoreboard text-xs font-semibold text-straw">
+                  ({formatOvers(inn.balls)} ov)
+                </p>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <AwardsSpotlight
+        title="Match Honours"
+        subtitle="Official Match Awards"
+        mvpLabel="Man of the Match"
+        mvp={awards.manOfTheMatch}
+        bestBatter={awards.bestBatter}
+        bestBowler={awards.bestBowler}
+        variant="hero"
+      />
+
+      <div className="mt-4 flex justify-end">
+        <Link
+          to={`/matches/${match.id}`}
+          className="inline-flex items-center gap-1.5 rounded-xl bg-straw px-4 py-2 font-display text-sm font-extrabold uppercase tracking-wider text-deep-green transition-opacity hover:opacity-90"
+        >
+          View Full Scorecard →
+        </Link>
+      </div>
+    </section>
+  );
+}
+
+export function LivePage() {
+  const { liveMatch, lastCompletedMatch, nextMatch, loading, error } =
+    useLiveMatch();
+  const { stats: tournamentStats } = useTournamentStats();
+  const [flash, setFlash] = useState<FlashEvent | null>(null);
+  const lastSeenBallIdRef = useRef<string | null>(null);
+
+  const activeInnings = liveMatch
+    ? liveMatch.innings[liveMatch.currentInningsIndex]
+    : null;
+  const latestBall =
+    activeInnings && activeInnings.recentBalls.length > 0
+      ? activeInnings.recentBalls[activeInnings.recentBalls.length - 1]
+      : null;
+
+  useEffect(() => {
+    if (!latestBall) {
+      lastSeenBallIdRef.current = null;
+      return;
+    }
+
+    if (lastSeenBallIdRef.current === null) {
+      lastSeenBallIdRef.current = latestBall.id;
+      return;
+    }
+
+    if (lastSeenBallIdRef.current === latestBall.id) {
+      return;
+    }
+
+    lastSeenBallIdRef.current = latestBall.id;
+
+    let nextFlash: FlashEvent | null = null;
+    if (latestBall.isWicket) {
+      nextFlash = {
+        id: latestBall.id,
+        label: latestBall.wicketType === 'runout' ? 'RUN OUT!' : 'WICKET!',
+        tone: 'wicket',
+      };
+    } else if (latestBall.runsOffBat === 6 && !latestBall.overthrowRuns) {
+      nextFlash = { id: latestBall.id, label: 'SIX!', tone: 'six' };
+    } else if (latestBall.runsOffBat === 4 && !latestBall.overthrowRuns) {
+      nextFlash = { id: latestBall.id, label: 'FOUR!', tone: 'four' };
+    }
+
+    if (!nextFlash) return;
+
+    setFlash(nextFlash);
+    const timeout = setTimeout(() => {
+      setFlash((current) => (current?.id === nextFlash?.id ? null : current));
+    }, 1700);
+
+    return () => clearTimeout(timeout);
+  }, [latestBall]);
+
+  if (loading) {
+    return <LoadingSkeleton lines={4} />;
+  }
+
+  if (error) {
+    return <ErrorState message={error} />;
+  }
+
+  if (!liveMatch || !activeInnings) {
+    return (
+      <div className="space-y-6">
+        {lastCompletedMatch && <MatchResultBlock match={lastCompletedMatch} />}
+
+        {!lastCompletedMatch && !nextMatch && (
+          <EmptyState
+            title="No Live Match Right Now"
+            description="Fixtures and live ball-by-ball scores will appear here once scheduled by tournament officials."
+            action={
+              <Link
+                to="/schedule"
+                className="inline-flex rounded-xl bg-deep-green px-4 py-2 font-display text-sm font-bold uppercase tracking-wider text-straw dark:bg-straw dark:text-deep-green"
+              >
+                View Schedule
+              </Link>
+            }
+          />
+        )}
+
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-deep-green/15 bg-white px-4 py-3.5 shadow-sm dark:border-straw/20 dark:bg-[#0B2D22]">
+          <span className="text-xs font-bold uppercase tracking-widest text-deep-green/70 dark:text-straw/80">
+            Tournament Partners
+          </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <SponsorSlot name="Vidya Sagar" label="Match Sponsor" />
+            <SponsorSlot name="Satish" label="Powered By" />
+          </div>
+        </section>
+
+        {nextMatch && <NextMatchCountdown match={nextMatch} />}
+
+        <AwardsSpotlight
+          title="Tournament Leaders"
+          subtitle="DVPPL Season 5 Overall"
+          mvpLabel="Man of the Tournament"
+          mvp={tournamentStats.awards.manOfTheTournament}
+          bestBatter={tournamentStats.awards.bestBatter}
+          bestBowler={tournamentStats.awards.bestBowler}
+        />
+      </div>
+    );
+  }
+
+  const activeBatters = activeInnings.batters.filter((b) => !b.isOut);
+  const dismissedBatters = activeInnings.batters.filter((b) => b.isOut);
+  const orderedBatters = [...activeBatters, ...dismissedBatters];
+  const commentaryList = [...activeInnings.recentBalls].reverse();
+  const liveAwards = computeMatchAwards(liveMatch);
+
+  return (
+    <div className="space-y-5">
+      {/* Broadcast Scoreboard Hero */}
+      <Scoreboard match={liveMatch} innings={activeInnings} flash={flash} />
+
+      {/* Match Sponsors Strip */}
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-deep-green/15 bg-white px-4 py-3 shadow-sm dark:border-straw/20 dark:bg-[#0B2D22]">
+        <span className="text-xs font-bold uppercase tracking-widest text-deep-green/70 dark:text-straw/80">
+          Match Sponsors
+        </span>
+        <div className="flex flex-wrap items-center gap-3">
+          <SponsorSlot name="Vidya Sagar" label="Match Sponsor" />
+          <SponsorSlot name="Satish" label="Powered By" />
+        </div>
+      </section>
+
+      {/* Batters, Bowlers & Ball-by-Ball Commentary */}
+      <div className="grid gap-5 lg:grid-cols-12">
+        <div className="space-y-5 lg:col-span-7">
+          {/* Batting Statistics Table */}
+          <motion.section
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.24, delay: 0.05 }}
+            className="overflow-hidden rounded-2xl border border-deep-green/15 bg-white shadow-sm dark:border-straw/20 dark:bg-[#0B2D22]"
+          >
+            <div className="flex items-center justify-between border-b border-deep-green/10 px-4 py-3 dark:border-straw/15">
+              <div className="flex items-center gap-2">
+                <TeamBadge
+                  shortName={activeInnings.battingTeamShort}
+                  size="xs"
+                />
+                <h2 className="font-display text-xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
+                  Batting — {activeInnings.battingTeamShort}
+                </h2>
+              </div>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-deep-green/60 dark:text-straw/75">
+                * Striker
+              </span>
+            </div>
+
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead className="bg-deep-green/5 text-[11px] uppercase tracking-wider text-deep-green/70 dark:bg-black/25 dark:text-straw/80">
+                  <tr>
+                    <th className="px-3 py-2.5 font-bold sm:px-4">Batter</th>
+                    <th className="px-1.5 py-2.5 text-right font-bold sm:px-2.5">R</th>
+                    <th className="px-1.5 py-2.5 text-right font-bold sm:px-2.5">B</th>
+                    <th className="px-1.5 py-2.5 text-right font-bold sm:px-2.5">4s</th>
+                    <th className="px-1.5 py-2.5 text-right font-bold sm:px-2.5">6s</th>
+                    <th className="px-3 py-2.5 text-right font-bold sm:px-4">SR</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-deep-green/10 dark:divide-straw/10">
+                  {orderedBatters.map((batter) => {
+                    const isStriker =
+                      !batter.isOut &&
+                      batter.playerId === activeInnings.strikerId;
+                    const isNonStriker =
+                      !batter.isOut &&
+                      batter.playerId === activeInnings.nonStrikerId;
+                    const strikeRate =
+                      batter.balls > 0
+                        ? ((batter.runs / batter.balls) * 100).toFixed(1)
+                        : '0.0';
+
+                    return (
+                      <tr
+                        key={batter.playerId}
+                        className={
+                          isStriker
+                            ? 'bg-straw/20 dark:bg-straw/10'
+                            : batter.isOut
+                              ? 'opacity-70'
+                              : ''
+                        }
+                      >
+                        <td className="px-3 py-3 sm:px-4">
+                          <div className="flex flex-wrap items-center gap-1.5 font-semibold text-deep-green dark:text-chalk">
+                            {isStriker && (
+                              <span
+                                className="inline-block h-2 w-2 shrink-0 rounded-full bg-ball-red"
+                                aria-hidden="true"
+                              />
+                            )}
+                            <Link
+                              to={`/players/${batter.playerId}`}
+                              className="transition-colors hover:text-ball-red dark:hover:text-straw"
+                            >
+                              {batter.name}
+                              {isStriker ? ' *' : ''}
+                            </Link>
+                            {isNonStriker && (
+                              <span className="rounded bg-deep-green/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-deep-green/65 dark:bg-white/10 dark:text-chalk/65">
+                                Not out
+                              </span>
+                            )}
+                          </div>
+                          {batter.isOut && batter.dismissal && (
+                            <p
+                              className={`mt-0.5 text-xs ${
+                                batter.dismissal === 'run out'
+                                  ? 'font-bold uppercase tracking-wide text-ball-red dark:text-straw'
+                                  : 'text-deep-green/65 dark:text-chalk/65'
+                              }`}
+                            >
+                              {batter.dismissal}
+                            </p>
+                          )}
+                        </td>
+                        <td className="px-1.5 py-3 text-right font-scoreboard text-lg font-extrabold text-deep-green dark:text-chalk sm:px-2.5">
+                          {batter.runs}
+                        </td>
+                        <td className="px-1.5 py-3 text-right font-scoreboard text-base text-deep-green/80 dark:text-chalk/80 sm:px-2.5">
+                          {batter.balls}
+                        </td>
+                        <td className="px-1.5 py-3 text-right font-scoreboard text-base text-deep-green/80 dark:text-chalk/80 sm:px-2.5">
+                          {batter.fours}
+                        </td>
+                        <td className="px-1.5 py-3 text-right font-scoreboard text-base text-deep-green/80 dark:text-chalk/80 sm:px-2.5">
+                          {batter.sixes}
+                        </td>
+                        <td className="px-3 py-3 text-right font-scoreboard text-base text-deep-green/80 dark:text-chalk/80 sm:px-4">
+                          {strikeRate}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </motion.section>
+
+          {/* Bowling Statistics Table */}
+          {activeInnings.bowlers.length > 0 && (
+            <motion.section
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.24, delay: 0.1 }}
+              className="overflow-hidden rounded-2xl border border-deep-green/15 bg-white shadow-sm dark:border-straw/20 dark:bg-[#0B2D22]"
+            >
+              <div className="flex items-center justify-between border-b border-deep-green/10 px-4 py-3 dark:border-straw/15">
+                <div className="flex items-center gap-2">
+                  <TeamBadge
+                    shortName={activeInnings.bowlingTeamShort}
+                    size="xs"
+                    tone="red"
+                  />
+                  <h2 className="font-display text-xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
+                    Bowling — {activeInnings.bowlingTeamShort}
+                  </h2>
+                </div>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-deep-green/60 dark:text-straw/75">
+                  Max 2 Ov
+                </span>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-deep-green/5 text-[11px] uppercase tracking-wider text-deep-green/70 dark:bg-black/25 dark:text-straw/80">
+                    <tr>
+                      <th className="px-3 py-2.5 font-bold sm:px-4">Bowler</th>
+                      <th className="px-1.5 py-2.5 text-right font-bold sm:px-2.5">O</th>
+                      <th className="px-1.5 py-2.5 text-right font-bold sm:px-2.5">M</th>
+                      <th className="px-1.5 py-2.5 text-right font-bold sm:px-2.5">R</th>
+                      <th className="px-1.5 py-2.5 text-right font-bold sm:px-2.5">W</th>
+                      <th className="px-3 py-2.5 text-right font-bold sm:px-4">
+                        Econ
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-deep-green/10 dark:divide-straw/10">
+                    {activeInnings.bowlers.map((bowler) => {
+                      const isCurrent =
+                        bowler.playerId === activeInnings.currentBowlerId;
+                      return (
+                        <tr
+                          key={bowler.playerId}
+                          className={
+                            isCurrent ? 'bg-straw/20 dark:bg-straw/10' : ''
+                          }
+                        >
+                          <td className="px-3 py-3 font-semibold text-deep-green dark:text-chalk sm:px-4">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {isCurrent && (
+                                <span
+                                  className="inline-block h-2 w-2 shrink-0 rounded-full bg-ball-red"
+                                  aria-hidden="true"
+                                />
+                              )}
+                              <Link
+                                to={`/players/${bowler.playerId}`}
+                                className="transition-colors hover:text-ball-red dark:hover:text-straw"
+                              >
+                                {bowler.name}
+                              </Link>
+                              {isCurrent && (
+                                <span className="rounded bg-ball-red/15 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-ball-red dark:bg-ball-red/25 dark:text-straw">
+                                  Bowling
+                                </span>
+                              )}
+                            </div>
+                          </td>
+                          <td className="px-1.5 py-3 text-right font-scoreboard text-base font-bold text-deep-green/85 dark:text-chalk/85 sm:px-2.5">
+                            {formatOvers(bowler.balls)}
+                          </td>
+                          <td className="px-1.5 py-3 text-right font-scoreboard text-base text-deep-green/80 dark:text-chalk/80 sm:px-2.5">
+                            {bowler.maidens}
+                          </td>
+                          <td className="px-1.5 py-3 text-right font-scoreboard text-base text-deep-green/80 dark:text-chalk/80 sm:px-2.5">
+                            {bowler.runsConceded}
+                          </td>
+                          <td className="px-1.5 py-3 text-right font-scoreboard text-lg font-extrabold text-ball-red dark:text-straw sm:px-2.5">
+                            {bowler.wickets}
+                          </td>
+                          <td className="px-3 py-3 text-right font-scoreboard text-base text-deep-green/80 dark:text-chalk/80 sm:px-4">
+                            {formatRunRate(bowler.runsConceded, bowler.balls)}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </motion.section>
+          )}
+        </div>
+
+        {/* Ball-by-Ball Commentary */}
+        <motion.section
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.24, delay: 0.14 }}
+          className="flex flex-col overflow-hidden rounded-2xl border border-deep-green/15 bg-white shadow-sm dark:border-straw/20 dark:bg-[#0B2D22] lg:col-span-5"
+        >
+          <div className="flex items-center justify-between border-b border-deep-green/10 px-4 py-3 dark:border-straw/15">
+            <h2 className="font-display text-xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
+              Ball-by-Ball Commentary
+            </h2>
+            <span className="font-scoreboard text-xs font-bold uppercase tracking-wider text-deep-green/60 dark:text-straw/75">
+              {commentaryList.length} balls
+            </span>
+          </div>
+
+          {commentaryList.length === 0 ? (
+            <div className="p-6 text-center text-sm text-deep-green/65 dark:text-chalk/65">
+              Waiting for the first delivery of this innings.
+            </div>
+          ) : (
+            <ul className="max-h-[30rem] divide-y divide-deep-green/10 overflow-y-auto dark:divide-straw/10">
+              <AnimatePresence initial={false}>
+                {commentaryList.map((ball, idx) => (
+                  <motion.li
+                    key={ball.id}
+                    layout
+                    initial={{ opacity: 0, x: -12, backgroundColor: 'rgba(233, 196, 106, 0.22)' }}
+                    animate={{
+                      opacity: 1,
+                      x: 0,
+                      backgroundColor: 'rgba(0, 0, 0, 0)',
+                    }}
+                    exit={{ opacity: 0 }}
+                    transition={{ duration: 0.25, ease: 'easeOut' }}
+                    className={`flex items-start gap-3 px-4 py-3 text-sm ${
+                      idx === 0 ? 'bg-straw/10 dark:bg-straw/[0.06]' : ''
+                    }`}
+                  >
+                  <span className="mt-0.5 w-9 shrink-0 font-scoreboard text-base font-bold text-deep-green/70 dark:text-straw">
+                    {ball.overLabel}
+                  </span>
+                  <span
+                    className={`mt-0.5 inline-flex h-6 min-w-[1.85rem] shrink-0 items-center justify-center rounded-full px-1.5 font-scoreboard text-xs ${
+                      ball.isWicket
+                        ? 'bg-ball-red font-extrabold text-chalk'
+                        : ball.runsOffBat === 6 && !ball.overthrowRuns
+                          ? 'bg-ball-red font-extrabold text-chalk'
+                          : ball.runsOffBat === 4 && !ball.overthrowRuns
+                            ? 'bg-straw font-extrabold text-deep-green'
+                            : ball.extraType === 'wide' ||
+                                ball.extraType === 'noball' ||
+                                ball.extraType === 'bye' ||
+                                ball.extraType === 'legbye'
+                              ? 'border border-dashed border-deep-green/45 font-bold text-deep-green dark:border-straw dark:text-straw'
+                              : 'bg-deep-green/10 font-semibold text-deep-green dark:bg-white/10 dark:text-chalk'
+                    }`}
+                  >
+                    {ball.chipLabel}
+                  </span>
+                  <p className="leading-snug text-deep-green/90 dark:text-chalk/90">
+                    {ball.commentary}
+                  </p>
+                </motion.li>
+                ))}
+              </AnimatePresence>
+            </ul>
+          )}
+        </motion.section>
+      </div>
+
+      {/* Match & Tournament Award Spotlights */}
+      <AwardsSpotlight
+        title="Match Performers"
+        subtitle={`Match ${liveMatch.matchNumber} Standouts`}
+        mvpLabel="Man of the Match"
+        mvp={liveAwards.manOfTheMatch}
+        bestBatter={liveAwards.bestBatter}
+        bestBowler={liveAwards.bestBowler}
+      />
+
+      <AwardsSpotlight
+        title="Tournament Leaders"
+        subtitle="DVPPL Season 5 Overall"
+        mvpLabel="Man of the Tournament"
+        mvp={tournamentStats.awards.manOfTheTournament}
+        bestBatter={tournamentStats.awards.bestBatter}
+        bestBowler={tournamentStats.awards.bestBowler}
+      />
+    </div>
+  );
+}

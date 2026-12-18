@@ -1,0 +1,799 @@
+import copy
+import json
+from types import SimpleNamespace
+import pytest
+from fastapi.testclient import TestClient
+
+from app import auth as auth_module
+from app.db import set_database_override
+from app.main import app
+
+
+class FakeCursor:
+    def __init__(self, docs):
+        self._docs = docs
+
+    async def to_list(self, length=None):
+        return copy.deepcopy(self._docs[:length] if length else self._docs)
+
+
+class FakeCollection:
+    def __init__(self):
+        self.docs: list[dict] = []
+
+    def _matches(self, doc: dict, query: dict) -> bool:
+        for k, v in query.items():
+            if k == "$or":
+                if not any(self._matches(doc, sub) for sub in v):
+                    return False
+            else:
+                if doc.get(k) != v:
+                    return False
+        return True
+
+    def find(self, query: dict):
+        matched = [d for d in self.docs if self._matches(d, query)]
+        return FakeCursor(matched)
+
+    async def find_one(self, query: dict):
+        for d in self.docs:
+            if self._matches(d, query):
+                return copy.deepcopy(d)
+        return None
+
+    async def count_documents(self, query: dict) -> int:
+        return sum(1 for d in self.docs if self._matches(d, query))
+
+    async def insert_one(self, doc: dict):
+        self.docs.append(copy.deepcopy(doc))
+        return SimpleNamespace(inserted_id=doc.get("id"))
+
+    async def insert_many(self, docs: list[dict]):
+        for d in docs:
+            self.docs.append(copy.deepcopy(d))
+        return SimpleNamespace(inserted_ids=[d.get("id") for d in docs])
+
+    async def update_one(self, query: dict, update: dict):
+        for d in self.docs:
+            if self._matches(d, query):
+                self._apply_update(d, update)
+                return SimpleNamespace(modified_count=1)
+        return SimpleNamespace(modified_count=0)
+
+    async def find_one_and_update(self, query: dict, update: dict, return_document=None):
+        for d in self.docs:
+            if self._matches(d, query):
+                self._apply_update(d, update)
+                return copy.deepcopy(d)
+        return None
+
+    async def delete_one(self, query: dict):
+        for idx, d in enumerate(self.docs):
+            if self._matches(d, query):
+                self.docs.pop(idx)
+                return SimpleNamespace(deleted_count=1)
+        return SimpleNamespace(deleted_count=0)
+
+    def _apply_update(self, doc: dict, update: dict):
+        for k, v in update.get("$set", {}).items():
+            doc[k] = copy.deepcopy(v)
+        for k, v in update.get("$inc", {}).items():
+            doc[k] = doc.get(k, 0) + v
+        for k in update.get("$unset", {}).keys():
+            doc.pop(k, None)
+        for k, v in update.get("$push", {}).items():
+            doc.setdefault(k, []).append(copy.deepcopy(v))
+
+
+class FakeDB:
+    def __init__(self):
+        self.collections = {
+            "teams": FakeCollection(),
+            "matches": FakeCollection(),
+            "player_history": FakeCollection(),
+            "match_summaries": FakeCollection(),
+        }
+
+    def __getitem__(self, name: str) -> FakeCollection:
+        return self.collections[name]
+
+
+@pytest.fixture()
+def client(monkeypatch):
+    fake_db = FakeDB()
+    set_database_override(fake_db)
+    monkeypatch.setenv(
+        "ALLOWED_EMAILS",
+        "allowed@gmail.com,backup@gmail.com",
+    )
+
+    def fake_verify(token: str):
+        if token == "valid-allowed":
+            return {"email": "allowed@gmail.com", "email_verified": True}
+        if token == "valid-wrong-email":
+            return {"email": "stranger@gmail.com", "email_verified": True}
+        if token == "valid-unverified":
+            return {"email": "allowed@gmail.com", "email_verified": False}
+        raise ValueError("Bad token")
+
+    monkeypatch.setattr(auth_module, "verify_firebase_token", fake_verify)
+
+    with TestClient(app) as tc:
+        yield tc
+
+    set_database_override(None)
+
+
+def test_auth_rejections_and_public_reads(client: TestClient):
+    # Public GET works without token
+    res = client.get("/api/teams")
+    assert res.status_code == 200
+    assert res.json() == []
+    assert "ETag" in res.headers
+
+    # Missing token -> 401
+    res = client.post("/api/admin/seed")
+    assert res.status_code == 401
+
+    # Invalid token -> 401
+    res = client.post(
+        "/api/admin/seed", headers={"Authorization": "Bearer invalid"}
+    )
+    assert res.status_code == 401
+
+    # Unverified email -> 403
+    res = client.post(
+        "/api/admin/seed", headers={"Authorization": "Bearer valid-unverified"}
+    )
+    assert res.status_code == 403
+
+    # Wrong email -> 403
+    res = client.post(
+        "/api/admin/seed", headers={"Authorization": "Bearer valid-wrong-email"}
+    )
+    assert res.status_code == 403
+
+    # Allowed email -> 200
+    res = client.post(
+        "/api/admin/seed", headers={"Authorization": "Bearer valid-allowed"}
+    )
+    assert res.status_code == 200
+    assert res.json()["seededTeams"] == 6
+
+    # Second seed rejected with 409
+    res2 = client.post(
+        "/api/admin/seed", headers={"Authorization": "Bearer valid-allowed"}
+    )
+    assert res2.status_code == 409
+
+
+def test_server_scoring_and_version_conflict(client: TestClient):
+    headers = {"Authorization": "Bearer valid-allowed"}
+    client.post("/api/admin/seed", headers=headers)
+
+    # Check ETag 304 behavior
+    r1 = client.get("/api/matches")
+    assert r1.status_code == 200
+    etag = r1.headers["ETag"]
+    r_304 = client.get("/api/matches", headers={"If-None-Match": etag})
+    assert r_304.status_code == 304
+
+    # Start upcoming match-4 (initial version = 1)
+    start_res = client.post(
+        "/api/matches/match-4/start",
+        headers=headers,
+        json={
+            "tossWinner": "team-lga",
+            "tossDecision": "bat",
+            "battingFirst": "team-lga",
+            "openers": ["lga-p1", "lga-p2"],
+            "openingBowler": "mop-p8",
+            "version": 1,
+        },
+    )
+    assert start_res.status_code == 200
+    match = start_res.json()
+    assert match["status"] == "live"
+    assert match["version"] == 2
+
+    # Record a ball using version 2
+    ball_res = client.post(
+        "/api/matches/match-4/ball",
+        headers=headers,
+        json={"runsOffBat": 4, "version": 2},
+    )
+    assert ball_res.status_code == 200
+    updated = ball_res.json()
+    assert updated["version"] == 3
+    assert updated["innings"][0]["runs"] == 4
+    assert updated["innings"][0]["balls"] == 1
+
+    # Stale write with old version 2 -> 409 Conflict
+    stale_res = client.post(
+        "/api/matches/match-4/ball",
+        headers=headers,
+        json={"runsOffBat": 6, "version": 2},
+    )
+    assert stale_res.status_code == 409
+
+    # Undo ball with current version 3 -> back to 0/0 and version 4
+    undo_res = client.post(
+        "/api/matches/match-4/undo",
+        headers=headers,
+        json={"version": 3},
+    )
+    assert undo_res.status_code == 200
+    undone = undo_res.json()
+    assert undone["version"] == 4
+    assert undone["innings"][0]["runs"] == 0
+    assert undone["innings"][0]["balls"] == 0
+
+
+def test_wide_additional_runs_api_and_undo(client: TestClient):
+    headers = {"Authorization": "Bearer valid-allowed"}
+    client.post("/api/admin/seed", headers=headers)
+
+    start_res = client.post(
+        "/api/matches/match-4/start",
+        headers=headers,
+        json={
+            "tossWinner": "team-lga",
+            "tossDecision": "bat",
+            "battingFirst": "team-lga",
+            "openers": ["lga-p1", "lga-p2"],
+            "openingBowler": "mop-p8",
+            "version": 1,
+        },
+    )
+    assert start_res.status_code == 200
+    v = start_res.json()["version"]
+
+    # Record wide + 2 additional runs = 3 extras, legal balls still 0, striker rotates
+    wd_res = client.post(
+        "/api/matches/match-4/ball",
+        headers=headers,
+        json={"extraType": "wide", "additionalRuns": 2, "version": v},
+    )
+    assert wd_res.status_code == 200
+    m = wd_res.json()
+    inn = m["innings"][0]
+    assert inn["runs"] == 3
+    assert inn["extras"]["wides"] == 3
+    assert inn["balls"] == 0
+    assert inn["bowlers"][0]["runsConceded"] == 3
+    assert inn["strikerId"] == "lga-p2"
+
+    # Undo restores 0/0 and original striker
+    undo_res = client.post(
+        "/api/matches/match-4/undo",
+        headers=headers,
+        json={"version": m["version"]},
+    )
+    assert undo_res.status_code == 200
+    reverted = undo_res.json()["innings"][0]
+    assert reverted["runs"] == 0
+    assert reverted["extras"]["wides"] == 0
+    assert reverted["strikerId"] == "lga-p1"
+
+
+def test_mid_match_player_addition_first_and_second_innings(client: TestClient):
+    headers = {"Authorization": "Bearer valid-allowed"}
+    client.post("/api/admin/seed", headers=headers)
+
+    # Start match-4 in 1st innings (LGA batting, MOP bowling)
+    start_res = client.post(
+        "/api/matches/match-4/start",
+        headers=headers,
+        json={
+            "tossWinner": "team-lga",
+            "tossDecision": "bat",
+            "battingFirst": "team-lga",
+            "openers": ["lga-p1", "lga-p2"],
+            "openingBowler": "mop-p8",
+            "version": 1,
+        },
+    )
+    assert start_res.status_code == 200
+    v = start_res.json()["version"]
+
+    # Score 4 runs first to verify stats stay intact
+    b1 = client.post(
+        "/api/matches/match-4/ball",
+        headers=headers,
+        json={"runsOffBat": 4, "version": v},
+    )
+    assert b1.status_code == 200
+
+    # 1. Duplicate player rejected (case-insensitive)
+    dup_res = client.post(
+        "/api/teams/team-lga/players",
+        headers=headers,
+        json={"name": "kiran reddy", "role": "BAT"},
+    )
+    assert dup_res.status_code == 409
+
+    # 2. Add 12th player to batting team (LGA) during 1st innings
+    add_bat = client.post(
+        "/api/teams/team-lga/players",
+        headers=headers,
+        json={"name": "Subbu Extra", "role": "BAT"},
+    )
+    assert add_bat.status_code == 200
+    new_bat_id = add_bat.json()["id"]
+
+    # 3. Add 12th player to bowling team (MOP) during 1st innings
+    add_bowl = client.post(
+        "/api/teams/team-mop/players",
+        headers=headers,
+        json={"name": "Raju Pacer", "role": "BOWL"},
+    )
+    assert add_bowl.status_code == 200
+    new_bowl_id = add_bowl.json()["id"]
+
+    # Verify match continues with stats unchanged and new players in selection lists
+    m_after = client.get("/api/matches/match-4").json()
+    inn1 = m_after["innings"][0]
+    assert inn1["runs"] == 4
+    assert inn1["balls"] == 1
+    assert inn1["batters"][0]["runs"] == 4
+    assert any(p["playerId"] == new_bat_id for p in inn1["battingOrder"])
+    assert any(p["playerId"] == new_bowl_id for p in inn1["bowlingOrder"])
+
+    # Select newly added player as next batter on wicket
+    wkt_res = client.post(
+        "/api/matches/match-4/ball",
+        headers=headers,
+        json={
+            "isWicket": True,
+            "wicketType": "bowled",
+            "nextBatterId": new_bat_id,
+            "version": m_after["version"],
+        },
+    )
+    assert wkt_res.status_code == 200
+    assert wkt_res.json()["innings"][0]["strikerId"] == new_bat_id
+
+    # Select newly added player as bowler
+    ch_res = client.post(
+        "/api/matches/match-4/bowler",
+        headers=headers,
+        json={"bowlerId": new_bowl_id, "version": wkt_res.json()["version"]},
+    )
+    assert ch_res.status_code == 200
+    assert ch_res.json()["innings"][0]["currentBowlerId"] == new_bowl_id
+
+    # 4. Also test adding a player during 2nd innings (match-3 starts live in 2nd innings)
+    m3_before = client.get("/api/matches/match-3").json()
+    add_2nd = client.post(
+        "/api/teams/team-dva/players",
+        headers=headers,
+        json={"name": "Chinna Late"},
+    )
+    assert add_2nd.status_code == 200
+    new_2nd_id = add_2nd.json()["id"]
+
+    m3_after = client.get("/api/matches/match-3").json()
+    assert m3_after["innings"][1]["runs"] == m3_before["innings"][1]["runs"]
+    assert any(
+        p["playerId"] == new_2nd_id
+        for p in m3_after["innings"][1]["battingOrder"]
+    )
+
+
+def test_extras_overthrows_sse_pubsub_and_second_innings_chase(client: TestClient):
+    from app.pubsub import broker
+
+    headers = {"Authorization": "Bearer valid-allowed"}
+    client.post("/api/admin/seed", headers=headers)
+
+    # Subscribe to SSE broker queues for match-3
+    list_q = broker.subscribe_list()
+    match_q = broker.subscribe_match("match-3")
+    try:
+        m3 = client.get("/api/matches/match-3").json()
+        v = m3["version"]
+        start_runs = m3["innings"][1]["runs"]
+
+        # Record Leg Bye + Overthrow (2 + 1 = 3 leg byes)
+        r1 = client.post(
+            "/api/matches/match-3/ball",
+            headers=headers,
+            json={
+                "deliveryType": "legbye",
+                "completedRuns": 2,
+                "overthrowRuns": 1,
+                "version": v,
+            },
+        )
+        assert r1.status_code == 200
+        m_after = r1.json()
+        inn2 = m_after["innings"][1]
+        assert inn2["runs"] == start_runs + 3
+        assert inn2["extras"]["legByes"] == 3
+        assert inn2["recentBalls"][-1]["deliveryType"] == "legbye"
+        assert inn2["recentBalls"][-1]["legByeRuns"] == 3
+
+        # SSE broker received match_update and full match event
+        assert not list_q.empty()
+        assert not match_q.empty()
+        sse_list_msg = list_q.get_nowait()
+        sse_match_msg = match_q.get_nowait()
+        assert "event: match_update" in sse_list_msg
+        assert "event: match" in sse_match_msg
+        assert '"legByeRuns":3' in sse_match_msg
+
+        # Undo restores exact previous state
+        undo_res = client.post(
+            "/api/matches/match-3/undo",
+            headers=headers,
+            json={"version": m_after["version"]},
+        )
+        assert undo_res.status_code == 200
+        assert undo_res.json()["innings"][1]["runs"] == start_runs
+        assert undo_res.json()["innings"][1]["extras"].get("legByes", 0) == 0
+
+        # Finish 2nd innings chase with a Bye + Overthrow
+        needed = inn2["target"] - start_runs  # 99 - 54 = 45
+        # Score 42 via 7 sixes, then finish chase with 1 Bye + 2 Overthrows = 3
+        cur_v = undo_res.json()["version"]
+        for _ in range(7):
+            step = client.post(
+                "/api/matches/match-3/ball",
+                headers=headers,
+                json={"deliveryType": "normal", "batterRuns": 6, "version": cur_v},
+            )
+            assert step.status_code == 200
+            cur_v = step.json()["version"]
+
+        assert needed == 45
+        chase_end = client.post(
+            "/api/matches/match-3/ball",
+            headers=headers,
+            json={
+                "deliveryType": "bye",
+                "completedRuns": 1,
+                "overthrowRuns": 2,
+                "version": cur_v,
+            },
+        )
+        assert chase_end.status_code == 200
+        finished = chase_end.json()
+        assert finished["status"] == "completed"
+        assert finished["innings"][1]["runs"] == 99
+        assert finished["innings"][1]["isComplete"] is True
+        assert "Devudu Vellampalli A won" in finished["result"]
+    finally:
+        broker.unsubscribe_list(list_q)
+        broker.unsubscribe_match("match-3", match_q)
+
+
+def test_runout_api_overthrow_crossed_validation_and_undo(client: TestClient):
+    headers = {"Authorization": "Bearer valid-allowed"}
+    client.post("/api/admin/seed", headers=headers)
+
+    start_res = client.post(
+        "/api/matches/match-4/start",
+        headers=headers,
+        json={
+            "tossWinner": "team-lga",
+            "tossDecision": "bat",
+            "battingFirst": "team-lga",
+            "openers": ["lga-p1", "lga-p2"],
+            "openingBowler": "mop-p8",
+            "version": 1,
+        },
+    )
+    assert start_res.status_code == 200
+    v = start_res.json()["version"]
+
+    # Reject non-active dismissedBatterId on run out -> 400
+    bad_ro = client.post(
+        "/api/matches/match-4/ball",
+        headers=headers,
+        json={
+            "deliveryType": "normal",
+            "isWicket": True,
+            "wicketType": "runout",
+            "dismissedBatterId": "lga-p5",
+            "completedRuns": 0,
+            "version": v,
+        },
+    )
+    assert bad_ro.status_code == 400
+
+    # Record Run Out with 1 completed run + 2 overthrow runs, non-striker lga-p2 dismissed
+    good_ro = client.post(
+        "/api/matches/match-4/ball",
+        headers=headers,
+        json={
+            "deliveryType": "normal",
+            "isWicket": True,
+            "wicketType": "runout",
+            "dismissedBatterId": "lga-p2",
+            "completedRuns": 1,
+            "overthrowRuns": 2,
+            "crossedAtWicket": False,
+            "nextBatterId": "lga-p3",
+            "version": v,
+        },
+    )
+    assert good_ro.status_code == 200
+    m = good_ro.json()
+    inn = m["innings"][0]
+    assert inn["runs"] == 3
+    assert inn["wickets"] == 1
+    assert inn["balls"] == 1
+    assert inn["strikerId"] == "lga-p3"
+    assert inn["nonStrikerId"] == "lga-p1"
+    last_ball = inn["recentBalls"][-1]
+    assert last_ball["wicketType"] == "runout"
+    assert last_ball["dismissedBatterId"] == "lga-p2"
+    assert last_ball["completedRuns"] == 1
+    assert last_ball["overthrowRuns"] == 2
+    assert last_ball["chipLabel"] == "3+W"
+
+    # Undo restores original score, zero wickets, original openers
+    undo_res = client.post(
+        "/api/matches/match-4/undo",
+        headers=headers,
+        json={"version": m["version"]},
+    )
+    assert undo_res.status_code == 200
+    reverted = undo_res.json()["innings"][0]
+    assert reverted["runs"] == 0
+    assert reverted["wickets"] == 0
+    assert reverted["balls"] == 0
+    assert reverted["strikerId"] == "lga-p1"
+    assert reverted["nonStrikerId"] == "lga-p2"
+
+
+def test_bowling_order_includes_all_players_and_allows_any_squad_player(client: TestClient):
+    headers = {"Authorization": "Bearer valid-allowed"}
+    client.post("/api/admin/seed", headers=headers)
+
+    m3 = client.get("/api/matches/match-3").json()
+    inn = m3["innings"][1]
+    # All 11 Lingasamudram A players are in bowlingOrder
+    assert len(inn["bowlingOrder"]) == 11
+
+    # Pick an opener/batter (lga-p1) as bowler even if omitted from legacy bowlingOrder
+    ch_res = client.post(
+        "/api/matches/match-3/bowler",
+        headers=headers,
+        json={"bowlerId": "lga-p1", "version": m3["version"]},
+    )
+    assert ch_res.status_code == 200
+    assert ch_res.json()["innings"][1]["currentBowlerId"] == "lga-p1"
+    assert any(
+        b["playerId"] == "lga-p1" for b in ch_res.json()["innings"][1]["bowlers"]
+    )
+
+
+def test_team_short_name_and_color_validation(client: TestClient):
+    headers = {"Authorization": "Bearer valid-allowed"}
+
+    bad_color = client.post(
+        "/api/teams",
+        headers=headers,
+        json={"name": "Sivapuram", "village": "Sivapuram", "shortName": "SIV", "color": "not-a-hex"},
+    )
+    assert bad_color.status_code == 400
+
+    created = client.post(
+        "/api/teams",
+        headers=headers,
+        json={"name": "Sivapuram", "village": "Sivapuram", "shortName": "siv", "color": "#1e40af"},
+    )
+    assert created.status_code == 200
+    team = created.json()
+    assert team["shortName"] == "SIV"
+    assert team["color"] == "#1E40AF"
+
+    updated = client.put(
+        f"/api/teams/{team['id']}",
+        headers=headers,
+        json={"name": "Sivapuram XI", "village": "Sivapuram", "shortName": "sivx", "color": "#b91c1c"},
+    )
+    assert updated.status_code == 200
+    assert updated.json()["shortName"] == "SIVX"
+    assert updated.json()["color"] == "#B91C1C"
+
+
+def test_player_history_mongodb_storage_updates_and_undo(client: TestClient):
+    headers = {"Authorization": "Bearer valid-allowed"}
+    client.post("/api/admin/seed", headers=headers)
+
+    # All 66 seeded players exist in MongoDB player_history
+    all_res = client.get("/api/players/history")
+    assert all_res.status_code == 200
+    all_players = all_res.json()
+    assert len(all_players) == 66
+
+    # Check an existing active player (Sandeep Chowdary: dva-p1)
+    p1_res = client.get("/api/players/dva-p1/history")
+    assert p1_res.status_code == 200
+    p1 = p1_res.json()
+    assert p1["runs"] == 22
+    assert p1["matchesPlayed"] == 1
+    assert p1["history"][0]["matchId"] == "match-3"
+
+    # Unknown player returns 404
+    assert client.get("/api/players/no-such-player/history").status_code == 404
+
+    # Record a SIX on live match-3 -> player_history updates automatically
+    m3 = client.get("/api/matches/match-3").json()
+    b_res = client.post(
+        "/api/matches/match-3/ball",
+        headers=headers,
+        json={"runsOffBat": 6, "version": m3["version"]},
+    )
+    assert b_res.status_code == 200
+    p1_after = client.get("/api/players/dva-p1/history").json()
+    assert p1_after["runs"] == 28
+    assert p1_after["sixes"] == 2
+
+    # Undo restores player_history back to 22
+    undo_res = client.post(
+        "/api/matches/match-3/undo",
+        headers=headers,
+        json={"version": b_res.json()["version"]},
+    )
+    assert undo_res.status_code == 200
+    p1_reverted = client.get("/api/players/dva-p1/history").json()
+    assert p1_reverted["runs"] == 22
+    assert p1_reverted["sixes"] == 1
+
+
+def test_match_summaries_mongodb_storage_on_completion_and_undo(client: TestClient):
+    headers = {"Authorization": "Bearer valid-allowed"}
+    client.post("/api/admin/seed", headers=headers)
+
+    # Historical completed matches (match-1, match-2) stored in match_summaries
+    list_res = client.get("/api/matches/summaries")
+    assert list_res.status_code == 200
+    summaries = list_res.json()
+    assert len(summaries) == 2
+    assert [s["matchId"] for s in summaries] == ["match-1", "match-2"]
+    assert summaries[0]["totals"]["totalRuns"] == 196
+    assert summaries[0]["awards"]["manOfTheMatch"]["name"] == "Ramesh G"
+
+    # Live match-3 is NOT yet in match_summaries
+    assert client.get("/api/matches/match-3/summary").status_code == 404
+
+    # Complete match-3 via end-match -> match_summaries stores full overall match data
+    m3 = client.get("/api/matches/match-3").json()
+    end_res = client.post(
+        "/api/matches/match-3/end-match",
+        headers=headers,
+        json={"version": m3["version"]},
+    )
+    assert end_res.status_code == 200
+
+    s3_res = client.get("/api/matches/match-3/summary")
+    assert s3_res.status_code == 200
+    s3 = s3_res.json()
+    assert s3["matchId"] == "match-3"
+    assert s3["totals"]["totalRuns"] == 152  # 98 + 54
+    assert s3["totals"]["totalWickets"] == 7  # 5 + 2
+    assert len(s3["innings"]) == 2
+    assert s3["awards"]["bestBatter"]["name"] == "Kiran Reddy"
+
+    # All 3 completed matches appear in summaries list
+    assert len(client.get("/api/matches/summaries").json()) == 3
+
+
+def test_health_endpoint_ok_and_503_when_db_down(monkeypatch):
+    class HealthyDB(FakeDB):
+        async def command(self, cmd: str):
+            assert cmd == "ping"
+            return {"ok": 1}
+
+    set_database_override(HealthyDB())
+    with TestClient(app) as tc:
+        res_ok = tc.get("/health")
+        assert res_ok.status_code == 200
+        assert res_ok.json() == {"status": "ok", "database": "ok"}
+
+    class FailingDB(FakeDB):
+        async def command(self, cmd: str):
+            raise RuntimeError("MongoDB connection timeout")
+
+    set_database_override(FailingDB())
+    with TestClient(app) as tc:
+        res_err = tc.get("/health")
+        assert res_err.status_code == 503
+        assert res_err.json() == {"status": "error", "database": "unreachable"}
+
+    set_database_override(None)
+
+
+def test_deployment_config_parsing_cors_and_firebase_json(monkeypatch, tmp_path):
+    from app.auth import parse_firebase_service_account
+    from app.config import get_cors_origins, get_safe_config_summary
+
+    # Inline JSON string (including escaped \\n in private_key and outer quotes)
+    raw_sa = json.dumps(
+        {
+            "type": "service_account",
+            "project_id": "dvppl-prod",
+            "private_key": "-----BEGIN PRIVATE KEY-----\\nABC\\n-----END PRIVATE KEY-----\\n",
+            "client_email": "firebase@dvppl-prod.iam.gserviceaccount.com",
+        }
+    )
+    parsed, resolved_project = parse_firebase_service_account(f"'{raw_sa}'", "")
+    assert isinstance(parsed, dict)
+    assert parsed["project_id"] == "dvppl-prod"
+    assert "\nABC\n" in parsed["private_key"]
+    assert resolved_project == "dvppl-prod"
+
+    # Existing file path also works
+    sa_file = tmp_path / "sa.json"
+    sa_file.write_text(raw_sa, encoding="utf-8")
+    parsed_path, _ = parse_firebase_service_account(str(sa_file), "dvppl-d6eb7")
+    assert parsed_path == str(sa_file)
+
+    # Missing file path raises FileNotFoundError
+    with pytest.raises(FileNotFoundError):
+        parse_firebase_service_account(str(tmp_path / "missing.json"), "dvppl-d6eb7")
+
+    # Comma-separated CORS_ORIGINS normalizes trailing slashes and preserves localhost
+    monkeypatch.setenv(
+        "CORS_ORIGINS",
+        " https://dvppl.vercel.app/ , https://dvpplcricket.com ",
+    )
+    origins = get_cors_origins()
+    assert "https://dvppl.vercel.app" in origins
+    assert "https://dvpplcricket.com" in origins
+    assert "http://localhost:5173" in origins
+
+    # Safe config summary excludes secrets
+    monkeypatch.setenv("MONGODB_URI", "mongodb+srv://user:secretpass@cluster.mongodb.net/")
+    monkeypatch.setenv("FIREBASE_SERVICE_ACCOUNT_JSON", raw_sa)
+    summary = get_safe_config_summary()
+    assert summary["mongodb_mode"] == "mongodb+srv"
+    assert summary["firebase_credentials_mode"] == "env-json"
+    summary_text = json.dumps(summary)
+    assert "secretpass" not in summary_text
+    assert "BEGIN PRIVATE KEY" not in summary_text
+
+
+def test_sse_proxy_headers_and_broker_shutdown(client: TestClient):
+    import asyncio
+    from app.main import stream_match, stream_matches
+    from app.pubsub import broker
+
+    headers = {"Authorization": "Bearer valid-allowed"}
+    client.post("/api/admin/seed", headers=headers)
+
+    async def verify_streams():
+        # 1. /api/stream/matches headers + initial frame + graceful close_all
+        broker.reopen()
+        list_resp = await stream_matches()
+        assert list_resp.media_type == "text/event-stream"
+        assert list_resp.headers.get("cache-control") == "no-cache"
+        assert list_resp.headers.get("x-accel-buffering") == "no"
+        assert "keep-alive" in list_resp.headers.get("connection", "").lower()
+
+        first_list = await list_resp.body_iterator.__anext__()
+        assert "event: init" in first_list
+        assert broker.close_all() == 1
+        with pytest.raises(StopAsyncIteration):
+            await list_resp.body_iterator.__anext__()
+
+        # 2. /api/stream/matches/{match_id} headers + initial frame + graceful close_all
+        broker.reopen()
+        match_resp = await stream_match("match-3")
+        assert match_resp.media_type == "text/event-stream"
+        assert match_resp.headers.get("cache-control") == "no-cache"
+        assert match_resp.headers.get("x-accel-buffering") == "no"
+        assert "keep-alive" in match_resp.headers.get("connection", "").lower()
+
+        first_match = await match_resp.body_iterator.__anext__()
+        assert "event: match" in first_match
+        assert broker.close_all() == 1
+        with pytest.raises(StopAsyncIteration):
+            await match_resp.body_iterator.__anext__()
+        broker.reopen()
+
+    asyncio.run(verify_streams())
+
