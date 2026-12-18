@@ -478,6 +478,44 @@ function isNetworkFailure(err: unknown): boolean {
   return err instanceof TypeError;
 }
 
+class ApiHttpError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+const matchMutationLocks = new Map<string, Promise<unknown>>();
+
+function withMatchMutationLock<T>(
+  matchId: string,
+  fn: () => Promise<T>,
+): Promise<T> {
+  const prev = matchMutationLocks.get(matchId) ?? Promise.resolve();
+  const next = prev.catch(() => undefined).then(fn);
+  matchMutationLocks.set(matchId, next);
+  return next.finally(() => {
+    if (matchMutationLocks.get(matchId) === next) {
+      matchMutationLocks.delete(matchId);
+    }
+  });
+}
+
+async function refreshMatchInCache(matchId: string): Promise<number | undefined> {
+  try {
+    const freshRes = await fetch(`${API_URL}/api/matches/${matchId}`);
+    if (freshRes.ok) {
+      const freshMatch = (await freshRes.json()) as ServerMatchDoc;
+      upsertMatchInCache(freshMatch);
+      return freshMatch.version;
+    }
+  } catch {
+    // Ignore refresh errors on offline/network failure
+  }
+  return getMatchVersion(matchId);
+}
+
 async function apiRequest<T>(
   path: string,
   options: { method?: string; body?: unknown } = {},
@@ -496,7 +534,7 @@ async function apiRequest<T>(
     } catch {
       // Ignore parse error
     }
-    throw new Error(detail);
+    throw new ApiHttpError(res.status, detail);
   }
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
@@ -504,6 +542,41 @@ async function apiRequest<T>(
 
 function getMatchVersion(matchId: string): number | undefined {
   return matchesCache.find((m) => m.id === matchId)?.version;
+}
+
+async function postVersionedMatchMutation(
+  matchId: string,
+  endpoint: string,
+  buildBody: (version: number | undefined) => unknown,
+  opts: { retryOn409?: boolean } = {},
+): Promise<ServerMatchDoc> {
+  try {
+    const updated = await apiRequest<ServerMatchDoc>(
+      `/api/matches/${matchId}/${endpoint}`,
+      {
+        method: 'POST',
+        body: buildBody(getMatchVersion(matchId)),
+      },
+    );
+    upsertMatchInCache(updated);
+    return updated;
+  } catch (err) {
+    if (err instanceof ApiHttpError && err.status === 409) {
+      const freshVersion = await refreshMatchInCache(matchId);
+      if (opts.retryOn409) {
+        const retried = await apiRequest<ServerMatchDoc>(
+          `/api/matches/${matchId}/${endpoint}`,
+          {
+            method: 'POST',
+            body: buildBody(freshVersion),
+          },
+        );
+        upsertMatchInCache(retried);
+        return retried;
+      }
+    }
+    throw err;
+  }
 }
 
 export async function flushOfflineQueue(): Promise<void> {
@@ -578,117 +651,115 @@ export async function startMatch(
   matchId: string,
   config: StartMatchInput,
 ): Promise<void> {
-  const updated = await apiRequest<ServerMatchDoc>(
-    `/api/matches/${matchId}/start`,
-    {
-      method: 'POST',
-      body: { ...config, version: getMatchVersion(matchId) },
-    },
+  await withMatchMutationLock(matchId, () =>
+    postVersionedMatchMutation(
+      matchId,
+      'start',
+      (version) => ({ ...config, version }),
+      { retryOn409: true },
+    ),
   );
-  upsertMatchInCache(updated);
 }
 
 export async function startSecondInnings(
   matchId: string,
   config: { openers: [string, string]; openingBowler: string },
 ): Promise<void> {
-  const updated = await apiRequest<ServerMatchDoc>(
-    `/api/matches/${matchId}/second-innings`,
-    {
-      method: 'POST',
-      body: { ...config, version: getMatchVersion(matchId) },
-    },
+  await withMatchMutationLock(matchId, () =>
+    postVersionedMatchMutation(
+      matchId,
+      'second-innings',
+      (version) => ({ ...config, version }),
+      { retryOn409: true },
+    ),
   );
-  upsertMatchInCache(updated);
 }
 
 export async function recordBall(
   matchId: string,
   ballInput: BallInput,
 ): Promise<void> {
-  const enqueueLocally = () => {
-    const queued: QueuedBall = {
-      id: `q-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      matchId,
-      ballInput: { ...ballInput },
-      createdAt: Date.now(),
-    };
-    offlineQueue = [...offlineQueue, queued];
-    saveOfflineQueue();
-    notifyStatus();
+  return withMatchMutationLock(matchId, async () => {
+    const enqueueLocally = () => {
+      const queued: QueuedBall = {
+        id: `q-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        matchId,
+        ballInput: { ...ballInput },
+        createdAt: Date.now(),
+      };
+      offlineQueue = [...offlineQueue, queued];
+      saveOfflineQueue();
+      notifyStatus();
 
-    const idx = matchesCache.findIndex((m) => m.id === matchId);
-    if (idx !== -1) {
-      const match = matchesCache[idx];
-      const innIdx = match.currentInningsIndex;
-      const currentInn = match.innings[innIdx];
-      if (currentInn && !currentInn.isComplete) {
-        const updatedInn = applyBall(currentInn, ballInput);
-        matchesCache = matchesCache.map((m, i) =>
-          i === idx
-            ? {
-                ...m,
-                innings: m.innings.map((inn, j) =>
-                  j === innIdx ? updatedInn : inn,
-                ),
-              }
-            : m,
-        );
-        notifyMatches();
+      const idx = matchesCache.findIndex((m) => m.id === matchId);
+      if (idx !== -1) {
+        const match = matchesCache[idx];
+        const innIdx = match.currentInningsIndex;
+        const currentInn = match.innings[innIdx];
+        if (currentInn && !currentInn.isComplete) {
+          const updatedInn = applyBall(currentInn, ballInput);
+          matchesCache = matchesCache.map((m, i) =>
+            i === idx
+              ? {
+                  ...m,
+                  innings: m.innings.map((inn, j) =>
+                    j === innIdx ? updatedInn : inn,
+                  ),
+                }
+              : m,
+          );
+          notifyMatches();
+        }
       }
-    }
-  };
+    };
 
-  if (
-    offlineQueue.length > 0 ||
-    (typeof navigator !== 'undefined' && !navigator.onLine)
-  ) {
-    enqueueLocally();
-    void flushOfflineQueue();
-    return;
-  }
-
-  try {
-    const updated = await apiRequest<ServerMatchDoc>(
-      `/api/matches/${matchId}/ball`,
-      {
-        method: 'POST',
-        body: { ...ballInput, version: getMatchVersion(matchId) },
-      },
-    );
-    upsertMatchInCache(updated);
-  } catch (err) {
-    if (isNetworkFailure(err)) {
+    if (
+      offlineQueue.length > 0 ||
+      (typeof navigator !== 'undefined' && !navigator.onLine)
+    ) {
       enqueueLocally();
+      void flushOfflineQueue();
       return;
     }
-    throw err;
-  }
+
+    try {
+      await postVersionedMatchMutation(
+        matchId,
+        'ball',
+        (version) => ({ ...ballInput, version }),
+      );
+    } catch (err) {
+      if (isNetworkFailure(err)) {
+        enqueueLocally();
+        return;
+      }
+      throw err;
+    }
+  });
 }
 
 export async function undoLastBall(matchId: string): Promise<boolean> {
-  // If there are unsynced offline balls for this match, pop the last queued one first
-  const lastQueuedIdx = [...offlineQueue]
-    .reverse()
-    .findIndex((q) => q.matchId === matchId);
-  if (lastQueuedIdx !== -1) {
-    const actualIdx = offlineQueue.length - 1 - lastQueuedIdx;
-    offlineQueue = offlineQueue.filter((_, i) => i !== actualIdx);
-    saveOfflineQueue();
-    notifyStatus();
-    await fetchInitialMatches();
-    return true;
-  }
+  return withMatchMutationLock(matchId, async () => {
+    // If there are unsynced offline balls for this match, pop the last queued one first
+    const lastQueuedIdx = [...offlineQueue]
+      .reverse()
+      .findIndex((q) => q.matchId === matchId);
+    if (lastQueuedIdx !== -1) {
+      const actualIdx = offlineQueue.length - 1 - lastQueuedIdx;
+      offlineQueue = offlineQueue.filter((_, i) => i !== actualIdx);
+      saveOfflineQueue();
+      notifyStatus();
+      await fetchInitialMatches();
+      return true;
+    }
 
-  const updated = await apiRequest<ServerMatchDoc>(
-    `/api/matches/${matchId}/undo`,
-    {
-      method: 'POST',
-      body: { version: getMatchVersion(matchId) },
-    },
-  );
-  upsertMatchInCache(updated);
-  return true;
+    await postVersionedMatchMutation(
+      matchId,
+      'undo',
+      (version) => ({ version }),
+    );
+    return true;
+  });
 }
 
 export function canUndoLastBall(matchId: string): boolean {
@@ -702,36 +773,36 @@ export async function changeBowler(
   matchId: string,
   bowlerId: string,
 ): Promise<void> {
-  const updated = await apiRequest<ServerMatchDoc>(
-    `/api/matches/${matchId}/bowler`,
-    {
-      method: 'POST',
-      body: { bowlerId, version: getMatchVersion(matchId) },
-    },
+  await withMatchMutationLock(matchId, () =>
+    postVersionedMatchMutation(
+      matchId,
+      'bowler',
+      (version) => ({ bowlerId, version }),
+      { retryOn409: true },
+    ),
   );
-  upsertMatchInCache(updated);
 }
 
 export async function endInnings(matchId: string): Promise<void> {
-  const updated = await apiRequest<ServerMatchDoc>(
-    `/api/matches/${matchId}/end-innings`,
-    {
-      method: 'POST',
-      body: { version: getMatchVersion(matchId) },
-    },
+  await withMatchMutationLock(matchId, () =>
+    postVersionedMatchMutation(
+      matchId,
+      'end-innings',
+      (version) => ({ version }),
+      { retryOn409: true },
+    ),
   );
-  upsertMatchInCache(updated);
 }
 
 export async function endMatch(matchId: string): Promise<void> {
-  const updated = await apiRequest<ServerMatchDoc>(
-    `/api/matches/${matchId}/end-match`,
-    {
-      method: 'POST',
-      body: { version: getMatchVersion(matchId) },
-    },
+  await withMatchMutationLock(matchId, () =>
+    postVersionedMatchMutation(
+      matchId,
+      'end-match',
+      (version) => ({ version }),
+      { retryOn409: true },
+    ),
   );
-  upsertMatchInCache(updated);
 }
 
 // ============================================================================

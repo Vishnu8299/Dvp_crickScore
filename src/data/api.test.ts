@@ -200,4 +200,82 @@ describe('Offline scorer queue with wide + additional runs', () => {
     ]);
     expect(JSON.parse(storage.get('dvppl-scorer-queue')!)).toEqual([]);
   });
+
+  it('serializes recordBall before immediate changeBowler and retries changeBowler on 409 conflict', async () => {
+    Object.defineProperty(globalThis, 'navigator', {
+      value: { onLine: true },
+      configurable: true,
+    });
+
+    const api = await import('./api');
+
+    let serverVersion = 5;
+    let bowlerAttempts = 0;
+    const observedCalls: Array<{ endpoint: string; version?: number }> = [];
+
+    let releaseBall!: () => void;
+    const ballGate = new Promise<void>((resolve) => {
+      releaseBall = resolve;
+    });
+
+    const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
+      if (url.endsWith('/api/matches') && (!init || !init.method || init.method === 'GET')) {
+        return new Response(JSON.stringify([makeMatch(serverVersion)]), { status: 200 });
+      }
+      if (url.endsWith('/api/matches/m-offline') && (!init || !init.method || init.method === 'GET')) {
+        return new Response(JSON.stringify(makeMatch(serverVersion)), { status: 200 });
+      }
+      if (url.endsWith('/api/matches/m-offline/ball')) {
+        await ballGate;
+        const body = JSON.parse(String(init?.body));
+        observedCalls.push({ endpoint: 'ball', version: body.version });
+        serverVersion += 1;
+        return new Response(JSON.stringify(makeMatch(serverVersion)), { status: 200 });
+      }
+      if (url.endsWith('/api/matches/m-offline/bowler')) {
+        const body = JSON.parse(String(init?.body));
+        observedCalls.push({ endpoint: 'bowler', version: body.version });
+        bowlerAttempts += 1;
+        if (bowlerAttempts === 1 && body.version !== serverVersion) {
+          return new Response(
+            JSON.stringify({ detail: 'Stale match version' }),
+            { status: 409 },
+          );
+        }
+        serverVersion += 1;
+        return new Response(JSON.stringify(makeMatch(serverVersion)), { status: 200 });
+      }
+      return new Response('[]', { status: 200 });
+    });
+
+    vi.stubGlobal('fetch', fetchMock);
+
+    // Seed matchesCache via public changeBowler -> returns version 5
+    await api.changeBowler('m-offline', 'b1');
+    observedCalls.length = 0;
+    bowlerAttempts = 0;
+
+    // Trigger ball + immediate changeBowler before ball resolves
+    const ballPromise = api.recordBall('m-offline', { runsOffBat: 1 });
+    const bowlerPromise = api.changeBowler('m-offline', 'b2');
+
+    releaseBall();
+    await Promise.all([ballPromise, bowlerPromise]);
+
+    expect(observedCalls).toEqual([
+      { endpoint: 'ball', version: 6 },
+      { endpoint: 'bowler', version: 7 },
+    ]);
+
+    // Simulate external version bump (8 -> 9) without client knowing: 409 triggers refresh + retry
+    serverVersion = 9;
+    bowlerAttempts = 0;
+    observedCalls.length = 0;
+
+    await api.changeBowler('m-offline', 'b3');
+    expect(observedCalls).toEqual([
+      { endpoint: 'bowler', version: 8 },
+      { endpoint: 'bowler', version: 9 },
+    ]);
+  });
 });
