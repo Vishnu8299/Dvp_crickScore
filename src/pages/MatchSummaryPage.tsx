@@ -4,6 +4,7 @@ import { ErrorState } from '../components/ErrorState';
 import { LoadingSkeleton } from '../components/LoadingSkeleton';
 import { AwardsSpotlight } from '../components/MatchAwardsCard';
 import { MatchScorecard } from '../components/MatchScorecard';
+import { ShareScoreButton } from '../components/ShareScoreButton';
 import { StatusBadge } from '../components/StatusBadge';
 import { TeamBadge } from '../components/TeamBadge';
 import { useMatchSummary } from '../data/api';
@@ -99,9 +100,12 @@ export function MatchSummaryPage() {
               Match {summary.matchNumber} • {summary.stage}
             </span>
           </div>
-          <span className="text-xs font-medium text-chalk/75">
-            {formattedDate} • {summary.venue}
-          </span>
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-xs font-medium text-chalk/75">
+              {formattedDate} • {summary.venue}
+            </span>
+            <ShareScoreButton summary={summary} variant="hero" />
+          </div>
         </div>
 
         <h1 className="mt-3 font-display text-3xl font-extrabold uppercase tracking-wide text-straw sm:text-5xl">

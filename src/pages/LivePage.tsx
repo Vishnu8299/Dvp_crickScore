@@ -7,6 +7,7 @@ import { LoadingSkeleton } from '../components/LoadingSkeleton';
 import { AwardsSpotlight } from '../components/MatchAwardsCard';
 import { MatchScorecard } from '../components/MatchScorecard';
 import { Scoreboard, type FlashEvent } from '../components/Scoreboard';
+import { ShareScoreButton } from '../components/ShareScoreButton';
 import { SponsorSlot } from '../components/SponsorSlot';
 import { TeamBadge } from '../components/TeamBadge';
 import {
@@ -217,7 +218,8 @@ function MatchResultBlock({ match }: { match: Match }) {
         variant="hero"
       />
 
-      <div className="mt-4 flex justify-end">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <ShareScoreButton match={match} variant="hero" />
         <Link
           to={`/matches/${match.id}`}
           className="inline-flex items-center gap-1.5 rounded-xl bg-straw px-4 py-2 font-display text-sm font-extrabold uppercase tracking-wider text-deep-green transition-opacity hover:opacity-90"
@@ -255,12 +257,15 @@ function CompletedMatchScoreboardsSection({
           </h2>
         </div>
 
-        <Link
-          to={`/matches/${activeCompleted.id}`}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-deep-green/20 bg-white px-3.5 py-2 font-display text-xs font-extrabold uppercase tracking-wider text-deep-green shadow-sm transition-colors hover:border-deep-green/40 hover:text-ball-red dark:border-straw/25 dark:bg-[#0B2D22] dark:text-straw dark:hover:border-straw"
-        >
-          Match Awards &amp; Totals →
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <ShareScoreButton match={activeCompleted} variant="surface" />
+          <Link
+            to={`/matches/${activeCompleted.id}`}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-deep-green/20 bg-white px-3.5 py-2 font-display text-xs font-extrabold uppercase tracking-wider text-deep-green shadow-sm transition-colors hover:border-deep-green/40 hover:text-ball-red dark:border-straw/25 dark:bg-[#0B2D22] dark:text-straw dark:hover:border-straw"
+          >
+            Match Awards &amp; Totals →
+          </Link>
+        </div>
       </div>
 
       {completedMatches.length > 1 && (

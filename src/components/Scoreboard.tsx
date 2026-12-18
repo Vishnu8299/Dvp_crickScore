@@ -8,6 +8,7 @@ import {
   type Innings,
   type Match,
 } from '../data/api';
+import { ShareScoreButton } from './ShareScoreButton';
 import { StatusBadge } from './StatusBadge';
 import { TeamBadge } from './TeamBadge';
 
@@ -187,7 +188,10 @@ export function Scoreboard({ match, innings, flash }: ScoreboardProps) {
           </span>
           <span className="text-chalk/70">{match.venue}</span>
         </div>
-        <StatusBadge status="live" />
+        <div className="flex flex-wrap items-center gap-2">
+          <ShareScoreButton match={match} innings={innings} variant="hero" />
+          <StatusBadge status="live" />
+        </div>
       </div>
 
       {/* Main Scoreboard Header */}
