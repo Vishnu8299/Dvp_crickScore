@@ -13,6 +13,7 @@ import { groupBallsByOver } from './OversBreakdown';
 import { ShareScoreButton } from './ShareScoreButton';
 import { StatusBadge } from './StatusBadge';
 import { TeamBadge } from './TeamBadge';
+import { ViewCountBadge } from './ViewCountBadge';
 
 export interface FlashEvent {
   id: string;
@@ -198,6 +199,7 @@ export function Scoreboard({ match, innings, flash }: ScoreboardProps) {
           <span className="text-chalk/70">{match.venue}</span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <ViewCountBadge matchId={match.id} isLive variant="hero" />
           <ShareScoreButton match={match} innings={innings} variant="hero" />
           <StatusBadge status="live" />
         </div>

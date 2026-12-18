@@ -11,6 +11,7 @@ import { Scoreboard, type FlashEvent } from '../components/Scoreboard';
 import { ShareScoreButton } from '../components/ShareScoreButton';
 import { SponsorSlot } from '../components/SponsorSlot';
 import { TeamBadge } from '../components/TeamBadge';
+import { ViewCountBadge } from '../components/ViewCountBadge';
 import {
   computeMatchAwards,
   formatOvers,
@@ -220,7 +221,10 @@ function MatchResultBlock({ match }: { match: Match }) {
       />
 
       <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-        <ShareScoreButton match={match} variant="hero" />
+        <div className="flex flex-wrap items-center gap-2">
+          <ViewCountBadge matchId={match.id} variant="hero" />
+          <ShareScoreButton match={match} variant="hero" />
+        </div>
         <Link
           to={`/matches/${match.id}`}
           className="inline-flex items-center gap-1.5 rounded-xl bg-straw px-4 py-2 font-display text-sm font-extrabold uppercase tracking-wider text-deep-green transition-opacity hover:opacity-90"
@@ -259,6 +263,7 @@ function CompletedMatchScoreboardsSection({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <ViewCountBadge matchId={activeCompleted.id} variant="surface" />
           <ShareScoreButton match={activeCompleted} variant="surface" />
           <Link
             to={`/matches/${activeCompleted.id}`}

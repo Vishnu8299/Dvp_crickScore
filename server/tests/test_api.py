@@ -92,6 +92,7 @@ class FakeDB:
             "matches": FakeCollection(),
             "player_history": FakeCollection(),
             "match_summaries": FakeCollection(),
+            "match_views": FakeCollection(),
         }
 
     def __getitem__(self, name: str) -> FakeCollection:
@@ -776,6 +777,8 @@ def test_sse_proxy_headers_and_broker_shutdown(client: TestClient):
 
         first_list = await list_resp.body_iterator.__anext__()
         assert "event: init" in first_list
+        second_list = await list_resp.body_iterator.__anext__()
+        assert "event: viewers" in second_list
         assert broker.close_all() == 1
         with pytest.raises(StopAsyncIteration):
             await list_resp.body_iterator.__anext__()
@@ -905,6 +908,37 @@ def test_player_captain_vc_and_wicketkeeper_flags(client: TestClient):
     assert h1["isWicketkeeper"] is True
     assert h1["isCaptain"] is False
     assert h2["isCaptain"] is True
+
+
+def test_match_view_counter_and_sse_broadcast(client: TestClient):
+    from app.pubsub import broker
+
+    q = broker.subscribe_list()
+    try:
+        # Initially 0 total views
+        initial = client.get("/api/matches/match-live-1/views")
+        assert initial.status_code == 200
+        assert initial.json()["totalViews"] == 0
+        assert initial.json()["liveViewers"] >= 1
+
+        # Public POST increments totalViews in MongoDB and broadcasts SSE viewers event
+        v1 = client.post("/api/matches/match-live-1/view")
+        assert v1.status_code == 200
+        assert v1.json()["totalViews"] == 1
+
+        v2 = client.post("/api/matches/match-live-1/view")
+        assert v2.status_code == 200
+        assert v2.json()["totalViews"] == 2
+
+        latest = client.get("/api/matches/match-live-1/views")
+        assert latest.json()["totalViews"] == 2
+
+        msg1 = q.get_nowait()
+        assert "event: viewers" in msg1
+        assert '"totalViews":1' in msg1
+    finally:
+        broker.unsubscribe_list(q)
+
 
 
 

@@ -36,6 +36,7 @@ async def ensure_indexes() -> None:
     await db["player_history"].create_index("teamId")
     await db["match_summaries"].create_index("matchId", unique=True)
     await db["match_summaries"].create_index("matchNumber")
+    await db["match_views"].create_index("matchId", unique=True)
 
 
 async def close_client() -> None:

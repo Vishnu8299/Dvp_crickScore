@@ -141,5 +141,32 @@ class MatchBroker:
                     pass
             q.put_nowait(list_msg)
 
+    def active_viewer_count(self, match_id: str) -> int:
+        return len(self._list_subscribers) + len(
+            self._match_subscribers.get(match_id, ())
+        )
+
+    def publish_viewers(self, match_id: str, total_views: int) -> None:
+        payload = {
+            "matchId": match_id,
+            "totalViews": total_views,
+            "liveViewers": self.active_viewer_count(match_id),
+        }
+        msg = self.format_sse("viewers", payload)
+        for q in list(self._list_subscribers):
+            if q.full():
+                try:
+                    q.get_nowait()
+                except asyncio.QueueEmpty:
+                    pass
+            q.put_nowait(msg)
+        for q in list(self._match_subscribers.get(match_id, ())):
+            if q.full():
+                try:
+                    q.get_nowait()
+                except asyncio.QueueEmpty:
+                    pass
+            q.put_nowait(msg)
+
 
 broker = MatchBroker()

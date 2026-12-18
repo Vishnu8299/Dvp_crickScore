@@ -268,6 +268,48 @@ async def get_match_summary(
     return _etag_response(_sanitize_team(doc), if_none_match)
 
 
+@app.get("/api/matches/{match_id}/views")
+async def get_match_views_endpoint(match_id: str) -> dict[str, Any]:
+    db = get_database()
+    doc = await db["match_views"].find_one({"matchId": match_id})
+    total_views = int(doc.get("totalViews", 0)) if doc else 0
+    return {
+        "matchId": match_id,
+        "totalViews": total_views,
+        "liveViewers": broker.active_viewer_count(match_id),
+    }
+
+
+@app.post("/api/matches/{match_id}/view")
+async def record_match_view_endpoint(match_id: str) -> dict[str, Any]:
+    db = get_database()
+    doc = await db["match_views"].find_one_and_update(
+        {"matchId": match_id},
+        {"$inc": {"totalViews": 1}},
+        return_document=ReturnDocument.AFTER,
+    )
+    if doc is None:
+        try:
+            await db["match_views"].insert_one({"matchId": match_id, "totalViews": 1})
+            total_views = 1
+        except Exception:
+            doc = await db["match_views"].find_one_and_update(
+                {"matchId": match_id},
+                {"$inc": {"totalViews": 1}},
+                return_document=ReturnDocument.AFTER,
+            )
+            total_views = int(doc.get("totalViews", 1)) if doc else 1
+    else:
+        total_views = int(doc.get("totalViews", 1))
+
+    broker.publish_viewers(match_id, total_views)
+    return {
+        "matchId": match_id,
+        "totalViews": total_views,
+        "liveViewers": max(1, broker.active_viewer_count(match_id)),
+    }
+
+
 @app.get("/api/matches/{match_id}")
 async def get_match(
     match_id: str,
@@ -322,11 +364,28 @@ async def stream_matches() -> StreamingResponse:
         [to_match_summary(d) for d in docs],
         key=lambda m: int(m.get("matchNumber", 0)),
     )
+    live_ids = [m["id"] for m in initial_list if m.get("status") == "live"]
+    initial_view_events: list[str] = []
+    for lid in live_ids:
+        vdoc = await db["match_views"].find_one({"matchId": lid})
+        t_views = int(vdoc.get("totalViews", 0)) if vdoc else 0
+        initial_view_events.append(
+            broker.format_sse(
+                "viewers",
+                {
+                    "matchId": lid,
+                    "totalViews": t_views,
+                    "liveViewers": max(1, broker.active_viewer_count(lid)),
+                },
+            )
+        )
 
     async def event_generator():
         q = broker.subscribe_list()
         try:
             yield broker.format_sse("init", initial_list)
+            for v_ev in initial_view_events:
+                yield v_ev
             while not broker.is_closed:
                 try:
                     msg = await asyncio.wait_for(q.get(), timeout=15.0)

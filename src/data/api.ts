@@ -137,6 +137,19 @@ type Listener = () => void;
 const matchesListeners = new Set<Listener>();
 const teamsListeners = new Set<Listener>();
 const statusListeners = new Set<Listener>();
+const viewsListeners = new Set<Listener>();
+
+interface MatchViewCounts {
+  totalViews: number;
+  liveViewers: number;
+}
+
+const viewsCache: Record<string, MatchViewCounts> = {};
+const recordedViewMatchIds = new Set<string>();
+
+function notifyViews() {
+  viewsListeners.forEach((l) => l());
+}
 
 let matchesCache: ServerMatchDoc[] = [];
 let matchesLoading = true;
@@ -370,6 +383,25 @@ function connectMatchesListSse() {
         matchSyncChannel.postMessage({ type: 'delete', id: payload.id });
       }
       notifyMatches();
+    } catch {
+      // Ignore malformed SSE payload
+    }
+  });
+
+  es.addEventListener('viewers', (evt) => {
+    try {
+      const payload = JSON.parse((evt as MessageEvent).data) as {
+        matchId: string;
+        totalViews: number;
+        liveViewers: number;
+      };
+      if (payload.matchId) {
+        viewsCache[payload.matchId] = {
+          totalViews: payload.totalViews,
+          liveViewers: payload.liveViewers,
+        };
+        notifyViews();
+      }
     } catch {
       // Ignore malformed SSE payload
     }
@@ -1476,4 +1508,61 @@ export function formatPlayerDisplayName(
 ): string {
   const tags = getPlayerRoleTags(playerId, teams);
   return tags ? `${name} ${tags}` : name;
+}
+
+export function useMatchViews(matchId: string | undefined): MatchViewCounts {
+  const [, setTick] = useState(0);
+
+  useEffect(() => {
+    const listener = () => setTick((v) => v + 1);
+    viewsListeners.add(listener);
+
+    if (!matchId) {
+      return () => {
+        viewsListeners.delete(listener);
+      };
+    }
+
+    let cancelled = false;
+    const shouldIncrement = !recordedViewMatchIds.has(matchId);
+    if (shouldIncrement) {
+      recordedViewMatchIds.add(matchId);
+    }
+
+    void (async () => {
+      try {
+        const res = await fetch(
+          shouldIncrement
+            ? `${API_URL}/api/matches/${matchId}/view`
+            : `${API_URL}/api/matches/${matchId}/views`,
+          {
+            method: shouldIncrement ? 'POST' : 'GET',
+          },
+        );
+        if (!res.ok || cancelled) return;
+        const data = (await res.json()) as {
+          matchId: string;
+          totalViews: number;
+          liveViewers: number;
+        };
+        if (!cancelled) {
+          viewsCache[matchId] = {
+            totalViews: data.totalViews,
+            liveViewers: data.liveViewers,
+          };
+          notifyViews();
+        }
+      } catch {
+        // Ignore transient network errors for non-critical view count
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+      viewsListeners.delete(listener);
+    };
+  }, [matchId]);
+
+  if (!matchId) return { totalViews: 0, liveViewers: 0 };
+  return viewsCache[matchId] ?? { totalViews: 0, liveViewers: 0 };
 }

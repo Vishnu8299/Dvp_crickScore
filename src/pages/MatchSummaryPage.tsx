@@ -8,6 +8,7 @@ import { OversBreakdown } from '../components/OversBreakdown';
 import { ShareScoreButton } from '../components/ShareScoreButton';
 import { StatusBadge } from '../components/StatusBadge';
 import { TeamBadge } from '../components/TeamBadge';
+import { ViewCountBadge } from '../components/ViewCountBadge';
 import { useMatchSummary } from '../data/api';
 
 export function MatchSummaryPage() {
@@ -101,10 +102,11 @@ export function MatchSummaryPage() {
               Match {summary.matchNumber} • {summary.stage}
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <span className="text-xs font-medium text-chalk/75">
               {formattedDate} • {summary.venue}
             </span>
+            <ViewCountBadge matchId={summary.matchId} variant="hero" />
             <ShareScoreButton summary={summary} variant="hero" />
           </div>
         </div>
