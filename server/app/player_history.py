@@ -333,10 +333,10 @@ async def sync_player_history(db: Any) -> list[dict[str, Any]]:
     for doc in docs:
         pid = doc["playerId"]
         prev = existing_by_id.get(pid)
-        if prev is None:
-            write_tasks.append(col.insert_one(doc))
-        elif _comparable_player_doc(prev) != _comparable_player_doc(doc):
-            write_tasks.append(col.update_one({"playerId": pid}, {"$set": doc}))
+        if prev is None or _comparable_player_doc(prev) != _comparable_player_doc(doc):
+            write_tasks.append(
+                col.update_one({"playerId": pid}, {"$set": doc}, upsert=True)
+            )
 
     if write_tasks:
         await asyncio.gather(*write_tasks)

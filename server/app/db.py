@@ -1,9 +1,24 @@
+import logging
 from typing import Any
-from motor.motor_asyncio import AsyncIOMotorClient, AsyncIOMotorDatabase
+from motor.motor_asyncio import AsyncIOMotorClient
 from .config import get_mongodb_db, get_mongodb_uri
+
+logger = logging.getLogger("dvppl.db")
 
 _client: AsyncIOMotorClient | None = None
 _db_override: Any | None = None
+
+INDEX_SPECS: list[tuple[str, str, dict[str, Any]]] = [
+    ("teams", "id", {"unique": True}),
+    ("matches", "id", {"unique": True}),
+    ("matches", "status", {}),
+    ("matches", "startsAt", {}),
+    ("player_history", "playerId", {"unique": True}),
+    ("player_history", "teamId", {}),
+    ("match_summaries", "matchId", {"unique": True}),
+    ("match_summaries", "matchNumber", {}),
+    ("match_views", "matchId", {"unique": True}),
+]
 
 
 def set_database_override(db: Any | None) -> None:
@@ -24,19 +39,37 @@ def get_database() -> Any:
     return get_client()[get_mongodb_db()]
 
 
-async def ensure_indexes() -> None:
-    if _db_override is not None:
-        return
-    db: AsyncIOMotorDatabase = get_database()
-    await db["teams"].create_index("id", unique=True)
-    await db["matches"].create_index("id", unique=True)
-    await db["matches"].create_index("status")
-    await db["matches"].create_index("startsAt")
-    await db["player_history"].create_index("playerId", unique=True)
-    await db["player_history"].create_index("teamId")
-    await db["match_summaries"].create_index("matchId", unique=True)
-    await db["match_summaries"].create_index("matchNumber")
-    await db["match_views"].create_index("matchId", unique=True)
+async def ensure_indexes() -> dict[str, list[str]]:
+    db: Any = get_database()
+    if _db_override is not None and not callable(
+        getattr(db["teams"], "create_index", None)
+    ):
+        return {"created": [], "skipped": []}
+
+    created: list[str] = []
+    skipped: list[str] = []
+
+    for coll_name, field_name, kwargs in INDEX_SPECS:
+        index_label = f"{coll_name}.{field_name}"
+        try:
+            await db[coll_name].create_index(field_name, **kwargs)
+            created.append(index_label)
+        except Exception as exc:
+            logger.warning(
+                "Skipping failed index build on collection=%s index=%s (unique=%s): %s",
+                coll_name,
+                field_name,
+                bool(kwargs.get("unique", False)),
+                exc,
+            )
+            skipped.append(index_label)
+
+    logger.info(
+        "Startup indexes summary | created=%s | skipped=%s",
+        created,
+        skipped,
+    )
+    return {"created": created, "skipped": skipped}
 
 
 async def close_client() -> None:

@@ -20,6 +20,7 @@ class FakeCursor:
 class FakeCollection:
     def __init__(self):
         self.docs: list[dict] = []
+        self._seq = 0
 
     def _matches(self, doc: dict, query: dict) -> bool:
         for k, v in query.items():
@@ -45,20 +46,38 @@ class FakeCollection:
         return sum(1 for d in self.docs if self._matches(d, query))
 
     async def insert_one(self, doc: dict):
-        self.docs.append(copy.deepcopy(doc))
-        return SimpleNamespace(inserted_id=doc.get("id"))
+        stored = copy.deepcopy(doc)
+        if "_id" not in stored:
+            self._seq += 1
+            stored["_id"] = self._seq
+        self.docs.append(stored)
+        return SimpleNamespace(inserted_id=stored.get("_id"))
 
     async def insert_many(self, docs: list[dict]):
+        ids = []
         for d in docs:
-            self.docs.append(copy.deepcopy(d))
-        return SimpleNamespace(inserted_ids=[d.get("id") for d in docs])
+            stored = copy.deepcopy(d)
+            if "_id" not in stored:
+                self._seq += 1
+                stored["_id"] = self._seq
+            self.docs.append(stored)
+            ids.append(stored.get("_id"))
+        return SimpleNamespace(inserted_ids=ids)
 
-    async def update_one(self, query: dict, update: dict):
+    async def update_one(self, query: dict, update: dict, upsert: bool = False):
         for d in self.docs:
             if self._matches(d, query):
                 self._apply_update(d, update)
-                return SimpleNamespace(modified_count=1)
-        return SimpleNamespace(modified_count=0)
+                return SimpleNamespace(modified_count=1, upserted_id=None)
+        if upsert:
+            new_doc = copy.deepcopy(query)
+            self._apply_update(new_doc, update)
+            if "_id" not in new_doc:
+                self._seq += 1
+                new_doc["_id"] = self._seq
+            self.docs.append(new_doc)
+            return SimpleNamespace(modified_count=0, upserted_id=new_doc["_id"])
+        return SimpleNamespace(modified_count=0, upserted_id=None)
 
     async def find_one_and_update(self, query: dict, update: dict, return_document=None):
         for d in self.docs:
@@ -938,6 +957,111 @@ def test_match_view_counter_and_sse_broadcast(client: TestClient):
         assert '"totalViews":1' in msg1
     finally:
         broker.unsubscribe_list(q)
+
+
+def test_dedupe_player_history_keeps_newest_and_survives_startup_index_error(caplog):
+    import asyncio
+    import logging
+    from pymongo.errors import DuplicateKeyError
+    from app.db import ensure_indexes
+    from scripts.dedupe_player_history import dedupe_player_history
+
+    class IndexAwareCollection(FakeCollection):
+        def __init__(self, name: str, fail_unique_on_dupes: bool = False):
+            super().__init__()
+            self.name = name
+            self.fail_unique_on_dupes = fail_unique_on_dupes
+            self.created_indexes: list[tuple[str, bool]] = []
+
+        async def create_index(self, field: str, unique: bool = False, **_kwargs):
+            if self.fail_unique_on_dupes and unique:
+                seen = set()
+                for d in self.docs:
+                    val = d.get(field)
+                    if val in seen:
+                        raise DuplicateKeyError(
+                            f"E11000 duplicate key error collection: dvppl.{self.name} index: {field}_1 dup key: {{ {field}: {val!r} }}"
+                        )
+                    seen.add(val)
+            self.created_indexes.append((field, unique))
+            return f"{field}_1"
+
+    class IndexAwareFakeDB(FakeDB):
+        def __init__(self):
+            super().__init__()
+            self.collections = {
+                "teams": IndexAwareCollection("teams"),
+                "matches": IndexAwareCollection("matches"),
+                "player_history": IndexAwareCollection(
+                    "player_history", fail_unique_on_dupes=True
+                ),
+                "player_history_dupes_backup": IndexAwareCollection(
+                    "player_history_dupes_backup"
+                ),
+                "match_summaries": IndexAwareCollection("match_summaries"),
+                "match_views": IndexAwareCollection("match_views"),
+            }
+
+    db = IndexAwareFakeDB()
+    ph = db["player_history"]
+
+    async def seed_dupes():
+        await ph.insert_one({"_id": 10, "playerId": "dup-p1", "name": "Old Copy", "runs": 5})
+        await ph.insert_one({"_id": 20, "playerId": "dup-p1", "name": "New Copy", "runs": 42})
+        await ph.insert_one({"_id": 30, "playerId": "ok-p2", "name": "Clean", "runs": 18})
+
+    asyncio.run(seed_dupes())
+
+    # 1. Startup ensure_indexes must NOT raise when DuplicateKeyError occurs on player_history.playerId
+    set_database_override(db)
+    try:
+        with caplog.at_level(logging.INFO, logger="dvppl.db"):
+            idx_summary = asyncio.run(ensure_indexes())
+
+        assert "player_history.playerId" in idx_summary["skipped"]
+        assert "teams.id" in idx_summary["created"]
+        assert "matches.id" in idx_summary["created"]
+        assert any(
+            "player_history" in rec.message and "playerId" in rec.message
+            for rec in caplog.records
+            if rec.levelno >= logging.WARNING
+        )
+
+        # 2. Dry-run dedupe detects duplicate group without modifying collections
+        dry_res = asyncio.run(dedupe_player_history(db, apply=False))
+        assert dry_res["dry_run"] is True
+        assert dry_res["duplicate_groups"] == {"dup-p1": 2}
+        assert dry_res["deleted"] == 0
+        assert len(ph.docs) == 3
+        assert len(db["player_history_dupes_backup"].docs) == 0
+
+        # 3. Full FastAPI startup lifespan must succeed without crashing even while dupes exist
+        with TestClient(app) as tc:
+            assert tc.get("/health").status_code == 200
+
+        # 4. Re-seed dupes cleanly and run --apply dedupe -> backs up older, keeps newest (_id=20), builds index
+        ph.docs.clear()
+        asyncio.run(seed_dupes())
+        apply_res = asyncio.run(dedupe_player_history(db, apply=True))
+    finally:
+        set_database_override(None)
+
+    assert apply_res["dry_run"] is False
+    assert apply_res["backed_up"] == 1
+    assert apply_res["deleted"] == 1
+    assert apply_res["index_result"] == "playerId_1"
+
+    kept_dup = [d for d in ph.docs if d["playerId"] == "dup-p1"]
+    assert len(kept_dup) == 1
+    assert kept_dup[0]["_id"] == 20
+    assert kept_dup[0]["runs"] == 42
+
+    backup_docs = db["player_history_dupes_backup"].docs
+    assert len(backup_docs) == 1
+    assert backup_docs[0]["originalId"] == 10
+    assert backup_docs[0]["runs"] == 5
+    assert ("playerId", True) in ph.created_indexes
+
 
 
 
