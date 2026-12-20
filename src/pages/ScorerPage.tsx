@@ -10,6 +10,7 @@ import { TeamBadge } from '../components/TeamBadge';
 import { useToast } from '../context/ToastContext';
 import {
   addPlayer,
+  buildOverlayUrl,
   canUndoLastBall,
   changeBowler,
   endInnings,
@@ -524,11 +525,29 @@ export function ScorerPage() {
   const [copiedOverlayKind, setCopiedOverlayKind] = useState<
     'match' | 'auto' | null
   >(null);
+  const [overlayDark, setOverlayDark] = useState(false);
+  const [overlayCompact, setOverlayCompact] = useState(false);
+  const [overlayHideSponsor, setOverlayHideSponsor] = useState(false);
 
   const siteOrigin = (
     import.meta.env.VITE_PUBLIC_SITE_URL ||
     (typeof window !== 'undefined' ? window.location.origin : '')
   ).replace(/\/+$/, '');
+
+  const overlayOpts = {
+    dark: overlayDark,
+    compact: overlayCompact,
+    hideSponsor: overlayHideSponsor,
+  };
+  const matchOverlayUrl = selectedMatch
+    ? buildOverlayUrl(siteOrigin, selectedMatch.id, overlayOpts)
+    : '';
+  const autoOverlayUrl = buildOverlayUrl(siteOrigin, undefined, overlayOpts);
+  const previewOverlayUrl = buildOverlayUrl(
+    siteOrigin,
+    selectedMatch?.id,
+    { ...overlayOpts, bg: 'field' },
+  );
 
   const copyOverlayUrl = async (url: string, kind: 'match' | 'auto') => {
     try {
@@ -1218,14 +1237,60 @@ export function ScorerPage() {
       </div>
 
       {/* Stream Overlay URLs for YouTube / OBS */}
-      <div className="space-y-2.5 rounded-2xl border border-deep-green/15 bg-white p-3.5 shadow-sm dark:border-straw/20 dark:bg-[#0B2D22]">
-        <div className="flex items-center justify-between gap-2">
-          <p className="font-display text-sm font-extrabold uppercase tracking-wider text-deep-green dark:text-straw">
-            Stream overlay
-          </p>
-          <span className="text-[11px] font-semibold text-deep-green/60 dark:text-chalk/60">
-            1920×1080 OBS Browser Source
-          </span>
+      <div className="space-y-3 rounded-2xl border border-deep-green/15 bg-white p-3.5 shadow-sm dark:border-straw/20 dark:bg-[#0B2D22]">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="font-display text-sm font-extrabold uppercase tracking-wider text-deep-green dark:text-straw">
+              Stream overlay
+            </p>
+            <span className="text-[11px] font-semibold text-deep-green/60 dark:text-chalk/60">
+              1920×1080 OBS Browser Source
+            </span>
+          </div>
+          <a
+            href={previewOverlayUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="rounded-lg border border-deep-green/25 bg-chalk px-2.5 py-1 font-display text-xs font-extrabold uppercase tracking-wider text-deep-green transition-colors hover:bg-straw/30 dark:border-straw/30 dark:bg-[#071F17] dark:text-straw"
+          >
+            Preview ↗
+          </a>
+        </div>
+
+        <div className="flex flex-wrap gap-1.5">
+          <button
+            type="button"
+            onClick={() => setOverlayDark((v) => !v)}
+            className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider transition-colors ${
+              overlayDark
+                ? 'border-straw bg-straw text-deep-green'
+                : 'border-deep-green/20 bg-chalk text-deep-green/75 dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk/75'
+            }`}
+          >
+            Dark theme
+          </button>
+          <button
+            type="button"
+            onClick={() => setOverlayCompact((v) => !v)}
+            className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider transition-colors ${
+              overlayCompact
+                ? 'border-straw bg-straw text-deep-green'
+                : 'border-deep-green/20 bg-chalk text-deep-green/75 dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk/75'
+            }`}
+          >
+            Compact
+          </button>
+          <button
+            type="button"
+            onClick={() => setOverlayHideSponsor((v) => !v)}
+            className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider transition-colors ${
+              overlayHideSponsor
+                ? 'border-straw bg-straw text-deep-green'
+                : 'border-deep-green/20 bg-chalk text-deep-green/75 dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk/75'
+            }`}
+          >
+            Hide sponsor
+          </button>
         </div>
 
         <div className="space-y-2">
@@ -1236,17 +1301,12 @@ export function ScorerPage() {
                   This match
                 </span>
                 <p className="truncate font-mono text-xs text-deep-green dark:text-chalk">
-                  {siteOrigin}/overlay/{selectedMatch.id}
+                  {matchOverlayUrl}
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() =>
-                  void copyOverlayUrl(
-                    `${siteOrigin}/overlay/${selectedMatch.id}`,
-                    'match',
-                  )
-                }
+                onClick={() => void copyOverlayUrl(matchOverlayUrl, 'match')}
                 className="shrink-0 rounded-lg bg-deep-green px-3 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider text-straw transition-opacity hover:opacity-90 dark:bg-straw dark:text-deep-green"
               >
                 {copiedOverlayKind === 'match' ? 'Copied' : 'Copy link'}
@@ -1260,14 +1320,12 @@ export function ScorerPage() {
                 Auto live
               </span>
               <p className="truncate font-mono text-xs text-deep-green dark:text-chalk">
-                {siteOrigin}/overlay
+                {autoOverlayUrl}
               </p>
             </div>
             <button
               type="button"
-              onClick={() =>
-                void copyOverlayUrl(`${siteOrigin}/overlay`, 'auto')
-              }
+              onClick={() => void copyOverlayUrl(autoOverlayUrl, 'auto')}
               className="shrink-0 rounded-lg border border-deep-green/25 bg-white px-3 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider text-deep-green transition-colors hover:bg-straw/25 dark:border-straw/30 dark:bg-[#0B2D22] dark:text-straw"
             >
               {copiedOverlayKind === 'auto' ? 'Copied' : 'Copy link'}

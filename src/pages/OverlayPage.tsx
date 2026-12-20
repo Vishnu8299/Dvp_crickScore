@@ -1,15 +1,18 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   computeBallsLeft,
+  computeMatchAwards,
   computeProjectedScore,
   computeRunsNeeded,
   formatNeedBannerText,
+  formatOverlayName,
   formatOvers,
   formatRequiredRate,
   formatRunRate,
   formatWonByText,
+  getOverlayOverSummary,
   getTeamColor,
   getTeamShortCode,
   isFreeHitDelivery,
@@ -32,11 +35,31 @@ const SPONSORS = [
   { name: 'Satish', role: 'Powered By' },
 ] as const;
 
+function getPreviewBackgroundStyle(bgParam: string | null): CSSProperties {
+  if (bgParam === 'green') {
+    return { backgroundColor: '#00B140' };
+  }
+  if (bgParam === 'field') {
+    return {
+      backgroundColor: '#061A13',
+      backgroundImage:
+        'linear-gradient(180deg, rgba(5, 24, 18, 0.28) 0%, rgba(5, 24, 18, 0.55) 100%), url(/stadium-bg.jpg)',
+      backgroundSize: 'cover',
+      backgroundPosition: 'center',
+    };
+  }
+  return { backgroundColor: 'transparent' };
+}
+
 function getChipStyle(ball: BallEvent, isDark: boolean): string {
   if (ball.isWicket) {
     return 'bg-white text-ball-red ring-2 ring-ball-red font-extrabold';
   }
   if (
+    ball.deliveryType === 'wide' ||
+    ball.deliveryType === 'noball' ||
+    ball.deliveryType === 'bye' ||
+    ball.deliveryType === 'legbye' ||
     ball.extraType === 'wide' ||
     ball.extraType === 'noball' ||
     ball.extraType === 'bye' ||
@@ -44,28 +67,28 @@ function getChipStyle(ball: BallEvent, isDark: boolean): string {
   ) {
     return isDark
       ? 'border-2 border-dashed border-straw bg-straw/15 text-straw font-bold'
-      : 'border-2 border-dashed border-deep-green/60 bg-straw/25 text-deep-green font-bold';
+      : 'border-2 border-dashed border-[#0B3D2E]/60 bg-straw/30 text-[#0B3D2E] font-bold';
   }
   if (ball.runsOffBat === 6 && !ball.overthrowRuns) {
     return 'bg-ball-red text-chalk font-extrabold';
   }
   if (ball.runsOffBat === 4 && !ball.overthrowRuns) {
-    return 'bg-straw text-deep-green font-extrabold';
+    return 'bg-straw text-[#0B3D2E] font-extrabold';
   }
-  if (ball.runsOffBat >= 1) {
+  if (ball.runsOffBat >= 1 || ball.totalRuns >= 1) {
     return isDark
-      ? 'bg-chalk text-deep-green font-bold'
-      : 'bg-chalk text-deep-green ring-1 ring-deep-green/20 font-bold';
+      ? 'bg-chalk text-[#0B3D2E] font-bold'
+      : 'bg-chalk text-[#0B3D2E] ring-1 ring-[#0B3D2E]/20 font-bold';
   }
   return isDark
     ? 'bg-white/15 text-chalk/80 font-semibold'
-    : 'bg-deep-green/10 text-deep-green/75 font-semibold';
+    : 'bg-[#0B3D2E]/10 text-[#0B3D2E]/75 font-semibold';
 }
 
 function getMomentBannerColors(label: MomentKind): string {
   switch (label) {
     case 'FOUR':
-      return 'bg-straw text-deep-green ring-4 ring-white/80';
+      return 'bg-straw text-[#0B3D2E] ring-4 ring-white/85';
     case 'SIX':
       return 'bg-ball-red text-chalk ring-4 ring-straw';
     case 'FREE HIT':
@@ -96,9 +119,11 @@ function resolveTeamRows(match: Match, teams: Team[]) {
   const firstScore = inn1 ? `${inn1.runs}/${inn1.wickets}` : '—';
 
   const secondId =
-    inn1?.bowlingTeamId ?? (firstId === match.teamAId ? match.teamBId : match.teamAId);
+    inn1?.bowlingTeamId ??
+    (firstId === match.teamAId ? match.teamBId : match.teamAId);
   const secondName =
-    inn1?.bowlingTeamName ?? (firstId === match.teamAId ? match.teamBName : match.teamAName);
+    inn1?.bowlingTeamName ??
+    (firstId === match.teamAId ? match.teamBName : match.teamAName);
   const secondTeamObj = findTeam(secondId);
   const secondShort = getTeamShortCode(
     secondTeamObj?.name ?? secondName,
@@ -107,7 +132,11 @@ function resolveTeamRows(match: Match, teams: Team[]) {
       inn1?.bowlingTeamShort ??
       (secondId === match.teamAId ? match.teamAShort : match.teamBShort),
   );
-  const secondScore = inn2 ? `${inn2.runs}/${inn2.wickets}` : 'YTB';
+  const secondScore = inn2
+    ? `${inn2.runs}/${inn2.wickets}`
+    : match.status === 'upcoming'
+      ? '—'
+      : 'YTB';
 
   const battingId = activeInn?.battingTeamId;
   const battingTeamObj = battingId ? findTeam(battingId) : undefined;
@@ -118,12 +147,14 @@ function resolveTeamRows(match: Match, teams: Team[]) {
       teamId: firstId,
       short: firstShort,
       score: firstScore,
+      color: getTeamColor(firstTeamObj?.color),
       isBatting: match.status === 'live' && battingId === firstId,
     },
     secondRow: {
       teamId: secondId,
       short: secondShort,
       score: secondScore,
+      color: getTeamColor(secondTeamObj?.color),
       isBatting: match.status === 'live' && battingId === secondId,
     },
     activeInn,
@@ -138,6 +169,8 @@ export function OverlayPage() {
   const isCompact = searchParams.get('compact') === '1';
   const showSponsor = searchParams.get('sponsor') !== '0';
   const isDarkTheme = searchParams.get('theme') === 'dark';
+  const bgParam = searchParams.get('bg');
+  const canvasBgStyle = getPreviewBackgroundStyle(bgParam);
 
   const { match, nextMatch, teams, notFound } = useOverlayMatch(matchId);
 
@@ -149,8 +182,13 @@ export function OverlayPage() {
   const [sponsorIdx, setSponsorIdx] = useState(0);
   const [momentQueue, setMomentQueue] = useState<QueuedMoment[]>([]);
 
-  const seenBallRef = useRef<{ matchId: string | null; ballId: string | null }>({
+  const seenBallRef = useRef<{
+    matchId: string | null;
+    inningsNumber: number | null;
+    ballId: string | null;
+  }>({
     matchId: null,
+    inningsNumber: null,
     ballId: null,
   });
 
@@ -220,18 +258,37 @@ export function OverlayPage() {
 
   useEffect(() => {
     if (!match) return;
+    const currentInnNum = activeInnings?.inningsNumber ?? null;
 
-    if (seenBallRef.current.matchId !== match.id) {
+    if (
+      seenBallRef.current.matchId !== match.id ||
+      seenBallRef.current.inningsNumber !== currentInnNum
+    ) {
       seenBallRef.current = {
         matchId: match.id,
+        inningsNumber: currentInnNum,
         ballId: latestBall?.id ?? null,
       };
+      setMomentQueue([]);
       return;
     }
 
-    if (!latestBall) return;
+    if (!latestBall) {
+      seenBallRef.current = {
+        matchId: match.id,
+        inningsNumber: currentInnNum,
+        ballId: null,
+      };
+      setMomentQueue([]);
+      return;
+    }
+
     if (seenBallRef.current.ballId === latestBall.id) return;
-    seenBallRef.current = { matchId: match.id, ballId: latestBall.id };
+    seenBallRef.current = {
+      matchId: match.id,
+      inningsNumber: currentInnNum,
+      ballId: latestBall.id,
+    };
 
     const toQueue: QueuedMoment[] = [];
     if (latestBall.isWicket) {
@@ -252,7 +309,7 @@ export function OverlayPage() {
     if (toQueue.length > 0) {
       setMomentQueue((prev) => [...prev, ...toQueue]);
     }
-  }, [match, latestBall, activeInnings?.isComplete]);
+  }, [match, activeInnings?.inningsNumber, activeInnings?.isComplete, latestBall]);
 
   // Display each queued moment for 2.5 seconds
   const currentMoment = momentQueue[0] ?? null;
@@ -280,9 +337,9 @@ export function OverlayPage() {
   const subRowSurface = isDarkTheme
     ? 'bg-[#06130F]/95 text-chalk border-t border-straw/20'
     : 'bg-[#F2F6EF] text-[#0B3D2E] border-t border-[#0B3D2E]/10';
-  const dividerClass = isDarkTheme
-    ? 'border-straw/20'
-    : 'border-[#0B3D2E]/12';
+  const dividerClass = isDarkTheme ? 'border-straw/20' : 'border-[#0B3D2E]/15';
+  const sponsorNameColor = isDarkTheme ? 'text-straw' : 'text-ball-red';
+  const strikerStatColor = isDarkTheme ? 'text-straw' : 'text-ball-red';
 
   const currentSponsor = SPONSORS[sponsorIdx];
 
@@ -306,7 +363,10 @@ export function OverlayPage() {
     });
 
     return (
-      <div className="fixed inset-0 flex items-center justify-center overflow-hidden bg-transparent">
+      <div
+        style={canvasBgStyle}
+        className="fixed inset-0 flex items-center justify-center overflow-hidden"
+      >
         <div
           style={{
             width: 1920,
@@ -337,7 +397,9 @@ export function OverlayPage() {
                 <span className="block text-[13px] font-bold uppercase tracking-widest opacity-65">
                   {currentSponsor.role}
                 </span>
-                <span className="font-display text-[26px] font-extrabold uppercase tracking-wider">
+                <span
+                  className={`font-display text-[26px] font-extrabold uppercase tracking-wider ${sponsorNameColor}`}
+                >
                   {currentSponsor.name}
                 </span>
               </div>
@@ -360,6 +422,7 @@ export function OverlayPage() {
   const darkerBattingColor = shiftHexColor(battingColor, -34);
 
   const isCompleted = match.status === 'completed';
+  const isUpcoming = match.status === 'upcoming' && !activeInn;
   const isSecondInnings =
     activeInn?.inningsNumber === 2 && activeInn.target !== undefined;
 
@@ -382,8 +445,9 @@ export function OverlayPage() {
     rightPillText = formatNeedBannerText(runsNeeded, ballsLeft);
     rightPillSub = `RRR ${reqRate}`;
   } else if (activeInn) {
-    rightPillText = `${ballsLeft} BALLS LEFT IN 1ST INNINGS`;
-    rightPillSub = `OVERS ${formatOvers(activeInn.balls)} / ${activeInn.maxOvers}`;
+    const ballWord = ballsLeft === 1 ? 'BALL' : 'BALLS';
+    rightPillText = `1ST INNINGS • ${ballsLeft} ${ballWord} LEFT`;
+    rightPillSub = `OVERS ${formatOvers(activeInn.balls)}/${activeInn.maxOvers} • EXTRAS ${activeInn.extras.total}`;
   } else {
     const startFmt = new Date(match.startTime).toLocaleString('en-IN', {
       day: 'numeric',
@@ -392,7 +456,7 @@ export function OverlayPage() {
       minute: '2-digit',
     });
     rightPillText = `STARTS ${startFmt.toUpperCase()}`;
-    rightPillSub = match.stage.toUpperCase();
+    rightPillSub = `MATCH ${match.matchNumber} • ${match.stage.toUpperCase()}`;
   }
 
   const striker = activeInn?.batters.find(
@@ -404,12 +468,45 @@ export function OverlayPage() {
   const currentBowler = activeInn?.bowlers.find(
     (b) => b.playerId === activeInn.currentBowlerId,
   );
-  const lastSixBalls = activeInn ? activeInn.recentBalls.slice(-6) : [];
-  const nextIsFreeHit =
-    Boolean(activeInn && !activeInn.isComplete && isFreeHitDelivery(latestBall ?? undefined));
+  const bowlerEcon =
+    currentBowler && currentBowler.balls > 0
+      ? ((currentBowler.runsConceded * 6) / currentBowler.balls).toFixed(1)
+      : '0.0';
+  const overSummary = activeInn ? getOverlayOverSummary(activeInn) : null;
+  const awards = isCompleted ? computeMatchAwards(match) : null;
+
+  const nextIsFreeHit = Boolean(
+    activeInn &&
+      !activeInn.isComplete &&
+      !isCompleted &&
+      isFreeHitDelivery(latestBall ?? undefined),
+  );
+  const showPersistentFreeHit =
+    nextIsFreeHit && currentMoment?.label !== 'FREE HIT';
+
+  const statusPill = isCompleted
+    ? { label: 'FINAL', cls: 'bg-straw text-[#0B3D2E]' }
+    : isUpcoming
+      ? { label: 'UPCOMING', cls: 'bg-[#0B3D2E] text-straw' }
+      : { label: 'LIVE', cls: 'bg-ball-red text-chalk' };
+
+  const centreTitle = formatOverlayName(
+    isUpcoming
+      ? `${firstRow.short} VS ${secondRow.short}`
+      : activeInn?.battingTeamName ?? match.teamAName,
+  );
+  const scoreKey = activeInn
+    ? `${match.id}-${activeInn.inningsNumber}-${activeInn.runs}-${activeInn.wickets}`
+    : `${match.id}-upcoming`;
+  const oversKey = activeInn
+    ? `${match.id}-${activeInn.inningsNumber}-${activeInn.balls}`
+    : `${match.id}-upcoming-ov`;
 
   return (
-    <div className="fixed inset-0 flex items-center justify-center overflow-hidden bg-transparent">
+    <div
+      style={canvasBgStyle}
+      className="fixed inset-0 flex items-center justify-center overflow-hidden"
+    >
       <div
         style={{
           width: 1920,
@@ -436,17 +533,10 @@ export function OverlayPage() {
                 {currentMoment.label}
               </motion.div>
             ) : (
-              nextIsFreeHit && (
-                <motion.div
-                  key="free-hit-indicator"
-                  initial={{ opacity: 0, y: 12 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -10 }}
-                  transition={{ duration: 0.2 }}
-                  className="rounded-xl bg-straw px-6 py-1.5 font-display text-[24px] font-extrabold uppercase tracking-[0.18em] text-deep-green shadow-lg ring-2 ring-white"
-                >
+              showPersistentFreeHit && (
+                <div className="rounded-xl bg-straw px-6 py-1.5 font-display text-[24px] font-extrabold uppercase tracking-[0.18em] text-[#0B3D2E] shadow-lg ring-2 ring-white">
                   FREE HIT DELIVERY
-                </motion.div>
+                </div>
               )
             )}
           </AnimatePresence>
@@ -458,14 +548,24 @@ export function OverlayPage() {
         >
           {/* Row 1: Logo | Team Rows | Centre Team Pill | Right Need/Result Pill | Sponsor */}
           <div className="flex items-stretch justify-between gap-4 px-5 py-3">
-            {/* Left: Round Tournament Logo */}
+            {/* Left: Round Tournament Logo + Status */}
             <div className="flex items-center gap-4">
-              <div className="h-[82px] w-[82px] shrink-0 overflow-hidden rounded-full bg-[#051812] p-1 shadow-md ring-2 ring-straw">
-                <img
-                  src="/logo.webp"
-                  alt="DVPPL Season 5"
-                  className="h-full w-full rounded-full object-cover"
-                />
+              <div className="relative flex shrink-0 flex-col items-center">
+                <div className="h-[82px] w-[82px] overflow-hidden rounded-full bg-[#051812] p-1 shadow-md ring-2 ring-straw">
+                  <img
+                    src="/logo.webp"
+                    alt="DVPPL Season 5"
+                    className="h-full w-full rounded-full object-cover"
+                  />
+                </div>
+                <span
+                  className={`-mt-2.5 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-display text-[12px] font-extrabold uppercase tracking-widest shadow ring-2 ring-white ${statusPill.cls}`}
+                >
+                  {!isCompleted && !isUpcoming && (
+                    <span className="h-1.5 w-1.5 rounded-full bg-chalk animate-pulse" />
+                  )}
+                  {statusPill.label}
+                </span>
               </div>
 
               {/* Two-Row Team Short Codes + Scores */}
@@ -489,10 +589,12 @@ export function OverlayPage() {
                         ▶
                       </span>
                       <span
+                        className="inline-block h-4 w-1.5 rounded-full"
+                        style={{ backgroundColor: row.color }}
+                      />
+                      <span
                         className={`font-display text-[28px] font-extrabold uppercase leading-none tracking-wide ${
-                          row.isBatting
-                            ? ''
-                            : 'opacity-65'
+                          row.isBatting || isCompleted ? '' : 'opacity-70'
                         }`}
                       >
                         {row.short}
@@ -500,7 +602,7 @@ export function OverlayPage() {
                     </div>
                     <span
                       className={`font-scoreboard text-[30px] font-extrabold leading-none tabular-nums ${
-                        row.isBatting ? '' : 'opacity-70'
+                        row.isBatting || isCompleted ? '' : 'opacity-75'
                       }`}
                     >
                       {row.score}
@@ -513,31 +615,54 @@ export function OverlayPage() {
             {/* Centre Pill: Batting Team Gradient + "10-0" Score + Overs + Dark Target/CRR Strip */}
             <div className="flex flex-1 flex-col items-center justify-center">
               <div
-                className="flex w-full max-w-[540px] flex-col overflow-hidden rounded-2xl text-white shadow-lg ring-1 ring-black/15"
+                className="flex w-full max-w-[600px] flex-col overflow-hidden rounded-2xl text-white shadow-lg ring-1 ring-black/15"
                 style={{
                   backgroundImage: `linear-gradient(135deg, ${battingColor} 0%, ${darkerBattingColor} 100%)`,
                 }}
               >
                 <div className="flex items-baseline justify-between gap-5 px-6 py-2">
                   <span className="truncate font-display text-[28px] font-extrabold uppercase tracking-wide text-white">
-                    {activeInn?.battingTeamName ?? match.teamAName}
+                    {centreTitle}
                   </span>
-                  <div className="flex shrink-0 items-baseline gap-3">
-                    <span className="font-scoreboard text-[44px] font-extrabold leading-none tracking-tight text-white tabular-nums">
-                      {activeInn
-                        ? `${activeInn.runs}-${activeInn.wickets}`
-                        : '0-0'}
+                  {isUpcoming ? (
+                    <span className="shrink-0 font-scoreboard text-[26px] font-extrabold uppercase tracking-wider text-straw">
+                      MATCH {match.matchNumber}
                     </span>
-                    <span className="font-scoreboard text-[26px] font-bold leading-none text-straw tabular-nums">
-                      {activeInn ? formatOvers(activeInn.balls) : '0.0'}
-                    </span>
-                  </div>
+                  ) : (
+                    <div className="flex shrink-0 items-baseline gap-3">
+                      <motion.span
+                        key={scoreKey}
+                        initial={{ opacity: 0.5, y: -6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.18, ease: 'easeOut' }}
+                        className="font-scoreboard text-[44px] font-extrabold leading-none tracking-tight text-white tabular-nums"
+                      >
+                        {activeInn
+                          ? `${activeInn.runs}-${activeInn.wickets}`
+                          : '0-0'}
+                      </motion.span>
+                      <motion.span
+                        key={oversKey}
+                        initial={{ opacity: 0.65 }}
+                        animate={{ opacity: 1 }}
+                        transition={{ duration: 0.18 }}
+                        className="font-scoreboard text-[26px] font-bold leading-none text-straw tabular-nums"
+                      >
+                        {activeInn ? formatOvers(activeInn.balls) : '0.0'}
+                      </motion.span>
+                    </div>
+                  )}
                 </div>
 
                 {/* Dark strip under centre pill */}
                 <div className="flex items-center justify-center gap-6 bg-[#071510]/90 px-4 py-1 font-scoreboard text-[20px] font-bold uppercase tracking-wider text-chalk">
-                  {isSecondInnings && activeInn ? (
-                    <span>TARGET {activeInn.target}</span>
+                  {isUpcoming ? (
+                    <span>{match.stage} • DVPPL SEASON 5</span>
+                  ) : isSecondInnings && activeInn ? (
+                    <>
+                      <span>TARGET {activeInn.target}</span>
+                      <span className="text-straw">CRR {crr}</span>
+                    </>
                   ) : (
                     <>
                       <span>CRR {crr}</span>
@@ -551,7 +676,7 @@ export function OverlayPage() {
             {/* Right-hand NEED / RESULT Pill */}
             <div className="flex items-center">
               <div
-                className={`flex min-w-[360px] flex-col items-center justify-center rounded-2xl px-6 py-2.5 text-center shadow-sm ${
+                className={`flex min-w-[375px] flex-col items-center justify-center rounded-2xl px-6 py-2.5 text-center shadow-sm ${
                   isCompleted
                     ? 'bg-straw text-[#0B3D2E]'
                     : isSecondInnings
@@ -564,7 +689,7 @@ export function OverlayPage() {
                 <span className="font-display text-[28px] font-extrabold uppercase leading-tight tracking-wide">
                   {rightPillText}
                 </span>
-                <span className="font-scoreboard text-[17px] font-bold uppercase tracking-widest opacity-80">
+                <span className="font-scoreboard text-[17px] font-bold uppercase tracking-widest opacity-85">
                   {rightPillSub}
                 </span>
               </div>
@@ -587,7 +712,9 @@ export function OverlayPage() {
                     <span className="block font-sans text-[13px] font-bold uppercase tracking-[0.18em] opacity-65">
                       {currentSponsor.role}
                     </span>
-                    <span className="block font-display text-[30px] font-extrabold uppercase leading-tight tracking-wide text-ball-red dark:text-straw">
+                    <span
+                      className={`block font-display text-[30px] font-extrabold uppercase leading-tight tracking-wide ${sponsorNameColor}`}
+                    >
                       {currentSponsor.name}
                     </span>
                   </motion.div>
@@ -596,87 +723,147 @@ export function OverlayPage() {
             )}
           </div>
 
-          {/* Optional Second Row (hidden with ?compact=1): Striker*, Non-Striker, Bowler, Last 6 balls */}
+          {/* Optional Second Row (hidden with ?compact=1): Striker*, Non-Striker, Bowler, Current Over */}
           {!isCompact && activeInn && (
             <div
               className={`flex items-center justify-between gap-6 px-7 py-2.5 ${subRowSurface}`}
             >
-              {/* Striker & Non-striker */}
-              <div className="flex items-center gap-7">
-                {striker ? (
+              {isCompleted && awards ? (
+                <>
+                  <div className="flex items-center gap-6">
+                    {awards.manOfTheMatch && (
+                      <div className="flex items-baseline gap-2.5">
+                        <span className="rounded-md bg-straw px-2 py-0.5 font-display text-[15px] font-extrabold uppercase tracking-wider text-[#0B3D2E]">
+                          MAN OF THE MATCH
+                        </span>
+                        <span className="max-w-[240px] truncate font-sans text-[22px] font-bold">
+                          {awards.manOfTheMatch.name}
+                        </span>
+                        <span
+                          className={`font-scoreboard text-[22px] font-extrabold tabular-nums ${strikerStatColor}`}
+                        >
+                          {awards.manOfTheMatch.runs > 0
+                            ? `${awards.manOfTheMatch.runs}(${awards.manOfTheMatch.balls})`
+                            : ''}
+                          {awards.manOfTheMatch.runs > 0 &&
+                          awards.manOfTheMatch.wickets > 0
+                            ? ' • '
+                            : ''}
+                          {awards.manOfTheMatch.wickets > 0
+                            ? `${awards.manOfTheMatch.wickets}/${awards.manOfTheMatch.runsConceded}`
+                            : ''}
+                        </span>
+                      </div>
+                    )}
+                    {awards.bestBowler && (
+                      <div className="flex items-baseline gap-2 opacity-85">
+                        <span className="font-display text-[16px] font-bold uppercase tracking-wider opacity-70">
+                          BEST BOWL
+                        </span>
+                        <span className="max-w-[200px] truncate font-sans text-[20px] font-semibold">
+                          {awards.bestBowler.name}
+                        </span>
+                        <span className="font-scoreboard text-[22px] font-bold tabular-nums">
+                          {awards.bestBowler.wickets}/{awards.bestBowler.runsConceded}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                  <div className="flex items-center gap-3 font-scoreboard text-[20px] font-bold uppercase tracking-wider opacity-80">
+                    <span>DVPPL SEASON 5</span>
+                    <span>•</span>
+                    <span>{match.stage}</span>
+                  </div>
+                </>
+              ) : (
+                <>
+                  {/* Striker & Non-striker */}
+                  <div className="flex items-center gap-7">
+                    {striker ? (
+                      <div className="flex items-center gap-2">
+                        <span className="h-2 w-2 shrink-0 rounded-full bg-ball-red" />
+                        <span className="max-w-[220px] truncate font-sans text-[22px] font-bold">
+                          {striker.name}*
+                        </span>
+                        <span
+                          className={`font-scoreboard text-[26px] font-extrabold tabular-nums ${strikerStatColor}`}
+                        >
+                          {striker.runs}
+                          <span className="ml-1 text-[20px] font-semibold opacity-75">
+                            ({striker.balls})
+                          </span>
+                        </span>
+                      </div>
+                    ) : (
+                      <span className="text-[20px] opacity-60">—</span>
+                    )}
+
+                    {nonStriker && (
+                      <div className="flex items-baseline gap-2 opacity-80">
+                        <span className="max-w-[210px] truncate font-sans text-[22px] font-semibold">
+                          {nonStriker.name}
+                        </span>
+                        <span className="font-scoreboard text-[24px] font-bold tabular-nums">
+                          {nonStriker.runs}
+                          <span className="ml-1 text-[19px] font-normal opacity-75">
+                            ({nonStriker.balls})
+                          </span>
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Bowler Figures */}
                   <div className="flex items-baseline gap-2.5">
-                    <span className="font-sans text-[22px] font-bold">
-                      {striker.name}*
+                    <span className="font-display text-[17px] font-bold uppercase tracking-widest opacity-60">
+                      BOWLER
                     </span>
-                    <span className="font-scoreboard text-[26px] font-extrabold text-ball-red dark:text-straw tabular-nums">
-                      {striker.runs}
-                      <span className="ml-1 text-[20px] font-semibold opacity-75">
-                        ({striker.balls})
-                      </span>
-                    </span>
+                    {currentBowler ? (
+                      <>
+                        <span className="max-w-[200px] truncate font-sans text-[22px] font-bold">
+                          {currentBowler.name}
+                        </span>
+                        <span className="font-scoreboard text-[26px] font-extrabold tabular-nums">
+                          {formatOvers(currentBowler.balls)}-
+                          {currentBowler.runsConceded}-{currentBowler.wickets}
+                        </span>
+                        <span className="font-scoreboard text-[17px] font-bold opacity-70 tabular-nums">
+                          ECON {bowlerEcon}
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-[20px] opacity-60">—</span>
+                    )}
                   </div>
-                ) : (
-                  <span className="text-[20px] opacity-60">—</span>
-                )}
 
-                {nonStriker && (
-                  <div className="flex items-baseline gap-2.5 opacity-80">
-                    <span className="font-sans text-[22px] font-semibold">
-                      {nonStriker.name}
+                  {/* Current Over Chips */}
+                  <div className="flex items-center gap-2">
+                    <span className="mr-1 font-display text-[17px] font-bold uppercase tracking-wider opacity-70">
+                      OVER {overSummary?.overNumber ?? 1}
+                      {overSummary && overSummary.balls.length > 0
+                        ? ` (${overSummary.overRuns})`
+                        : ''}
                     </span>
-                    <span className="font-scoreboard text-[24px] font-bold tabular-nums">
-                      {nonStriker.runs}
-                      <span className="ml-1 text-[19px] font-normal opacity-75">
-                        ({nonStriker.balls})
+                    {!overSummary || overSummary.balls.length === 0 ? (
+                      <span className="text-[18px] italic opacity-60">
+                        Waiting for ball...
                       </span>
-                    </span>
+                    ) : (
+                      overSummary.balls.map((ball) => (
+                        <span
+                          key={ball.id}
+                          className={`inline-flex h-[34px] min-w-[38px] items-center justify-center rounded-full px-2 font-scoreboard text-[20px] leading-none tabular-nums ${getChipStyle(
+                            ball,
+                            isDarkTheme,
+                          )}`}
+                        >
+                          {ball.chipLabel}
+                        </span>
+                      ))
+                    )}
                   </div>
-                )}
-              </div>
-
-              {/* Bowler Figures */}
-              <div className="flex items-baseline gap-3">
-                <span className="font-display text-[17px] font-bold uppercase tracking-widest opacity-60">
-                  BOWLER
-                </span>
-                {currentBowler ? (
-                  <>
-                    <span className="font-sans text-[22px] font-bold">
-                      {currentBowler.name}
-                    </span>
-                    <span className="font-scoreboard text-[26px] font-extrabold tabular-nums">
-                      {formatOvers(currentBowler.balls)}-
-                      {currentBowler.runsConceded}-{currentBowler.wickets}
-                    </span>
-                  </>
-                ) : (
-                  <span className="text-[20px] opacity-60">—</span>
-                )}
-              </div>
-
-              {/* Last 6 Balls Chips */}
-              <div className="flex items-center gap-2">
-                <span className="mr-1 font-display text-[16px] font-bold uppercase tracking-wider opacity-60">
-                  THIS SPELL
-                </span>
-                {lastSixBalls.length === 0 ? (
-                  <span className="text-[18px] italic opacity-60">
-                    Waiting for ball...
-                  </span>
-                ) : (
-                  lastSixBalls.map((ball) => (
-                    <span
-                      key={ball.id}
-                      className={`inline-flex h-[34px] min-w-[38px] items-center justify-center rounded-full px-2 font-scoreboard text-[20px] leading-none tabular-nums ${getChipStyle(
-                        ball,
-                        isDarkTheme,
-                      )}`}
-                    >
-                      {ball.chipLabel}
-                    </span>
-                  ))
-                )}
-              </div>
+                </>
+              )}
             </div>
           )}
         </div>

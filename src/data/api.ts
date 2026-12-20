@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  buildOverlayUrl,
   computeBallsLeft,
   computeProjectedScore,
   computeRunsNeeded,
   formatNeedBannerText,
+  formatOverlayName,
   formatRequiredRate,
   formatWonByText,
+  getOverlayOverSummary,
   getTeamColor,
   getTeamShortCode,
   isFreeHitDelivery,
@@ -57,6 +60,7 @@ import type {
 } from '../types';
 
 export {
+  buildOverlayUrl,
   canBowlerBowl,
   computeBallsLeft,
   computeMatchAwards,
@@ -64,11 +68,13 @@ export {
   computeRunsNeeded,
   formatNeedBannerText,
   formatNrr,
+  formatOverlayName,
   formatOvers,
   formatRequiredRate,
   formatRunRate,
   formatWonByText,
   getEligibleBowlers,
+  getOverlayOverSummary,
   getTeamColor,
   getTeamShortCode,
   isFreeHitDelivery,
@@ -160,6 +166,9 @@ let lastFinishedLiveMatchId: string | null = null;
 let teamsCache: Team[] = [];
 let teamsLoading = true;
 let teamsError: string | null = null;
+let teamsRetryAttempt = 0;
+let teamsRetryTimer: ReturnType<typeof setTimeout> | null = null;
+let teamsFetching = false;
 
 let reconnecting = false;
 let matchesSse: EventSource | null = null;
@@ -443,6 +452,8 @@ async function fetchInitialMatches() {
 }
 
 async function fetchInitialTeams() {
+  if (teamsFetching) return;
+  teamsFetching = true;
   try {
     const res = await fetch(`${API_URL}/api/teams`);
     if (!res.ok) {
@@ -453,6 +464,11 @@ async function fetchInitialTeams() {
     );
     teamsLoading = false;
     teamsError = null;
+    teamsRetryAttempt = 0;
+    if (teamsRetryTimer) {
+      clearTimeout(teamsRetryTimer);
+      teamsRetryTimer = null;
+    }
     notifyTeams();
   } catch (err) {
     teamsLoading = false;
@@ -461,6 +477,16 @@ async function fetchInitialTeams() {
         ? err.message
         : 'Could not reach the DVPPL API server.';
     notifyTeams();
+    if (teamsListeners.size > 0 && typeof setTimeout !== 'undefined') {
+      const delay = Math.min(30000, 1500 * 2 ** teamsRetryAttempt);
+      teamsRetryAttempt += 1;
+      if (teamsRetryTimer) clearTimeout(teamsRetryTimer);
+      teamsRetryTimer = setTimeout(() => {
+        void fetchInitialTeams();
+      }, delay);
+    }
+  } finally {
+    teamsFetching = false;
   }
 }
 
@@ -1202,11 +1228,15 @@ export function useOverlayMatch(matchId?: string) {
 
       es.addEventListener('match', (evt) => {
         if (cancelled) return;
+        const hadError = attempt > 0;
         attempt = 0;
         try {
           const parsed = JSON.parse((evt as MessageEvent).data) as Match;
           setSingleMatch(parsed);
           setNotFound(false);
+          if (hadError && teamsCache.length === 0) {
+            void fetchInitialTeams();
+          }
         } catch {
           // Ignore malformed payload
         }

@@ -1,18 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { SAMPLE_MATCHES, SAMPLE_TEAMS } from '../data/sampleData';
 import {
+  buildOverlayUrl,
   computeBallsLeft,
   computeRunsNeeded,
   DEFAULT_TEAM_COLOR,
   formatNeedBannerText,
+  formatOverlayName,
   formatRequiredRate,
   formatWonByText,
+  getOverlayOverSummary,
   getTeamColor,
   getTeamShortCode,
   isFreeHitDelivery,
   shiftHexColor,
 } from './overlay';
-import type { BallEvent, Match } from '../types';
+import type { BallEvent, Innings, Match } from '../types';
 
 describe('OBS overlay formatting helpers', () => {
   it('computes runs needed and balls left accurately', () => {
@@ -74,5 +77,59 @@ describe('OBS overlay formatting helpers', () => {
     expect(isFreeHitDelivery(nbBall)).toBe(true);
     expect(isFreeHitDelivery(wdBall)).toBe(false);
     expect(isFreeHitDelivery(undefined)).toBe(false);
+  });
+
+  it('computes current over summary, formats names, and builds overlay URLs', () => {
+    expect(formatOverlayName('DEVUDU_VELLAM_PALLI - B')).toBe(
+      'DEVUDU VELLAM PALLI - B',
+    );
+
+    const inn: Innings = {
+      inningsNumber: 1,
+      battingTeamId: 't1',
+      battingTeamName: 'Team A',
+      battingTeamShort: 'TMA',
+      bowlingTeamId: 't2',
+      bowlingTeamName: 'Team B',
+      bowlingTeamShort: 'TMB',
+      runs: 18,
+      wickets: 0,
+      balls: 6,
+      maxOvers: 10,
+      extras: { wides: 1, noBalls: 0, byes: 0, total: 1 },
+      batters: [],
+      strikerId: 'p1',
+      nonStrikerId: 'p2',
+      bowlers: [],
+      currentBowlerId: 'b1',
+      nextBatterIndex: 2,
+      battingOrder: [],
+      bowlingOrder: [],
+      recentBalls: [
+        { id: 'b1', over: 1, ballInOver: 1, totalRuns: 4 } as BallEvent,
+        { id: 'b2', over: 1, ballInOver: 2, totalRuns: 1 } as BallEvent,
+        { id: 'b3', over: 1, ballInOver: 3, totalRuns: 6 } as BallEvent,
+      ],
+      isComplete: false,
+    };
+
+    const over1 = getOverlayOverSummary(inn);
+    expect(over1.overNumber).toBe(1);
+    expect(over1.overRuns).toBe(11);
+    expect(over1.balls).toHaveLength(3);
+
+    expect(
+      buildOverlayUrl('https://dvp.vercel.app/', 'match-1', {
+        dark: true,
+        compact: true,
+        hideSponsor: true,
+        bg: 'field',
+      }),
+    ).toBe(
+      'https://dvp.vercel.app/overlay/match-1?theme=dark&compact=1&sponsor=0&bg=field',
+    );
+    expect(buildOverlayUrl('https://dvp.vercel.app')).toBe(
+      'https://dvp.vercel.app/overlay',
+    );
   });
 });

@@ -144,3 +144,77 @@ export function isFreeHitDelivery(ball: BallEvent | undefined): boolean {
   if (!ball) return false;
   return ball.deliveryType === 'noball' || ball.extraType === 'noball';
 }
+
+export function formatOverlayName(name: string): string {
+  return name.replace(/_/g, ' ').replace(/\s+/g, ' ').trim();
+}
+
+export interface OverlayOverSummary {
+  overNumber: number;
+  balls: BallEvent[];
+  overRuns: number;
+}
+
+/**
+ * Resolve the current (or just-completed) over's deliveries and total runs for
+ * the OBS broadcast bar's ball-by-ball strip.
+ */
+export function getOverlayOverSummary(innings: Innings): OverlayOverSummary {
+  const recent = innings.recentBalls ?? [];
+  if (recent.length === 0) {
+    return {
+      overNumber: Math.floor(innings.balls / 6) + 1,
+      balls: [],
+      overRuns: 0,
+    };
+  }
+
+  // Between overs (balls % 6 === 0 and > 0), keep showing the just-finished over
+  // unless a delivery has already been recorded for the new over (e.g. a wide/no-ball).
+  const latestBall = recent[recent.length - 1];
+  const currentInProgressOver = Math.floor(innings.balls / 6) + 1;
+  let targetOver = currentInProgressOver;
+  if (
+    innings.balls > 0 &&
+    innings.balls % 6 === 0 &&
+    latestBall.over === Math.floor(innings.balls / 6)
+  ) {
+    targetOver = Math.floor(innings.balls / 6);
+  }
+
+  let overBalls = recent.filter((b) => b.over === targetOver);
+  if (overBalls.length === 0) {
+    targetOver = latestBall.over;
+    overBalls = recent.filter((b) => b.over === targetOver);
+  }
+
+  const overRuns = overBalls.reduce((sum, b) => sum + (b.totalRuns ?? 0), 0);
+  return {
+    overNumber: targetOver,
+    balls: overBalls.slice(-8),
+    overRuns,
+  };
+}
+
+export interface OverlayUrlOptions {
+  compact?: boolean;
+  dark?: boolean;
+  hideSponsor?: boolean;
+  bg?: 'green' | 'field';
+}
+
+export function buildOverlayUrl(
+  origin: string,
+  matchId?: string,
+  options: OverlayUrlOptions = {},
+): string {
+  const cleanOrigin = origin.replace(/\/+$/, '');
+  const basePath = matchId ? `/overlay/${matchId}` : '/overlay';
+  const params = new URLSearchParams();
+  if (options.dark) params.set('theme', 'dark');
+  if (options.compact) params.set('compact', '1');
+  if (options.hideSponsor) params.set('sponsor', '0');
+  if (options.bg) params.set('bg', options.bg);
+  const qs = params.toString();
+  return `${cleanOrigin}${basePath}${qs ? `?${qs}` : ''}`;
+}
