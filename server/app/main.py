@@ -166,20 +166,37 @@ if not logger.handlers:
     )
 
 
-@asynccontextmanager
-async def lifespan(_app: FastAPI):
-    broker.reopen()
-    logger.info("Starting DVPPL API | config=%s", json.dumps(get_safe_config_summary()))
-    await ensure_indexes()
+async def _run_startup_tasks() -> None:
+    try:
+        await ensure_indexes()
+    except Exception as exc:
+        logger.warning("Startup index build skipped or failed: %s", exc)
     try:
         await sync_player_history(get_database())
         await sync_match_summaries(get_database())
     except Exception as exc:
         logger.warning("Startup sync skipped or failed: %s", type(exc).__name__)
-    yield
-    closed_streams = broker.close_all()
-    logger.info("Shutting down DVPPL API | closed_sse_streams=%d", closed_streams)
-    await close_client()
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    broker.reopen()
+    logger.info("Starting DVPPL API | config=%s", json.dumps(get_safe_config_summary()))
+    # Run DB index creation and collection sync in the background so Uvicorn
+    # binds $PORT immediately and never hits platform port-scan timeouts.
+    startup_task = asyncio.create_task(_run_startup_tasks())
+    try:
+        yield
+    finally:
+        if not startup_task.done():
+            startup_task.cancel()
+            try:
+                await startup_task
+            except asyncio.CancelledError:
+                pass
+        closed_streams = broker.close_all()
+        logger.info("Shutting down DVPPL API | closed_sse_streams=%d", closed_streams)
+        await close_client()
 
 
 app = FastAPI(title="DVPPL Season 5 API", lifespan=lifespan)

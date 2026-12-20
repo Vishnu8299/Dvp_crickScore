@@ -1063,6 +1063,28 @@ def test_dedupe_player_history_keeps_newest_and_survives_startup_index_error(cap
     assert ("playerId", True) in ph.created_indexes
 
 
+def test_lifespan_does_not_block_port_binding_on_slow_db(monkeypatch):
+    import asyncio
+    import time
+    import app.main as main_mod
+
+    async def slow_indexes():
+        await asyncio.sleep(5.0)
+        return {"created": [], "skipped": []}
+
+    monkeypatch.setattr(main_mod, "ensure_indexes", slow_indexes)
+    set_database_override(FakeDB())
+    try:
+        started = time.monotonic()
+        with TestClient(app) as tc:
+            elapsed = time.monotonic() - started
+            assert elapsed < 1.0
+            assert tc.get("/health").status_code == 200
+    finally:
+        set_database_override(None)
+
+
+
 
 
 
