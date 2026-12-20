@@ -360,12 +360,34 @@ async def sync_match_summaries(db: Any) -> list[dict[str, Any]]:
     for doc in docs:
         mid = doc["matchId"]
         prev = existing_by_id.get(mid)
-        if prev is None:
-            write_tasks.append(col.insert_one(doc))
-        elif _comparable_summary_doc(prev) != _comparable_summary_doc(doc):
-            write_tasks.append(col.update_one({"matchId": mid}, {"$set": doc}))
+        if prev is None or _comparable_summary_doc(prev) != _comparable_summary_doc(doc):
+            write_tasks.append(
+                col.update_one({"matchId": mid}, {"$set": doc}, upsert=True)
+            )
 
     if write_tasks:
         await asyncio.gather(*write_tasks)
 
     return docs
+
+
+async def sync_single_match_summary(
+    db: Any,
+    match: dict[str, Any],
+    *,
+    was_completed: bool = False,
+) -> None:
+    """
+    Upsert or remove the `match_summaries` document for a single match without
+    scanning the whole `matches` or `match_summaries` collections.
+    """
+    match_id = str(match.get("id", ""))
+    if not match_id:
+        return
+
+    col = db["match_summaries"]
+    if match.get("status") == "completed":
+        doc = compute_match_summary_doc(match)
+        await col.update_one({"matchId": match_id}, {"$set": doc}, upsert=True)
+    elif was_completed:
+        await col.delete_one({"matchId": match_id})

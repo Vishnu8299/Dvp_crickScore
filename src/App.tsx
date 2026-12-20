@@ -8,6 +8,7 @@ import { ToastProvider } from './context/ToastContext';
 import { AdminPage } from './pages/AdminPage';
 import { LivePage } from './pages/LivePage';
 import { MatchSummaryPage } from './pages/MatchSummaryPage';
+import { NotFoundPage } from './pages/NotFoundPage';
 import { OverlayPage } from './pages/OverlayPage';
 import { PlayerDetailPage } from './pages/PlayerDetailPage';
 import { PointsPage } from './pages/PointsPage';
@@ -48,6 +49,7 @@ export function App() {
                       </RequireAllowedScorer>
                     }
                   />
+                  <Route path="*" element={<NotFoundPage />} />
                 </Route>
                 <Route path="/overlay" element={<OverlayPage />} />
                 <Route path="/overlay/:matchId" element={<OverlayPage />} />

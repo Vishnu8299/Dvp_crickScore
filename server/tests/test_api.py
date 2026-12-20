@@ -27,13 +27,23 @@ class FakeCollection:
             if k == "$or":
                 if not any(self._matches(doc, sub) for sub in v):
                     return False
+            elif isinstance(v, dict) and "$in" in v:
+                if doc.get(k) not in v["$in"]:
+                    return False
             else:
                 if doc.get(k) != v:
                     return False
         return True
 
-    def find(self, query: dict):
+    def find(self, query: dict, projection: dict | None = None):
         matched = [d for d in self.docs if self._matches(d, query)]
+        if projection:
+            excluded = {k for k, flag in projection.items() if flag == 0}
+            if excluded:
+                matched = [
+                    {k: val for k, val in d.items() if k not in excluded}
+                    for d in matched
+                ]
         return FakeCursor(matched)
 
     async def find_one(self, query: dict):
@@ -1082,6 +1092,64 @@ def test_lifespan_does_not_block_port_binding_on_slow_db(monkeypatch):
             assert tc.get("/health").status_code == 200
     finally:
         set_database_override(None)
+
+
+def test_root_route_summary_upsert_and_scoped_sync(client: TestClient):
+    import asyncio
+    from app.match_summary import sync_match_summaries, sync_single_match_summary
+    from app.player_history import sync_player_history
+
+    root_res = client.get("/")
+    assert root_res.status_code == 200
+    assert root_res.json() == {
+        "service": "dvppl-api",
+        "status": "ok",
+        "health": "/health",
+    }
+
+    headers = {"Authorization": "Bearer valid-allowed"}
+    client.post("/api/admin/seed", headers=headers)
+
+    # Complete match-3 on the final ball or end-match, then undo last ball -> summary created & deleted
+    m3 = client.get("/api/matches/match-3").json()
+    b_res = client.post(
+        "/api/matches/match-3/ball",
+        headers=headers,
+        json={"runsOffBat": 1, "version": m3["version"]},
+    )
+    assert b_res.status_code == 200
+
+    end_res = client.post(
+        "/api/matches/match-3/end-match",
+        headers=headers,
+        json={"version": b_res.json()["version"]},
+    )
+    assert end_res.status_code == 200
+    assert client.get("/api/matches/match-3/summary").status_code == 200
+
+    # Undo reverts completed match back to live and deletes match_summaries entry
+    undo_res = client.post(
+        "/api/matches/match-3/undo",
+        headers=headers,
+        json={"version": end_res.json()["version"]},
+    )
+    assert undo_res.status_code == 200
+    assert client.get("/api/matches/match-3/summary").status_code == 404
+
+    # Re-sync summaries uses upsert cleanly without duplicating match-1 / match-2
+    from app.db import get_database
+
+    db = get_database()
+    asyncio.run(sync_match_summaries(db))
+    asyncio.run(sync_single_match_summary(db, client.get("/api/matches/match-1").json()))
+    m1_summaries = [d for d in db["match_summaries"].docs if d["matchId"] == "match-1"]
+    assert len(m1_summaries) == 1
+
+    # Scoped player_history sync leaves unrelated teams untouched
+    scoped = asyncio.run(sync_player_history(db, team_ids=["team-dva", "team-lga"]))
+    assert all(d["teamId"] in {"team-dva", "team-lga"} for d in scoped)
+    assert client.get("/api/players/mop-p1/history").status_code == 200
+
 
 
 

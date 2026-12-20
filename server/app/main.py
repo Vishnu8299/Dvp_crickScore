@@ -21,7 +21,7 @@ from pymongo import ReturnDocument
 from .auth import require_allowed_scorer
 from .config import get_cors_origins, get_safe_config_summary
 from .db import close_client, ensure_indexes, get_database
-from .match_summary import sync_match_summaries
+from .match_summary import sync_match_summaries, sync_single_match_summary
 from .player_history import sync_player_history
 from .pubsub import broker, sanitize_match_full, to_match_summary
 from .sample_seed import get_seed_data, parse_starts_at
@@ -211,6 +211,11 @@ app.add_middleware(
 )
 
 
+@app.get("/")
+async def root() -> dict[str, str]:
+    return {"service": "dvppl-api", "status": "ok", "health": "/health"}
+
+
 @app.get("/health")
 async def health() -> Response:
     db = get_database()
@@ -382,27 +387,32 @@ async def stream_matches() -> StreamingResponse:
         key=lambda m: int(m.get("matchNumber", 0)),
     )
     live_ids = [m["id"] for m in initial_list if m.get("status") == "live"]
-    initial_view_events: list[str] = []
-    for lid in live_ids:
-        vdoc = await db["match_views"].find_one({"matchId": lid})
-        t_views = int(vdoc.get("totalViews", 0)) if vdoc else 0
-        initial_view_events.append(
-            broker.format_sse(
-                "viewers",
-                {
-                    "matchId": lid,
-                    "totalViews": t_views,
-                    "liveViewers": max(1, broker.active_viewer_count(lid)),
-                },
-            )
+    views_by_match: dict[str, int] = {}
+    if live_ids:
+        view_docs = (
+            await db["match_views"]
+            .find({"matchId": {"$in": live_ids}})
+            .to_list(length=len(live_ids))
         )
+        views_by_match = {
+            str(v.get("matchId", "")): int(v.get("totalViews", 0))
+            for v in view_docs
+        }
 
     async def event_generator():
         q = broker.subscribe_list()
         try:
             yield broker.format_sse("init", initial_list)
-            for v_ev in initial_view_events:
-                yield v_ev
+            for lid in live_ids:
+                t_views = views_by_match.get(lid, 0)
+                yield broker.format_sse(
+                    "viewers",
+                    {
+                        "matchId": lid,
+                        "totalViews": t_views,
+                        "liveViewers": max(1, broker.active_viewer_count(lid)),
+                    },
+                )
             while not broker.is_closed:
                 try:
                     msg = await asyncio.wait_for(q.get(), timeout=15.0)
@@ -899,6 +909,7 @@ async def _atomic_update_match(
     current_version: int,
     set_fields: dict[str, Any],
     unset_fields: dict[str, Any] | None = None,
+    previous_status: str | None = None,
 ) -> dict[str, Any]:
     update_doc: dict[str, Any] = {
         "$set": set_fields,
@@ -918,9 +929,14 @@ async def _atomic_update_match(
             detail="Concurrent modification detected. Refresh and retry.",
         )
     broker.publish_match(updated)
+    team_ids = [str(updated.get("teamAId", "")), str(updated.get("teamBId", ""))]
     await asyncio.gather(
-        sync_player_history(db),
-        sync_match_summaries(db),
+        sync_player_history(db, team_ids=team_ids),
+        sync_single_match_summary(
+            db,
+            updated,
+            was_completed=(previous_status == "completed"),
+        ),
     )
     return sanitize_match_full(updated)
 
@@ -1188,6 +1204,7 @@ async def undo_ball_endpoint(
             "balls": balls,
         },
         unset_fields={"result": "", "winnerTeamId": ""},
+        previous_status=match.get("status"),
     )
 
 

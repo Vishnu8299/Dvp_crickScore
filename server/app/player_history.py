@@ -307,17 +307,51 @@ def _comparable_player_doc(doc: dict[str, Any]) -> dict[str, Any]:
     return {k: v for k, v in doc.items() if k not in ("_id", "updatedAt")}
 
 
-async def sync_player_history(db: Any) -> list[dict[str, Any]]:
+async def sync_player_history(
+    db: Any,
+    team_ids: list[str] | None = None,
+) -> list[dict[str, Any]]:
     """
     Recompute and persist changed player career stats and match-by-match histories
     into the MongoDB `player_history` collection using parallel reads/writes.
+
+    When `team_ids` is provided, scope reads and writes to those teams and their
+    matches (excluding heavy ball/snapshot arrays) to keep live ball scoring fast.
     """
-    teams, matches, existing_docs = await asyncio.gather(
-        db["teams"].find({}).to_list(length=500),
-        db["matches"].find({}).to_list(length=1000),
-        db["player_history"].find({}).to_list(length=5000),
-    )
-    docs = compute_player_history_docs(teams, matches)
+    scoped_ids = [tid for tid in (team_ids or []) if tid]
+    if scoped_ids:
+        scoped_set = set(scoped_ids)
+        teams, matches, existing_docs = await asyncio.gather(
+            db["teams"].find({"id": {"$in": scoped_ids}}).to_list(length=500),
+            db["matches"]
+            .find(
+                {
+                    "$or": [
+                        {"teamAId": {"$in": scoped_ids}},
+                        {"teamBId": {"$in": scoped_ids}},
+                    ]
+                },
+                {"balls": 0, "inningsSnapshots": 0},
+            )
+            .to_list(length=1000),
+            db["player_history"]
+            .find({"teamId": {"$in": scoped_ids}})
+            .to_list(length=5000),
+        )
+        docs = [
+            d
+            for d in compute_player_history_docs(teams, matches)
+            if d.get("teamId") in scoped_set
+        ]
+    else:
+        teams, matches, existing_docs = await asyncio.gather(
+            db["teams"].find({}).to_list(length=500),
+            db["matches"]
+            .find({}, {"balls": 0, "inningsSnapshots": 0})
+            .to_list(length=1000),
+            db["player_history"].find({}).to_list(length=5000),
+        )
+        docs = compute_player_history_docs(teams, matches)
 
     col = db["player_history"]
     existing_by_id = {
