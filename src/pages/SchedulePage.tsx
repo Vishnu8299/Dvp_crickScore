@@ -4,7 +4,13 @@ import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
 import { LoadingSkeleton } from '../components/LoadingSkeleton';
 import { MatchCard } from '../components/MatchCard';
-import { useMatches, type Match, type MatchStatus } from '../data/api';
+import {
+  resolveMatchSeasonId,
+  useMatches,
+  useSeasons,
+  type Match,
+  type MatchStatus,
+} from '../data/api';
 
 type FilterOption = 'all' | MatchStatus;
 
@@ -34,21 +40,32 @@ function getDateKey(iso: string): string {
 
 export function SchedulePage() {
   const { matches, loading, error } = useMatches();
+  const { seasons } = useSeasons();
   const [filter, setFilter] = useState<FilterOption>('all');
+  const [seasonFilter, setSeasonFilter] = useState<string>('all');
+
+  const seasonMatches = useMemo(() => {
+    if (seasonFilter === 'all' || seasons.length === 0) return matches;
+    return matches.filter(
+      (m) => resolveMatchSeasonId(m, seasons) === seasonFilter,
+    );
+  }, [matches, seasonFilter, seasons]);
 
   const counts = useMemo(
     () => ({
-      all: matches.length,
-      live: matches.filter((m) => m.status === 'live').length,
-      upcoming: matches.filter((m) => m.status === 'upcoming').length,
-      completed: matches.filter((m) => m.status === 'completed').length,
+      all: seasonMatches.length,
+      live: seasonMatches.filter((m) => m.status === 'live').length,
+      upcoming: seasonMatches.filter((m) => m.status === 'upcoming').length,
+      completed: seasonMatches.filter((m) => m.status === 'completed').length,
     }),
-    [matches],
+    [seasonMatches],
   );
 
   const groupedByDate = useMemo(() => {
     const filtered =
-      filter === 'all' ? matches : matches.filter((m) => m.status === filter);
+      filter === 'all'
+        ? seasonMatches
+        : seasonMatches.filter((m) => m.status === filter);
 
     const sorted = [...filtered].sort(
       (a, b) =>
@@ -70,7 +87,7 @@ export function SchedulePage() {
       group.matches.push(match);
     }
     return groups;
-  }, [matches, filter]);
+  }, [seasonMatches, filter]);
 
   if (loading) {
     return <LoadingSkeleton lines={4} />;
@@ -138,6 +155,43 @@ export function SchedulePage() {
         </div>
       </div>
 
+      {seasons.length > 1 && (
+        <div
+          className="flex flex-wrap items-center gap-2"
+          role="group"
+          aria-label="Filter schedule by season"
+        >
+          <button
+            type="button"
+            onClick={() => setSeasonFilter('all')}
+            className={`rounded-xl px-3 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
+              seasonFilter === 'all'
+                ? 'bg-straw text-deep-green shadow-sm'
+                : 'border border-deep-green/15 bg-white text-deep-green/75 hover:border-deep-green/35 dark:border-straw/20 dark:bg-[#0B2D22] dark:text-chalk/75'
+            }`}
+          >
+            All Seasons
+          </button>
+          {seasons.map((s) => {
+            const active = seasonFilter === s.id;
+            return (
+              <button
+                key={s.id}
+                type="button"
+                onClick={() => setSeasonFilter(s.id)}
+                className={`rounded-xl px-3 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
+                  active
+                    ? 'bg-straw text-deep-green shadow-sm'
+                    : 'border border-deep-green/15 bg-white text-deep-green/75 hover:border-deep-green/35 dark:border-straw/20 dark:bg-[#0B2D22] dark:text-chalk/75'
+                }`}
+              >
+                {s.name} ({s.year})
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {groupedByDate.length === 0 ? (
         <EmptyState
           title={`No ${filter === 'all' ? '' : `${filter} `}matches`}
@@ -176,7 +230,16 @@ export function SchedulePage() {
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ duration: 0.2, delay: Math.min(idx * 0.04, 0.2) }}
                   >
-                    <MatchCard match={match} />
+                    <MatchCard
+                      match={match}
+                      seasonLabel={
+                        seasons.length > 1
+                          ? seasons.find(
+                              (s) => s.id === resolveMatchSeasonId(match, seasons),
+                            )?.name
+                          : undefined
+                      }
+                    />
                   </motion.div>
                 ))}
               </div>

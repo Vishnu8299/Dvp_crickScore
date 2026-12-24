@@ -6,6 +6,7 @@ import { TeamBadge } from './TeamBadge';
 
 interface MatchCardProps {
   match: Match;
+  seasonLabel?: string;
 }
 
 function formatTime(iso: string): string {
@@ -24,7 +25,7 @@ function getTeamInningsScore(match: Match, teamId: string) {
   };
 }
 
-export function MatchCard({ match }: MatchCardProps) {
+export function MatchCard({ match, seasonLabel }: MatchCardProps) {
   const isLive = match.status === 'live';
   const isCompleted = match.status === 'completed';
 
@@ -55,6 +56,11 @@ export function MatchCard({ match }: MatchCardProps) {
           <span className="rounded-md bg-deep-green/10 px-2 py-0.5 font-scoreboard text-sm font-bold text-deep-green dark:bg-black/30 dark:text-straw">
             {formatTime(match.startTime)}
           </span>
+          {seasonLabel && (
+            <span className="rounded-md bg-straw/25 px-2 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-wider text-deep-green dark:bg-straw/15 dark:text-straw">
+              {seasonLabel}
+            </span>
+          )}
           <span className="uppercase tracking-wider">
             Match {match.matchNumber}
           </span>

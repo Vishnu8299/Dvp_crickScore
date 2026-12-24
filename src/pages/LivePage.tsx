@@ -19,8 +19,8 @@ import {
   formatRunRate,
   useLiveMatch,
   useMatches,
+  useSeasonData,
   useTeams,
-  useTournamentStats,
   type Match,
 } from '../data/api';
 
@@ -315,7 +315,7 @@ export function LivePage() {
   const { teams } = useTeams();
   const { liveMatch, lastCompletedMatch, nextMatch, loading, error } =
     useLiveMatch();
-  const { stats: tournamentStats } = useTournamentStats();
+  const { season: activeSeason, stats: tournamentStats } = useSeasonData();
   const [flash, setFlash] = useState<FlashEvent | null>(null);
   const [liveTab, setLiveTab] = useState<'live' | 'scorecard' | 'overs'>('live');
   const [selectedCompletedId, setSelectedCompletedId] = useState<string | null>(
@@ -451,7 +451,11 @@ export function LivePage() {
 
         <AwardsSpotlight
           title="Tournament Leaders"
-          subtitle="DVPPL Cricket Overall"
+          subtitle={
+            activeSeason
+              ? `DVPPL ${activeSeason.name} (${activeSeason.year})`
+              : 'DVPPL Cricket Overall'
+          }
           mvpLabel="Man of the Tournament"
           mvp={tournamentStats.awards.manOfTheTournament}
           bestBatter={tournamentStats.awards.bestBatter}
@@ -853,7 +857,11 @@ export function LivePage() {
 
       <AwardsSpotlight
         title="Tournament Leaders"
-        subtitle="DVPPL Cricket Overall"
+        subtitle={
+          activeSeason
+            ? `DVPPL ${activeSeason.name} (${activeSeason.year})`
+            : 'DVPPL Cricket Overall'
+        }
         mvpLabel="Man of the Tournament"
         mvp={tournamentStats.awards.manOfTheTournament}
         bestBatter={tournamentStats.awards.bestBatter}

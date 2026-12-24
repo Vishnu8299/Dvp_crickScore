@@ -153,8 +153,21 @@ export interface Innings {
 
 export type MatchStatus = 'completed' | 'live' | 'upcoming';
 
+export type SeasonStatus = 'active' | 'upcoming' | 'completed';
+
+export interface Season {
+  id: string;
+  name: string;
+  year: number;
+  status: SeasonStatus;
+  description?: string;
+  teamIds?: string[];
+  createdAt?: string;
+}
+
 export interface Match {
   id: string;
+  seasonId?: string;
   matchNumber: number;
   stage: string;
   status: MatchStatus;
@@ -176,6 +189,7 @@ export interface Match {
 
 export interface PlayerHistoryMatch {
   matchId: string;
+  seasonId?: string;
   matchNumber: number;
   stage: string;
   status: MatchStatus;
@@ -277,6 +291,7 @@ export interface MatchSummaryInnings {
 
 export interface MatchSummary {
   matchId: string;
+  seasonId?: string;
   matchNumber: number;
   stage: string;
   venue: string;

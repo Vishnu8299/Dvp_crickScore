@@ -1,4 +1,4 @@
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { MotionConfig } from 'framer-motion';
 import { Layout } from './components/Layout';
 import { RequireAllowedScorer } from './components/RequireAllowedScorer';
@@ -11,11 +11,11 @@ import { MatchSummaryPage } from './pages/MatchSummaryPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { OverlayPage } from './pages/OverlayPage';
 import { PlayerDetailPage } from './pages/PlayerDetailPage';
-import { PointsPage } from './pages/PointsPage';
 import { SchedulePage } from './pages/SchedulePage';
 import { ScorerPage } from './pages/ScorerPage';
 import { TeamDetailPage } from './pages/TeamDetailPage';
 import { TeamsPage } from './pages/TeamsPage';
+import { TournamentPage } from './pages/TournamentPage';
 
 export function App() {
   return (
@@ -28,7 +28,15 @@ export function App() {
                 <Route element={<Layout />}>
                   <Route path="/" element={<LivePage />} />
                   <Route path="/schedule" element={<SchedulePage />} />
-                  <Route path="/points" element={<PointsPage />} />
+                  <Route path="/tournament" element={<TournamentPage />} />
+                  <Route
+                    path="/tournament/:seasonId"
+                    element={<TournamentPage />}
+                  />
+                  <Route
+                    path="/points"
+                    element={<Navigate to="/tournament" replace />}
+                  />
                   <Route path="/teams" element={<TeamsPage />} />
                   <Route path="/teams/:teamId" element={<TeamDetailPage />} />
                   <Route path="/players/:playerId" element={<PlayerDetailPage />} />

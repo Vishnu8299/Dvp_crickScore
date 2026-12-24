@@ -6,7 +6,7 @@ import { SponsorSlot } from './SponsorSlot';
 const NAV_ITEMS = [
   { to: '/', label: 'Live', end: true },
   { to: '/schedule', label: 'Schedule' },
-  { to: '/points', label: 'Points' },
+  { to: '/tournament', label: 'Tournament' },
   { to: '/teams', label: 'Teams' },
 ];
 

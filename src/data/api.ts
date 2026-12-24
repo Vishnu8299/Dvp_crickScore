@@ -28,13 +28,26 @@ import {
 } from '../engine/scoring';
 import { computeStandings, formatNrr } from '../engine/standings';
 import {
+  DEFAULT_SEASON_ID,
+  filterMatchesBySeason,
+  getDefaultActiveSeason,
+  getSeasonTeams,
+  resolveMatchSeasonId,
+  sortSeasons,
+} from '../engine/seasons';
+import {
   computeMatchAwards,
   computeTournamentStats,
   type BatterAward,
+  type BestBowlingHero,
   type BowlerAward,
   type ExtrasBreakdown,
+  type HighestScoreHero,
   type MatchAwards,
+  type MatchMotmHero,
   type MvpAward,
+  type SeasonHeroes,
+  type SeasonMilestoneHero,
   type TeamBattingComparison,
   type TournamentAwards,
   type TournamentStats,
@@ -54,6 +67,8 @@ import type {
   PlayerHistory,
   PlayerHistoryMatch,
   PlayerRole,
+  Season,
+  SeasonStatus,
   Team,
   TeamStanding,
   WicketType,
@@ -66,6 +81,8 @@ export {
   computeMatchAwards,
   computeProjectedScore,
   computeRunsNeeded,
+  DEFAULT_SEASON_ID,
+  filterMatchesBySeason,
   formatNeedBannerText,
   formatNrr,
   formatOverlayName,
@@ -73,8 +90,10 @@ export {
   formatRequiredRate,
   formatRunRate,
   formatWonByText,
+  getDefaultActiveSeason,
   getEligibleBowlers,
   getOverlayOverSummary,
+  getSeasonTeams,
   getTeamColor,
   getTeamShortCode,
   isFreeHitDelivery,
@@ -82,20 +101,25 @@ export {
   MAX_OVERS_PER_BOWLER,
   MAX_OVERS_PER_INNINGS,
   resolveDeliveryAllocation,
+  resolveMatchSeasonId,
   shiftHexColor,
+  sortSeasons,
 };
 export type {
   BallEvent,
   BallInput,
   BatterAward,
+  BestBowlingHero,
   BowlerAward,
   DeliveryAllocation,
   DeliveryType,
   ExtrasBreakdown,
   FallOfWicket,
+  HighestScoreHero,
   Innings,
   Match,
   MatchAwards,
+  MatchMotmHero,
   MatchStatus,
   MatchSummary,
   MatchSummaryInnings,
@@ -104,6 +128,10 @@ export type {
   PlayerHistory,
   PlayerHistoryMatch,
   PlayerRole,
+  Season,
+  SeasonHeroes,
+  SeasonMilestoneHero,
+  SeasonStatus,
   Team,
   TeamBattingComparison,
   TeamStanding,
@@ -142,6 +170,7 @@ type Listener = () => void;
 
 const matchesListeners = new Set<Listener>();
 const teamsListeners = new Set<Listener>();
+const seasonsListeners = new Set<Listener>();
 const statusListeners = new Set<Listener>();
 const viewsListeners = new Set<Listener>();
 
@@ -169,6 +198,14 @@ let teamsError: string | null = null;
 let teamsRetryAttempt = 0;
 let teamsRetryTimer: ReturnType<typeof setTimeout> | null = null;
 let teamsFetching = false;
+
+let seasonsCache: Season[] = [];
+let seasonsLoading = true;
+let seasonsError: string | null = null;
+let seasonsStarted = false;
+let seasonsRetryAttempt = 0;
+let seasonsRetryTimer: ReturnType<typeof setTimeout> | null = null;
+let seasonsFetching = false;
 
 let reconnecting = false;
 let matchesSse: EventSource | null = null;
@@ -213,6 +250,10 @@ function notifyMatches() {
 
 function notifyTeams() {
   teamsListeners.forEach((l) => l());
+}
+
+function notifySeasons() {
+  seasonsListeners.forEach((l) => l());
 }
 
 function notifyStatus() {
@@ -336,6 +377,9 @@ function connectMatchesListSse() {
     if (teamsError) {
       void fetchInitialTeams();
     }
+    if (seasonsError) {
+      void fetchInitialSeasons();
+    }
     void flushOfflineQueue();
   };
 
@@ -392,6 +436,20 @@ function connectMatchesListSse() {
         matchSyncChannel.postMessage({ type: 'delete', id: payload.id });
       }
       notifyMatches();
+    } catch {
+      // Ignore malformed SSE payload
+    }
+  });
+
+  es.addEventListener('seasons_update', (evt) => {
+    try {
+      const payload = JSON.parse((evt as MessageEvent).data) as Season[];
+      if (Array.isArray(payload)) {
+        seasonsCache = sortSeasons(payload);
+        seasonsLoading = false;
+        seasonsError = null;
+        notifySeasons();
+      }
     } catch {
       // Ignore malformed SSE payload
     }
@@ -517,6 +575,54 @@ function ensureTeamsSubscription() {
   }
   teamsStarted = true;
   void fetchInitialTeams();
+}
+
+async function fetchInitialSeasons() {
+  if (seasonsFetching) return;
+  seasonsFetching = true;
+  try {
+    const res = await fetch(`${API_URL}/api/seasons`);
+    if (!res.ok) {
+      throw new Error(`Server error (${res.status}) loading seasons.`);
+    }
+    seasonsCache = sortSeasons((await res.json()) as Season[]);
+    seasonsLoading = false;
+    seasonsError = null;
+    seasonsRetryAttempt = 0;
+    if (seasonsRetryTimer) {
+      clearTimeout(seasonsRetryTimer);
+      seasonsRetryTimer = null;
+    }
+    notifySeasons();
+  } catch (err) {
+    seasonsLoading = false;
+    seasonsError =
+      err instanceof Error
+        ? err.message
+        : 'Could not reach the DVPPL API server.';
+    notifySeasons();
+    if (seasonsListeners.size > 0 && typeof setTimeout !== 'undefined') {
+      const delay = Math.min(30000, 1500 * 2 ** seasonsRetryAttempt);
+      seasonsRetryAttempt += 1;
+      if (seasonsRetryTimer) clearTimeout(seasonsRetryTimer);
+      seasonsRetryTimer = setTimeout(() => {
+        void fetchInitialSeasons();
+      }, delay);
+    }
+  } finally {
+    seasonsFetching = false;
+  }
+}
+
+function ensureSeasonsSubscription() {
+  if (seasonsStarted) {
+    if (seasonsError) {
+      void fetchInitialSeasons();
+    }
+    return;
+  }
+  seasonsStarted = true;
+  void fetchInitialSeasons();
 }
 
 async function getAuthHeaders(): Promise<Record<string, string>> {
@@ -966,10 +1072,51 @@ export async function removePlayer(
   await fetchInitialTeams();
 }
 
+export async function addSeason(input: {
+  name: string;
+  year: number;
+  status: SeasonStatus;
+  description?: string;
+  teamIds?: string[];
+}): Promise<Season> {
+  const created = await apiRequest<Season>('/api/seasons', {
+    method: 'POST',
+    body: input,
+  });
+  await fetchInitialSeasons();
+  return created;
+}
+
+export async function updateSeason(
+  seasonId: string,
+  input: {
+    name: string;
+    year: number;
+    status: SeasonStatus;
+    description?: string;
+    teamIds?: string[];
+  },
+): Promise<Season> {
+  const updated = await apiRequest<Season>(`/api/seasons/${seasonId}`, {
+    method: 'PUT',
+    body: input,
+  });
+  await fetchInitialSeasons();
+  return updated;
+}
+
+export async function removeSeason(seasonId: string): Promise<void> {
+  await apiRequest<{ deleted: boolean }>(`/api/seasons/${seasonId}`, {
+    method: 'DELETE',
+  });
+  await fetchInitialSeasons();
+}
+
 export async function addMatch(input: {
   teamAId: string;
   teamBId: string;
   startTime: string;
+  seasonId?: string;
   venue?: string;
   stage?: string;
 }): Promise<Match | null> {
@@ -987,6 +1134,7 @@ export async function updateMatch(
     teamAId: string;
     teamBId: string;
     startTime: string;
+    seasonId?: string;
     venue?: string;
     stage?: string;
   },
@@ -1012,7 +1160,11 @@ export async function removeMatch(matchId: string): Promise<void> {
 
 export async function seedSampleData(): Promise<void> {
   await apiRequest('/api/admin/seed', { method: 'POST' });
-  await Promise.all([fetchInitialTeams(), fetchInitialMatches()]);
+  await Promise.all([
+    fetchInitialSeasons(),
+    fetchInitialTeams(),
+    fetchInitialMatches(),
+  ]);
 }
 
 // ============================================================================
@@ -1118,6 +1270,81 @@ export function useTeams() {
     teams: teamsCache,
     loading: teamsLoading,
     error: teamsError,
+  };
+}
+
+export function useSeasons() {
+  const [, setVersion] = useState(0);
+
+  useEffect(() => {
+    const listener = () => setVersion((v) => v + 1);
+    seasonsListeners.add(listener);
+    ensureSeasonsSubscription();
+    setVersion((v) => v + 1);
+    return () => {
+      seasonsListeners.delete(listener);
+    };
+  }, []);
+
+  const activeSeason = getDefaultActiveSeason(seasonsCache);
+
+  return {
+    seasons: seasonsCache,
+    activeSeason,
+    loading: seasonsLoading,
+    error: seasonsError,
+  };
+}
+
+export function useSeasonData(seasonId?: string) {
+  const {
+    seasons,
+    activeSeason,
+    loading: seasonsLoadingState,
+    error: seasonsErrorState,
+  } = useSeasons();
+  const { matches, loading: matchesLoading, error: matchesError } = useMatches();
+  const { teams, loading: teamsLoading, error: teamsError } = useTeams();
+
+  const selectedSeason = useMemo(() => {
+    if (seasons.length === 0) return null;
+    if (seasonId) {
+      const exact = seasons.find((s) => s.id === seasonId);
+      if (exact) return exact;
+    }
+    return activeSeason ?? seasons[0];
+  }, [seasons, activeSeason, seasonId]);
+
+  const seasonMatches = useMemo(() => {
+    if (!selectedSeason) return matches;
+    return filterMatchesBySeason(matches, selectedSeason.id, seasons);
+  }, [matches, selectedSeason, seasons]);
+
+  const seasonTeams = useMemo(
+    () => getSeasonTeams(teams, selectedSeason, seasonMatches, seasons),
+    [teams, selectedSeason, seasonMatches, seasons],
+  );
+
+  const standings = useMemo(
+    () => computeStandings(seasonTeams, seasonMatches),
+    [seasonTeams, seasonMatches],
+  );
+
+  const stats = useMemo(
+    () => computeTournamentStats(seasonTeams, seasonMatches),
+    [seasonTeams, seasonMatches],
+  );
+
+  return {
+    seasons,
+    season: selectedSeason,
+    matches: seasonMatches,
+    teams: seasonTeams,
+    allTeams: teams,
+    standings,
+    stats,
+    loading: seasonsLoadingState || matchesLoading || teamsLoading,
+    error: seasonsErrorState ?? matchesError ?? teamsError,
   };
 }
 

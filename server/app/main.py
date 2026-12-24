@@ -9,6 +9,7 @@ import re
 import time
 import uuid
 from contextlib import asynccontextmanager
+from datetime import datetime, timezone
 from typing import Any, Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Response, status
@@ -97,6 +98,7 @@ class MatchCreate(BaseModel):
     teamAId: str = Field(min_length=1)
     teamBId: str = Field(min_length=1)
     startTime: str = Field(min_length=1)
+    seasonId: str | None = None
     venue: str | None = None
     stage: str | None = None
 
@@ -105,8 +107,25 @@ class MatchUpdate(BaseModel):
     teamAId: str = Field(min_length=1)
     teamBId: str = Field(min_length=1)
     startTime: str = Field(min_length=1)
+    seasonId: str | None = None
     venue: str | None = None
     stage: str | None = None
+
+
+class SeasonCreate(BaseModel):
+    name: str = Field(min_length=1)
+    year: int = Field(ge=2000, le=2100)
+    status: Literal["active", "upcoming", "completed"] = "upcoming"
+    description: str | None = None
+    teamIds: list[str] = Field(default_factory=list)
+
+
+class SeasonUpdate(BaseModel):
+    name: str = Field(min_length=1)
+    year: int = Field(ge=2000, le=2100)
+    status: Literal["active", "upcoming", "completed"] = "upcoming"
+    description: str | None = None
+    teamIds: list[str] = Field(default_factory=list)
 
 
 class StartMatchPayload(BaseModel):
@@ -166,14 +185,70 @@ if not logger.handlers:
     )
 
 
+DEFAULT_SEASON_ID = "season-5"
+
+
+def _sort_seasons(seasons: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return sorted(
+        seasons,
+        key=lambda s: (
+            int(s.get("year", 0)),
+            str(s.get("createdAt", "")),
+            str(s.get("name", "")),
+        ),
+    )
+
+
+async def _ensure_default_season(db: Any) -> list[dict[str, Any]]:
+    existing = await db["seasons"].find({}).to_list(length=200)
+    if existing:
+        return _sort_seasons([_sanitize_team(s) for s in existing])
+
+    team_docs = await db["teams"].find({}).to_list(length=500)
+    default_season = {
+        "id": DEFAULT_SEASON_ID,
+        "name": "Season 5",
+        "year": 2026,
+        "status": "active",
+        "description": "Official T10 Village Cricket League — 2026",
+        "teamIds": [str(t["id"]) for t in team_docs if t.get("id")],
+        "createdAt": datetime.now(timezone.utc).isoformat(),
+    }
+    try:
+        await db["seasons"].update_one(
+            {"id": DEFAULT_SEASON_ID},
+            {"$setOnInsert": default_season},
+            upsert=True,
+        )
+    except Exception:
+        if await db["seasons"].count_documents({"id": DEFAULT_SEASON_ID}) == 0:
+            await db["seasons"].update_one(
+                {"id": DEFAULT_SEASON_ID},
+                {"$set": default_season},
+                upsert=True,
+            )
+    refreshed = await db["seasons"].find({}).to_list(length=200)
+    return _sort_seasons([_sanitize_team(s) for s in refreshed])
+
+
+async def _get_active_or_default_season_id(db: Any) -> str:
+    seasons = await _ensure_default_season(db)
+    active = next((s for s in seasons if s.get("status") == "active"), None)
+    if active:
+        return str(active["id"])
+    return str(seasons[0]["id"]) if seasons else DEFAULT_SEASON_ID
+
+
 async def _run_startup_tasks() -> None:
     try:
         await ensure_indexes()
     except Exception as exc:
         logger.warning("Startup index build skipped or failed: %s", exc)
     try:
-        await sync_player_history(get_database())
-        await sync_match_summaries(get_database())
+        db = get_database()
+        await _ensure_default_season(db)
+        await sync_player_history(db)
+        await sync_match_summaries(db)
     except Exception as exc:
         logger.warning("Startup sync skipped or failed: %s", type(exc).__name__)
 
@@ -237,6 +312,13 @@ async def health() -> Response:
 # ============================================================================
 # Public Read Endpoints
 # ============================================================================
+
+@app.get("/api/seasons")
+async def list_seasons(if_none_match: str | None = Header(default=None)) -> Response:
+    db = get_database()
+    seasons = await _ensure_default_season(db)
+    return _etag_response(seasons, if_none_match)
+
 
 @app.get("/api/teams")
 async def list_teams(if_none_match: str | None = Header(default=None)) -> Response:
@@ -496,9 +578,153 @@ async def seed_database() -> dict[str, Any]:
         for m in matches:
             broker.publish_match(m)
 
+    seed_team_ids = [str(t["id"]) for t in teams]
+    seasons = await _ensure_default_season(db)
+    s5 = next((s for s in seasons if s.get("id") == DEFAULT_SEASON_ID), None)
+    if s5 is not None:
+        merged_ids = list(dict.fromkeys([*(s5.get("teamIds") or []), *seed_team_ids]))
+        await db["seasons"].update_one(
+            {"id": DEFAULT_SEASON_ID},
+            {"$set": {"teamIds": merged_ids}},
+        )
+        updated_seasons = await _ensure_default_season(db)
+        broker.publish_seasons(updated_seasons)
+
     await sync_player_history(db)
     await sync_match_summaries(db)
     return {"seededTeams": len(teams), "seededMatches": len(matches)}
+
+
+def _slugify_season_id(name: str, year: int) -> str:
+    slug = re.sub(r"[^a-z0-9]+", "-", name.strip().lower()).strip("-")
+    base = slug or f"season-{year}"
+    return base[:40]
+
+
+@app.post("/api/seasons", dependencies=[Depends(require_allowed_scorer)])
+async def create_season(payload: SeasonCreate) -> dict[str, Any]:
+    db = get_database()
+    name = payload.name.strip()
+    if not name:
+        raise HTTPException(status_code=400, detail="Season name is required.")
+
+    existing = await _ensure_default_season(db)
+    if any(s["name"].strip().lower() == name.lower() for s in existing):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Season '{name}' already exists.",
+        )
+
+    candidate_id = _slugify_season_id(name, payload.year)
+    if any(s["id"] == candidate_id for s in existing):
+        candidate_id = f"{candidate_id}-{int(time.time()) % 10000}"
+
+    if payload.status == "active":
+        for s in existing:
+            if s.get("status") == "active":
+                await db["seasons"].update_one(
+                    {"id": s["id"]},
+                    {"$set": {"status": "completed"}},
+                )
+
+    season_doc = {
+        "id": candidate_id,
+        "name": name,
+        "year": int(payload.year),
+        "status": payload.status,
+        "description": (payload.description or "").strip(),
+        "teamIds": list(dict.fromkeys([tid for tid in payload.teamIds if tid])),
+        "createdAt": datetime.now(timezone.utc).isoformat(),
+    }
+    await db["seasons"].insert_one(copy.deepcopy(season_doc))
+    updated_seasons = await _ensure_default_season(db)
+    broker.publish_seasons(updated_seasons)
+    return season_doc
+
+
+@app.put("/api/seasons/{season_id}", dependencies=[Depends(require_allowed_scorer)])
+async def update_season(season_id: str, payload: SeasonUpdate) -> dict[str, Any]:
+    db = get_database()
+    existing = await db["seasons"].find_one({"id": season_id})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Season not found.")
+
+    name = payload.name.strip()
+    if not name:
+        raise HTTPException(status_code=400, detail="Season name is required.")
+
+    all_seasons = await db["seasons"].find({}).to_list(length=200)
+    if any(
+        s["id"] != season_id and s["name"].strip().lower() == name.lower()
+        for s in all_seasons
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"Season '{name}' already exists.",
+        )
+
+    if payload.status == "active":
+        for s in all_seasons:
+            if s["id"] != season_id and s.get("status") == "active":
+                await db["seasons"].update_one(
+                    {"id": s["id"]},
+                    {"$set": {"status": "completed"}},
+                )
+
+    patch = {
+        "name": name,
+        "year": int(payload.year),
+        "status": payload.status,
+        "description": (payload.description or "").strip(),
+        "teamIds": list(dict.fromkeys([tid for tid in payload.teamIds if tid])),
+    }
+    updated = await db["seasons"].find_one_and_update(
+        {"id": season_id},
+        {"$set": patch},
+        return_document=ReturnDocument.AFTER,
+    )
+    updated_seasons = await _ensure_default_season(db)
+    broker.publish_seasons(updated_seasons)
+    return _sanitize_team(updated)
+
+
+@app.delete("/api/seasons/{season_id}", dependencies=[Depends(require_allowed_scorer)])
+async def delete_season(season_id: str) -> dict[str, bool]:
+    db = get_database()
+    existing = await db["seasons"].find_one({"id": season_id})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Season not found.")
+
+    linked_match = await db["matches"].find_one({"seasonId": season_id})
+    if linked_match or (
+        season_id == DEFAULT_SEASON_ID
+        and any(
+            not m.get("seasonId")
+            for m in await db["matches"].find({}).to_list(length=500)
+        )
+    ):
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Cannot delete a season that has matches. Delete its fixtures first.",
+        )
+
+    all_seasons = await db["seasons"].find({}).to_list(length=200)
+    if len(all_seasons) <= 1:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="At least one season must remain in the tournament.",
+        )
+
+    await db["seasons"].delete_one({"id": season_id})
+    remaining = await _ensure_default_season(db)
+    if not any(s.get("status") == "active" for s in remaining) and remaining:
+        await db["seasons"].update_one(
+            {"id": remaining[-1]["id"]},
+            {"$set": {"status": "active"}},
+        )
+        remaining = await _ensure_default_season(db)
+    broker.publish_seasons(remaining)
+    return {"deleted": True}
 
 
 def _normalize_team_color(color: str | None, fallback: str = "#0B3D2E") -> str:
@@ -536,6 +762,16 @@ async def create_team(payload: TeamCreate) -> dict[str, Any]:
         "players": [],
     }
     await db["teams"].insert_one(copy.deepcopy(team_doc))
+    # Auto-register newly created teams into the currently active season
+    seasons = await _ensure_default_season(db)
+    active_season = next((s for s in seasons if s.get("status") == "active"), None)
+    if active_season is not None:
+        next_ids = list(dict.fromkeys([*(active_season.get("teamIds") or []), team_id]))
+        await db["seasons"].update_one(
+            {"id": active_season["id"]},
+            {"$set": {"teamIds": next_ids}},
+        )
+        broker.publish_seasons(await _ensure_default_season(db))
     await sync_player_history(db)
     return team_doc
 
@@ -605,6 +841,18 @@ async def delete_team(team_id: str) -> dict[str, bool]:
         )
 
     await db["teams"].delete_one({"id": team_id})
+    seasons = await db["seasons"].find({}).to_list(length=200)
+    seasons_changed = False
+    for s in seasons:
+        t_ids = list(s.get("teamIds") or [])
+        if team_id in t_ids:
+            seasons_changed = True
+            await db["seasons"].update_one(
+                {"id": s["id"]},
+                {"$set": {"teamIds": [tid for tid in t_ids if tid != team_id]}},
+            )
+    if seasons_changed:
+        broker.publish_seasons(await _ensure_default_season(db))
     await sync_player_history(db)
     return {"deleted": True}
 
@@ -798,12 +1046,25 @@ async def create_match(payload: MatchCreate) -> dict[str, Any]:
     if not team_a or not team_b:
         raise HTTPException(status_code=404, detail="Team not found.")
 
+    seasons = await _ensure_default_season(db)
+    season_id = (payload.seasonId or "").strip()
+    if season_id:
+        if not any(s["id"] == season_id for s in seasons):
+            raise HTTPException(status_code=404, detail="Season not found.")
+    else:
+        season_id = await _get_active_or_default_season_id(db)
+
     existing_matches = await db["matches"].find({}).to_list(length=500)
-    max_num = max((int(m.get("matchNumber", 0)) for m in existing_matches), default=0)
+    season_matches = [
+        m for m in existing_matches
+        if (m.get("seasonId") or DEFAULT_SEASON_ID) == season_id
+    ]
+    max_num = max((int(m.get("matchNumber", 0)) for m in season_matches), default=0)
 
     match_id = f"match-{int(time.time() * 1000)}-{uuid.uuid4().hex[:4]}"
     match_doc: dict[str, Any] = {
         "id": match_id,
+        "seasonId": season_id,
         "matchNumber": max_num + 1,
         "stage": (payload.stage or "Group Stage").strip(),
         "status": "upcoming",
@@ -852,6 +1113,12 @@ async def update_match(match_id: str, payload: MatchUpdate) -> dict[str, Any]:
         "startTime": payload.startTime,
         "startsAt": parse_starts_at(payload.startTime),
     }
+    if payload.seasonId and payload.seasonId.strip():
+        target_season = payload.seasonId.strip()
+        seasons = await _ensure_default_season(db)
+        if not any(s["id"] == target_season for s in seasons):
+            raise HTTPException(status_code=404, detail="Season not found.")
+        patch["seasonId"] = target_season
     if payload.venue and payload.venue.strip():
         patch["venue"] = payload.venue.strip()
     if payload.stage and payload.stage.strip():

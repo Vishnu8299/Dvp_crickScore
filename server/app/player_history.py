@@ -140,6 +140,7 @@ def compute_player_history_docs(
                     pid,
                     {
                         "matchId": match_id,
+                        "seasonId": str(match.get("seasonId") or "season-5"),
                         "matchNumber": int(match.get("matchNumber", 0)),
                         "stage": str(match.get("stage", "Group Stage")),
                         "status": status,
@@ -216,6 +217,7 @@ def compute_player_history_docs(
                     pid,
                     {
                         "matchId": match_id,
+                        "seasonId": str(match.get("seasonId") or "season-5"),
                         "matchNumber": int(match.get("matchNumber", 0)),
                         "stage": str(match.get("stage", "Group Stage")),
                         "status": status,

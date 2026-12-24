@@ -19,11 +19,13 @@ import {
   getEligibleBowlers,
   recordBall,
   resolveDeliveryAllocation,
+  resolveMatchSeasonId,
   startMatch,
   startSecondInnings,
   undoLastBall,
   useConnectionStatus,
   useMatches,
+  useSeasons,
   useTeams,
   type BallInput,
   type DeliveryType,
@@ -449,6 +451,7 @@ function StartSecondInningsForm({
 export function ScorerPage() {
   const { matches, loading: matchesLoading, error: matchesError } =
     useMatches();
+  const { seasons } = useSeasons();
   const { teams, loading: teamsLoading, error: teamsError } = useTeams();
   const { reconnecting, pendingBallsCount } = useConnectionStatus();
   const { showToast } = useToast();
@@ -1221,12 +1224,19 @@ export function ScorerPage() {
           }}
           className="w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2.5 text-sm font-semibold text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
         >
-          {selectableMatches.map((m) => (
-            <option key={m.id} value={m.id}>
-              [{m.status.toUpperCase()}] Match {m.matchNumber}: {m.teamAShort} vs{' '}
-              {m.teamBShort}
-            </option>
-          ))}
+          {selectableMatches.map((m) => {
+            const sName =
+              seasons.length > 1
+                ? seasons.find((s) => s.id === resolveMatchSeasonId(m, seasons))
+                    ?.name
+                : undefined;
+            return (
+              <option key={m.id} value={m.id}>
+                [{m.status.toUpperCase()}]{sName ? ` ${sName} •` : ''} Match{' '}
+                {m.matchNumber}: {m.teamAShort} vs {m.teamBShort}
+              </option>
+            );
+          })}
           {selectedMatch && selectedMatch.status === 'completed' && (
             <option value={selectedMatch.id}>
               [COMPLETED] Match {selectedMatch.matchNumber}:{' '}

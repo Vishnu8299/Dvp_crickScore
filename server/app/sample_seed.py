@@ -643,6 +643,7 @@ def get_seed_data() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
         matches.append(
             {
                 **m,
+                "seasonId": m.get("seasonId") or "season-5",
                 "startsAt": parse_starts_at(m["startTime"]),
                 "version": 1,
                 "balls": [],

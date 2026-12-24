@@ -81,7 +81,7 @@ class FakeCollection:
                 return SimpleNamespace(modified_count=1, upserted_id=None)
         if upsert:
             new_doc = copy.deepcopy(query)
-            self._apply_update(new_doc, update)
+            self._apply_update(new_doc, update, is_insert=True)
             if "_id" not in new_doc:
                 self._seq += 1
                 new_doc["_id"] = self._seq
@@ -103,7 +103,10 @@ class FakeCollection:
                 return SimpleNamespace(deleted_count=1)
         return SimpleNamespace(deleted_count=0)
 
-    def _apply_update(self, doc: dict, update: dict):
+    def _apply_update(self, doc: dict, update: dict, is_insert: bool = False):
+        if is_insert:
+            for k, v in update.get("$setOnInsert", {}).items():
+                doc[k] = copy.deepcopy(v)
         for k, v in update.get("$set", {}).items():
             doc[k] = copy.deepcopy(v)
         for k, v in update.get("$inc", {}).items():
@@ -117,6 +120,7 @@ class FakeCollection:
 class FakeDB:
     def __init__(self):
         self.collections = {
+            "seasons": FakeCollection(),
             "teams": FakeCollection(),
             "matches": FakeCollection(),
             "player_history": FakeCollection(),
@@ -1000,6 +1004,7 @@ def test_dedupe_player_history_keeps_newest_and_survives_startup_index_error(cap
         def __init__(self):
             super().__init__()
             self.collections = {
+                "seasons": IndexAwareCollection("seasons"),
                 "teams": IndexAwareCollection("teams"),
                 "matches": IndexAwareCollection("matches"),
                 "player_history": IndexAwareCollection(
@@ -1149,6 +1154,126 @@ def test_root_route_summary_upsert_and_scoped_sync(client: TestClient):
     scoped = asyncio.run(sync_player_history(db, team_ids=["team-dva", "team-lga"]))
     assert all(d["teamId"] in {"team-dva", "team-lga"} for d in scoped)
     assert client.get("/api/players/mop-p1/history").status_code == 200
+
+
+def test_seasons_crud_match_assignment_and_sse_broadcast(client: TestClient):
+    from app.pubsub import broker
+
+    # Public read auto-bootstraps default Season 5 (2026, active)
+    initial = client.get("/api/seasons")
+    assert initial.status_code == 200
+    seasons_list = initial.json()
+    assert len(seasons_list) == 1
+    assert seasons_list[0]["id"] == "season-5"
+    assert seasons_list[0]["name"] == "Season 5"
+    assert seasons_list[0]["year"] == 2026
+    assert seasons_list[0]["status"] == "active"
+
+    # Unauthenticated season creation rejected
+    assert (
+        client.post(
+            "/api/seasons",
+            json={"name": "Season 6", "year": 2027, "status": "upcoming"},
+        ).status_code
+        == 401
+    )
+
+    headers = {"Authorization": "Bearer valid-allowed"}
+    t1 = client.post(
+        "/api/teams",
+        headers=headers,
+        json={"name": "Alpha XI", "village": "Alpha", "shortName": "ALP"},
+    ).json()
+    t2 = client.post(
+        "/api/teams",
+        headers=headers,
+        json={"name": "Beta XI", "village": "Beta", "shortName": "BET"},
+    ).json()
+
+    # Creating teams auto-adds them to currently active Season 5
+    s5_after_teams = client.get("/api/seasons").json()[0]
+    assert t1["id"] in s5_after_teams["teamIds"]
+    assert t2["id"] in s5_after_teams["teamIds"]
+
+    # Create next year's Season 6 via Admin and subscribe to SSE list channel
+    q = broker.subscribe_list()
+    try:
+        create_s6 = client.post(
+            "/api/seasons",
+            headers=headers,
+            json={
+                "name": "Season 6",
+                "year": 2027,
+                "status": "upcoming",
+                "description": "Next year 2027 edition",
+                "teamIds": [t1["id"], t2["id"]],
+            },
+        )
+        assert create_s6.status_code == 200
+        s6 = create_s6.json()
+        assert s6["name"] == "Season 6"
+        assert s6["year"] == 2027
+        assert s6["status"] == "upcoming"
+
+        sse_msg = q.get_nowait()
+        assert "event: seasons_update" in sse_msg
+        assert "Season 6" in sse_msg
+    finally:
+        broker.unsubscribe_list(q)
+
+    # Duplicate season name rejected with 409
+    assert (
+        client.post(
+            "/api/seasons",
+            headers=headers,
+            json={"name": "season 6", "year": 2027, "status": "upcoming"},
+        ).status_code
+        == 409
+    )
+
+    # Fixture scheduled for Season 6 starts at matchNumber=1 inside Season 6
+    s6_match = client.post(
+        "/api/matches",
+        headers=headers,
+        json={
+            "teamAId": t1["id"],
+            "teamBId": t2["id"],
+            "startTime": "2027-01-15T09:30:00+05:30",
+            "seasonId": s6["id"],
+        },
+    )
+    assert s6_match.status_code == 200
+    assert s6_match.json()["seasonId"] == s6["id"]
+    assert s6_match.json()["matchNumber"] == 1
+
+    # Cannot delete a season while it still has fixtures
+    del_blocked = client.delete(f"/api/seasons/{s6['id']}", headers=headers)
+    assert del_blocked.status_code == 409
+
+    # Setting Season 6 active automatically transitions Season 5 to completed
+    promote = client.put(
+        f"/api/seasons/{s6['id']}",
+        headers=headers,
+        json={
+            "name": "Season 6",
+            "year": 2027,
+            "status": "active",
+            "description": "Live 2027 edition",
+            "teamIds": [t1["id"], t2["id"]],
+        },
+    )
+    assert promote.status_code == 200
+    all_after_promote = {s["id"]: s for s in client.get("/api/seasons").json()}
+    assert all_after_promote[s6["id"]]["status"] == "active"
+    assert all_after_promote["season-5"]["status"] == "completed"
+
+    # Delete fixture then delete Season 6 succeeds cleanly and falls back active to Season 5
+    assert client.delete(f"/api/matches/{s6_match.json()['id']}", headers=headers).status_code == 200
+    assert client.delete(f"/api/seasons/{s6['id']}", headers=headers).status_code == 200
+    remaining = client.get("/api/seasons").json()
+    assert len(remaining) == 1
+    assert remaining[0]["id"] == "season-5"
+    assert remaining[0]["status"] == "active"
 
 
 

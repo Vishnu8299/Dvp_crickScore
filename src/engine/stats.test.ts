@@ -203,5 +203,17 @@ describe('Tournament statistics calculation', () => {
     expect(stats.awards.manOfTheTournament).not.toBeNull();
     expect(stats.awards.topBatters.length).toBeGreaterThan(0);
     expect(stats.awards.topBowlers.length).toBeGreaterThan(0);
+    expect(stats.awards.allBatters.length).toBeGreaterThanOrEqual(
+      stats.awards.topBatters.length,
+    );
+    expect(stats.awards.allBowlers.length).toBeGreaterThanOrEqual(
+      stats.awards.topBowlers.length,
+    );
+    expect(stats.awards.allMvps.length).toBeGreaterThan(0);
+    expect(stats.heroes.highestScore?.name).toBe('Gowtham Reddy');
+    expect(stats.heroes.highestScore?.runs).toBe(44);
+    expect(stats.heroes.bestBowling?.name).toBe('Ramesh G');
+    expect(stats.heroes.motmWinners.length).toBe(2);
+    expect(stats.heroes.milestones.length).toBeGreaterThan(0);
   });
 });

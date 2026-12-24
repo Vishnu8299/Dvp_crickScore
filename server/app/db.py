@@ -9,8 +9,11 @@ _client: AsyncIOMotorClient | None = None
 _db_override: Any | None = None
 
 INDEX_SPECS: list[tuple[str, str, dict[str, Any]]] = [
+    ("seasons", "id", {"unique": True}),
+    ("seasons", "year", {}),
     ("teams", "id", {"unique": True}),
     ("matches", "id", {"unique": True}),
+    ("matches", "seasonId", {}),
     ("matches", "status", {}),
     ("matches", "startsAt", {}),
     ("player_history", "playerId", {"unique": True}),
