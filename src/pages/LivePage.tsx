@@ -451,7 +451,7 @@ export function LivePage() {
 
         <AwardsSpotlight
           title="Tournament Leaders"
-          subtitle="DVPPL Season 5 Overall"
+          subtitle="DVPPL Cricket Overall"
           mvpLabel="Man of the Tournament"
           mvp={tournamentStats.awards.manOfTheTournament}
           bestBatter={tournamentStats.awards.bestBatter}
@@ -853,7 +853,7 @@ export function LivePage() {
 
       <AwardsSpotlight
         title="Tournament Leaders"
-        subtitle="DVPPL Season 5 Overall"
+        subtitle="DVPPL Cricket Overall"
         mvpLabel="Man of the Tournament"
         mvp={tournamentStats.awards.manOfTheTournament}
         bestBatter={tournamentStats.awards.bestBatter}

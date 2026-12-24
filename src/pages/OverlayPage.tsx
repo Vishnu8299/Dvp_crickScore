@@ -386,7 +386,7 @@ export function OverlayPage() {
             />
             <div className="pr-2">
               <span className="block font-display text-[18px] font-bold uppercase tracking-[0.22em] text-ball-red">
-                DVPPL Season 5 • Match {nextMatch.matchNumber}
+                DVPPL Cricket • Match {nextMatch.matchNumber}
               </span>
               <p className="font-scoreboard text-[38px] font-extrabold uppercase leading-tight tracking-wide">
                 NEXT: {shortA} vs {shortB}, {formattedTime}
@@ -554,7 +554,7 @@ export function OverlayPage() {
                 <div className="h-[82px] w-[82px] overflow-hidden rounded-full bg-[#051812] p-1 shadow-md ring-2 ring-straw">
                   <img
                     src="/logo.webp"
-                    alt="DVPPL Season 5"
+                    alt="DVPPL Cricket"
                     className="h-full w-full rounded-full object-cover"
                   />
                 </div>
@@ -657,7 +657,7 @@ export function OverlayPage() {
                 {/* Dark strip under centre pill */}
                 <div className="flex items-center justify-center gap-6 bg-[#071510]/90 px-4 py-1 font-scoreboard text-[20px] font-bold uppercase tracking-wider text-chalk">
                   {isUpcoming ? (
-                    <span>{match.stage} • DVPPL SEASON 5</span>
+                    <span>{match.stage} • DVPPL CRICKET</span>
                   ) : isSecondInnings && activeInn ? (
                     <>
                       <span>TARGET {activeInn.target}</span>
@@ -770,7 +770,7 @@ export function OverlayPage() {
                     )}
                   </div>
                   <div className="flex items-center gap-3 font-scoreboard text-[20px] font-bold uppercase tracking-wider opacity-80">
-                    <span>DVPPL SEASON 5</span>
+                    <span>DVPPL CRICKET</span>
                     <span>•</span>
                     <span>{match.stage}</span>
                   </div>

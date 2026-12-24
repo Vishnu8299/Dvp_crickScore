@@ -199,7 +199,7 @@ async def lifespan(_app: FastAPI):
         await close_client()
 
 
-app = FastAPI(title="DVPPL Season 5 API", lifespan=lifespan)
+app = FastAPI(title="DVPPL Cricket API", lifespan=lifespan)
 
 app.add_middleware(GZipMiddleware, minimum_size=500)
 app.add_middleware(

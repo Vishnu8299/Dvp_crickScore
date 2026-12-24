@@ -24,7 +24,7 @@ export function RequireAllowedScorer({
           {title} Access
         </h1>
         <p className="mt-2 text-sm text-deep-green/75 dark:text-chalk/75">
-          Sign in with an authorized Google account to manage DVPPL Season 5.
+          Sign in with an authorized Google account to manage DVPPL Cricket.
           Fans do not need to log in.
         </p>
 

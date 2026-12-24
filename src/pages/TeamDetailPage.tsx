@@ -108,7 +108,7 @@ export function TeamDetailPage() {
                 {team.name}
               </h1>
               <p className="text-xs font-medium text-chalk/75">
-                {players.length} Squad Players • DVPPL Season 5
+                {players.length} Squad Players • DVPPL Cricket
               </p>
             </div>
           </div>

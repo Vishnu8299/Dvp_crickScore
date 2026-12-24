@@ -46,7 +46,7 @@ export function Layout() {
                 </span>
               </div>
               <span className="block font-display text-[11px] font-bold uppercase tracking-[0.2em] text-straw">
-                Season 5 • Live Desk
+                Cricket • Live Desk
               </span>
             </div>
           </Link>
@@ -126,7 +126,7 @@ export function Layout() {
               />
               <div>
                 <p className="font-display text-xl font-extrabold uppercase tracking-wider text-deep-green dark:text-chalk">
-                  DVPPL Season 5
+                  DVPPL Cricket
                 </p>
                 <p className="text-xs text-deep-green/70 dark:text-chalk/65">
                   Official T10 Village Cricket League Portal

@@ -35,7 +35,7 @@ export function TeamsPage() {
             Teams
           </h1>
           <p className="mt-0.5 text-sm text-deep-green/70 dark:text-chalk/70">
-            {teams.length} competing village squads in DVPPL Season 5
+            {teams.length} competing village squads in DVPPL Cricket
           </p>
         </div>
       </div>

@@ -26,7 +26,7 @@ export function buildLiveMatchSharePayload(
   const rr = formatRunRate(innings.runs, innings.balls);
 
   const lines: string[] = [
-    `🏏 DVPPL Season 5 • Match ${match.matchNumber} (LIVE)`,
+    `🏏 DVPPL Cricket • Match ${match.matchNumber} (LIVE)`,
     `${match.teamAName} vs ${match.teamBName}`,
   ];
 
@@ -92,7 +92,7 @@ export function buildCompletedMatchSharePayload(
 
   const url = baseUrl ? `${baseUrl}/matches/${matchId}` : `/matches/${matchId}`;
   const lines: string[] = [
-    `🏆 DVPPL Season 5 • Match ${matchNumber} Result`,
+    `🏆 DVPPL Cricket • Match ${matchNumber} Result`,
     `${teamAName} vs ${teamBName}`,
     result,
   ];

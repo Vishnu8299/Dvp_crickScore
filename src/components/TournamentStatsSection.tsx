@@ -73,7 +73,7 @@ export function TournamentStatsSection({ stats }: TournamentStatsSectionProps) {
       <div className="flex flex-wrap items-end justify-between gap-2 border-b border-deep-green/10 pb-3 dark:border-straw/15">
         <div>
           <p className="font-display text-xs font-bold uppercase tracking-[0.2em] text-ball-red dark:text-straw">
-            Season 5 Analytics
+            Cricket Analytics
           </p>
           <h2
             id="tournament-stats-heading"
@@ -171,7 +171,7 @@ export function TournamentStatsSection({ stats }: TournamentStatsSectionProps) {
         <div className="space-y-4">
           <AwardsSpotlight
             title="Tournament Awards"
-            subtitle="Season 5 Leaders"
+            subtitle="DVPPL Cricket Leaders"
             mvpLabel="Man of the Tournament"
             mvp={awards.manOfTheTournament}
             bestBatter={awards.bestBatter}

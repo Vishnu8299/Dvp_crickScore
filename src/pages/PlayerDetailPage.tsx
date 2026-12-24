@@ -137,7 +137,7 @@ export function PlayerDetailPage() {
                 {playerHistory.name}
               </h1>
               <p className="text-xs font-medium text-chalk/75">
-                DVPPL Season 5 • Stored Player History &amp; Career Record
+                DVPPL Cricket • Stored Player History &amp; Career Record
               </p>
             </div>
           </div>

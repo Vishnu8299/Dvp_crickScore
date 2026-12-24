@@ -92,7 +92,7 @@ export function SchedulePage() {
             Schedule
           </h1>
           <p className="mt-0.5 text-sm text-deep-green/70 dark:text-chalk/70">
-            DVPPL Season 5 T10 matchdays, live clashes, and results
+            DVPPL Cricket T10 matchdays, live clashes, and results
           </p>
         </div>
 
