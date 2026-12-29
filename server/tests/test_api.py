@@ -779,6 +779,8 @@ def test_deployment_config_parsing_cors_and_firebase_json(monkeypatch, tmp_path)
     origins = get_cors_origins()
     assert "https://dvppl.vercel.app" in origins
     assert "https://dvpplcricket.com" in origins
+    assert "https://dvp-live-score.buzz" in origins
+    assert "https://www.dvp-live-score.buzz" in origins
     assert "http://localhost:5173" in origins
 
     # Safe config summary excludes secrets

@@ -81,7 +81,7 @@ Deploy using `server/Dockerfile` on Render, Railway, Fly.io, or Google Cloud Run
   - `FIREBASE_PROJECT_ID`: `dvppl-d6eb7`
   - `FIREBASE_SERVICE_ACCOUNT_JSON`: Paste the entire single-line Firebase service account JSON string from Firebase Console -> **Project Settings -> Service accounts -> Generate new private key**
   - `ALLOWED_EMAILS`: Comma-separated allowlist of scorer Google emails (must match `src/config/allowedScorers.ts` for UI hints)
-  - `CORS_ORIGINS`: Comma-separated frontend origins, e.g. `https://dvppl.vercel.app,https://dvpplcricket.com`
+  - `CORS_ORIGINS`: Comma-separated frontend origins, e.g. `https://dvp-live-score.buzz,https://www.dvp-live-score.buzz,https://dvp-crick-live-score.vercel.app`
 
 ### 3. Deploy the Frontend to Vercel
 Import the repository root in Vercel (Vite preset):
@@ -90,7 +90,7 @@ Import the repository root in Vercel (Vite preset):
 - **SPA Routing:** `vercel.json` rewrites extensionless routes (including `/overlay` and `/overlay/:matchId`) to `/index.html` without intercepting static assets (`/assets/*`, `/logo.webp`, etc.).
 - **Vercel Environment Variables** (**Project Settings -> Environment Variables**):
   - `VITE_API_URL`: Public URL of your deployed FastAPI server (e.g. `https://dvppl-api.onrender.com`, no trailing slash)
-  - `VITE_PUBLIC_SITE_URL`: Canonical frontend URL used when copying OBS/YouTube overlay links in `/scorer` (e.g. `https://dvpplcricket.com` or `https://dvppl.vercel.app`)
+  - `VITE_PUBLIC_SITE_URL`: Canonical frontend URL used when copying OBS/YouTube overlay & share links (`https://dvp-live-score.buzz`)
   - `VITE_FIREBASE_API_KEY`
   - `VITE_FIREBASE_AUTH_DOMAIN`
   - `VITE_FIREBASE_PROJECT_ID`
@@ -101,8 +101,8 @@ Import the repository root in Vercel (Vite preset):
 ### 4. Wire Domains in Firebase & CORS
 1. In **Firebase Console -> Authentication -> Sign-in method**, confirm **Google** is enabled.
 2. In **Firebase Console -> Authentication -> Settings -> Authorized domains**, add every production domain:
-   - Your Vercel domain (e.g. `dvppl.vercel.app`)
-   - Your custom domain (e.g. `dvpplcricket.com`)
+   - Custom domain: `dvp-live-score.buzz` and `www.dvp-live-score.buzz`
+   - Vercel domain: `dvp-crick-live-score.vercel.app`
 3. Confirm those exact `https://...` origins are included in the backend `CORS_ORIGINS` environment variable (and redeploy/restart the backend if updated).
 
 ### 5. Production Smoke Test List

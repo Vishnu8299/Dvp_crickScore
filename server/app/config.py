@@ -38,10 +38,17 @@ def get_cors_origins() -> list[str]:
         for origin in raw.split(",")
         if origin.strip()
     }
-    origins.add("http://localhost:5173")
-    origins.add("http://localhost:5174")
-    origins.add("http://127.0.0.1:5173")
-    origins.add("http://127.0.0.1:5174")
+    origins.update(
+        {
+            "https://dvp-live-score.buzz",
+            "https://www.dvp-live-score.buzz",
+            "https://dvp-crick-live-score.vercel.app",
+            "http://localhost:5173",
+            "http://localhost:5174",
+            "http://127.0.0.1:5173",
+            "http://127.0.0.1:5174",
+        }
+    )
     return sorted(origins)
 
 
