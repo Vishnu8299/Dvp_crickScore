@@ -1066,7 +1066,7 @@ async def create_match(payload: MatchCreate) -> dict[str, Any]:
         "id": match_id,
         "seasonId": season_id,
         "matchNumber": max_num + 1,
-        "stage": (payload.stage or "Group Stage").strip(),
+        "stage": (payload.stage or "League").strip(),
         "status": "upcoming",
         "teamAId": team_a["id"],
         "teamAName": team_a["name"],

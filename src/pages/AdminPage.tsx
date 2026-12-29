@@ -45,6 +45,22 @@ const ROLES: { value: PlayerRole; label: string }[] = [
   { value: 'BOWL', label: 'Bowler (BOWL)' },
 ];
 
+const MATCH_STAGES: readonly string[] = [
+  'League',
+  'Round 2',
+  'Quarter-final - 1',
+  'Quarter-final - 2',
+  'Quarter-final - 3',
+  'Quarter-final - 4',
+  'Group semi-final -1',
+  'Group semi-final -2',
+  'Group semi-final -3',
+  'Group semi-final -4',
+  'Semi-final - 1',
+  'Semi-final - 2',
+  'Final',
+];
+
 function splitIsoDateAndTime(iso: string): { date: string; time: string } {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) {
@@ -123,6 +139,7 @@ export function AdminPage() {
   // Fixtures Tab State
   const [editingMatchId, setEditingMatchId] = useState<string | null>(null);
   const [fixtureSeasonId, setFixtureSeasonId] = useState<string>('');
+  const [fixtureStage, setFixtureStage] = useState<string>('League');
   const [fixtureListSeasonFilter, setFixtureListSeasonFilter] =
     useState<string>('all');
   const [teamAId, setTeamAId] = useState<string>(teams[0]?.id ?? '');
@@ -442,6 +459,7 @@ export function AdminPage() {
 
     const startTime = combineDateAndTime(fixtureDate, fixtureTime);
     const resolvedSeasonId = fixtureSeasonId || activeSeason?.id;
+    const resolvedStage = fixtureStage.trim() || 'League';
     setFixtureError('');
     try {
       if (editingMatchId) {
@@ -449,6 +467,7 @@ export function AdminPage() {
           teamAId,
           teamBId,
           startTime,
+          stage: resolvedStage,
           ...(resolvedSeasonId ? { seasonId: resolvedSeasonId } : {}),
         });
         showToast('Fixture updated', 'success');
@@ -457,11 +476,13 @@ export function AdminPage() {
           teamAId,
           teamBId,
           startTime,
+          stage: resolvedStage,
           ...(resolvedSeasonId ? { seasonId: resolvedSeasonId } : {}),
         });
         showToast('Fixture scheduled', 'success');
       }
       setEditingMatchId(null);
+      setFixtureStage('League');
     } catch (err) {
       const msg =
         err instanceof Error ? err.message : 'Failed to save fixture.';
@@ -474,6 +495,7 @@ export function AdminPage() {
     const { date, time } = splitIsoDateAndTime(match.startTime);
     setEditingMatchId(match.id);
     setFixtureSeasonId(resolveMatchSeasonId(match, seasons));
+    setFixtureStage(match.stage || 'League');
     setTeamAId(match.teamAId);
     setTeamBId(match.teamBId);
     setFixtureDate(date);
@@ -1237,21 +1259,47 @@ export function AdminPage() {
               {editingMatchId ? 'Edit Fixture' : 'Add Fixture'}
             </h2>
 
-            <div>
-              <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
-                Season
-              </label>
-              <select
-                value={fixtureSeasonId || activeSeason?.id || ''}
-                onChange={(e) => setFixtureSeasonId(e.target.value)}
-                className="w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2.5 text-sm font-semibold text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
-              >
-                {seasons.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name} ({s.year}) — {s.status}
-                  </option>
-                ))}
-              </select>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+                  Season
+                </label>
+                <select
+                  value={fixtureSeasonId || activeSeason?.id || ''}
+                  onChange={(e) => setFixtureSeasonId(e.target.value)}
+                  className="w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2.5 text-sm font-semibold text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
+                >
+                  {seasons.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name} ({s.year}) — {s.status}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="fixture-stage-select"
+                  className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw"
+                >
+                  Stage
+                </label>
+                <select
+                  id="fixture-stage-select"
+                  value={fixtureStage}
+                  onChange={(e) => setFixtureStage(e.target.value)}
+                  className="w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2.5 text-sm font-semibold text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
+                >
+                  {fixtureStage && !MATCH_STAGES.includes(fixtureStage) && (
+                    <option value={fixtureStage}>{fixtureStage}</option>
+                  )}
+                  {MATCH_STAGES.map((stageOption) => (
+                    <option key={stageOption} value={stageOption}>
+                      {stageOption}
+                    </option>
+                  ))}
+                </select>
+              </div>
             </div>
 
             <div>
@@ -1360,6 +1408,7 @@ export function AdminPage() {
                   type="button"
                   onClick={() => {
                     setEditingMatchId(null);
+                    setFixtureStage('League');
                     setFixtureError('');
                   }}
                   className="min-h-[44px] rounded-xl border border-deep-green/20 px-4 font-display text-sm font-bold uppercase tracking-wider dark:border-straw/25"

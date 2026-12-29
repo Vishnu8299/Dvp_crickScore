@@ -1231,7 +1231,7 @@ def test_seasons_crud_match_assignment_and_sse_broadcast(client: TestClient):
         == 409
     )
 
-    # Fixture scheduled for Season 6 starts at matchNumber=1 inside Season 6
+    # Fixture scheduled for Season 6 starts at matchNumber=1 inside Season 6 and supports tournament stages
     s6_match = client.post(
         "/api/matches",
         headers=headers,
@@ -1240,11 +1240,27 @@ def test_seasons_crud_match_assignment_and_sse_broadcast(client: TestClient):
             "teamBId": t2["id"],
             "startTime": "2027-01-15T09:30:00+05:30",
             "seasonId": s6["id"],
+            "stage": "Quarter-final - 1",
         },
     )
     assert s6_match.status_code == 200
     assert s6_match.json()["seasonId"] == s6["id"]
     assert s6_match.json()["matchNumber"] == 1
+    assert s6_match.json()["stage"] == "Quarter-final - 1"
+
+    upd_stage = client.put(
+        f"/api/matches/{s6_match.json()['id']}",
+        headers=headers,
+        json={
+            "teamAId": t1["id"],
+            "teamBId": t2["id"],
+            "startTime": "2027-01-15T09:30:00+05:30",
+            "seasonId": s6["id"],
+            "stage": "Group semi-final -1",
+        },
+    )
+    assert upd_stage.status_code == 200
+    assert upd_stage.json()["stage"] == "Group semi-final -1"
 
     # Cannot delete a season while it still has fixtures
     del_blocked = client.delete(f"/api/seasons/{s6['id']}", headers=headers)
