@@ -52,6 +52,7 @@ export function PartnerShowcase({
   const [activeIndex, setActiveIndex] = useState(0);
   const [direction, setDirection] = useState(1);
   const [paused, setPaused] = useState(false);
+  const [tallAdIds, setTallAdIds] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     if (sponsors.length === 0) return;
@@ -120,12 +121,43 @@ export function PartnerShowcase({
     );
   };
 
+  const isTallAd = Boolean(tallAdIds[currentAd.id]);
+
+  const handleImageLoad = (
+    adId: string,
+    img: HTMLImageElement,
+  ) => {
+    if (!img.naturalWidth || !img.naturalHeight) return;
+    const isTall = img.naturalHeight / img.naturalWidth > 0.85;
+    setTallAdIds((prev) =>
+      prev[adId] === isTall ? prev : { ...prev, [adId]: isTall },
+    );
+  };
+
   const slideContent = currentAd.imageUrl ? (
-    <img
-      src={currentAd.imageUrl}
-      alt={currentAd.name}
-      className="mx-auto block h-auto max-h-[240px] w-full object-contain sm:max-h-[340px] lg:max-h-[440px]"
-    />
+    isTallAd ? (
+      <div className="relative w-full overflow-hidden">
+        <img
+          src={currentAd.imageUrl}
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-55 blur-2xl"
+        />
+        <img
+          src={currentAd.imageUrl}
+          alt={currentAd.name}
+          onLoad={(e) => handleImageLoad(currentAd.id, e.currentTarget)}
+          className="relative z-10 mx-auto block max-h-[75vh] w-auto max-w-full object-contain"
+        />
+      </div>
+    ) : (
+      <img
+        src={currentAd.imageUrl}
+        alt={currentAd.name}
+        onLoad={(e) => handleImageLoad(currentAd.id, e.currentTarget)}
+        className="block h-auto w-full"
+      />
+    )
   ) : (
     <PartnerTextSlide ad={currentAd} />
   );
@@ -199,7 +231,7 @@ export function PartnerShowcase({
       </div>
 
       {/* Auto-Sliding Ad Banner Stage */}
-      <div className="relative w-full overflow-hidden bg-[#06131F]">
+      <div className="relative w-full overflow-hidden bg-deep-green/10 dark:bg-[#071E16]">
         <AnimatePresence mode="wait" initial={false} custom={direction}>
           <motion.div
             key={currentAd.id}
