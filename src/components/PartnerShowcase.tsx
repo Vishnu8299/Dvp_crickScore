@@ -13,7 +13,7 @@ const SLIDE_INTERVAL_MS = 4500;
 
 function PartnerTextSlide({ ad }: { ad: SponsorAd }) {
   return (
-    <div className="stadium-hero-bg pitch-stripes shimmer-sweep flex h-full w-full flex-col justify-between px-5 py-5 text-chalk sm:flex-row sm:items-center sm:px-8">
+    <div className="stadium-hero-bg pitch-stripes shimmer-sweep flex min-h-[140px] w-full flex-col justify-between px-5 py-5 text-chalk sm:min-h-[220px] sm:flex-row sm:items-center sm:px-8 md:min-h-[280px] lg:min-h-[360px]">
       <div className="space-y-1.5">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-straw px-3 py-0.5 font-display text-xs font-extrabold uppercase tracking-widest text-deep-green shadow-sm">
           ★ {ad.label}
@@ -125,33 +125,11 @@ export function PartnerShowcase({
   };
 
   const slideContent = currentAd.imageUrl ? (
-    <div className="relative h-full w-full bg-[#06131F]">
-      <img
-        src={currentAd.imageUrl}
-        alt={currentAd.name}
-        className="h-full w-full object-contain"
-      />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 bg-gradient-to-t from-black/85 via-black/45 to-transparent px-4 py-2 text-chalk">
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="shrink-0 rounded-md bg-straw px-2 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-deep-green">
-            {currentAd.label}
-          </span>
-          <span className="truncate font-display text-sm font-extrabold uppercase tracking-wide sm:text-base">
-            {currentAd.name}
-          </span>
-          {currentAd.handle && (
-            <span className="hidden text-xs font-medium text-straw sm:inline">
-              • {currentAd.handle}
-            </span>
-          )}
-        </div>
-        {currentAd.linkUrl && (
-          <span className="shrink-0 text-[11px] font-bold uppercase tracking-wider text-straw">
-            Visit ↗
-          </span>
-        )}
-      </div>
-    </div>
+    <img
+      src={currentAd.imageUrl}
+      alt={currentAd.name}
+      className="mx-auto block h-auto max-h-[240px] w-full object-contain sm:max-h-[340px] lg:max-h-[440px]"
+    />
   ) : (
     <PartnerTextSlide ad={currentAd} />
   );
@@ -225,7 +203,7 @@ export function PartnerShowcase({
       </div>
 
       {/* Auto-Sliding Ad Banner Stage */}
-      <div className="relative aspect-[2000/779] w-full max-h-[260px] overflow-hidden bg-[#06131F]">
+      <div className="relative w-full overflow-hidden bg-[#06131F]">
         <AnimatePresence mode="wait" initial={false} custom={direction}>
           <motion.div
             key={currentAd.id}
@@ -242,14 +220,14 @@ export function PartnerShowcase({
                 : { opacity: 0, x: direction * -56 }
             }
             transition={{ duration: 0.38, ease: 'easeOut' }}
-            className="h-full w-full"
+            className="w-full"
           >
             {currentAd.linkUrl ? (
               <a
                 href={currentAd.linkUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="block h-full w-full"
+                className="block w-full"
               >
                 {slideContent}
               </a>
