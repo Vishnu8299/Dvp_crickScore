@@ -27,7 +27,9 @@ export function TeamCard({ team, standing }: TeamCardProps) {
   const batCount = team.players.filter((p) => p.role === 'BAT').length;
   const bowlCount = team.players.filter((p) => p.role === 'BOWL').length;
   const arCount = team.players.filter((p) => p.role === 'AR').length;
-  const wkCount = team.players.filter((p) => p.role === 'WK').length;
+  const wkCount = team.players.filter(
+    (p) => p.isWicketkeeper || p.role === 'WK',
+  ).length;
 
   return (
     <motion.div
@@ -115,7 +117,7 @@ export function TeamCard({ team, standing }: TeamCardProps) {
                 {captain && (
                   <span className="inline-flex items-center gap-1 rounded-lg border border-straw/45 bg-straw/20 px-2 py-0.5 text-[11px] font-bold text-deep-green dark:border-straw/30 dark:bg-straw/15 dark:text-straw">
                     <span className="font-display text-[10px] font-extrabold uppercase">
-                      C
+                      {wicketkeeper?.id === captain.id ? 'C • WK' : 'C'}
                     </span>
                     <span className="truncate max-w-[130px]">
                       {captain.name}
