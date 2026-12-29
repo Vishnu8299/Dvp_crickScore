@@ -172,15 +172,20 @@ export function PartnerShowcase({
       className={`overflow-hidden rounded-2xl border border-deep-green/15 bg-white shadow-sm dark:border-straw/25 dark:bg-[#0B2D22] ${className}`}
     >
       {/* Header Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-deep-green/10 px-4 py-2.5 dark:border-straw/15">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-deep-green/10 bg-deep-green/[0.02] px-4 py-2.5 dark:border-straw/15 dark:bg-[#062219]">
+        <div className="flex min-w-0 items-center gap-2">
           <span
-            className="h-2 w-2 rounded-full bg-straw animate-pulse"
+            className="h-2 w-2 shrink-0 rounded-full bg-ball-red animate-pulse dark:bg-straw"
             aria-hidden="true"
           />
           <span className="font-display text-sm font-extrabold uppercase tracking-[0.18em] text-deep-green dark:text-straw">
             {title}
           </span>
+          {currentAd.label && (
+            <span className="hidden rounded-full bg-straw/25 px-2 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-deep-green dark:bg-straw/15 dark:text-straw sm:inline-flex">
+              {currentAd.label}
+            </span>
+          )}
         </div>
 
         <div className="flex items-center gap-2">
@@ -229,6 +234,20 @@ export function PartnerShowcase({
           )}
         </div>
       </div>
+
+      {/* Subtle Slide Progress Bar */}
+      {sponsors.length > 1 && !paused && !prefersReducedMotion && (
+        <div className="h-0.5 w-full overflow-hidden bg-deep-green/10 dark:bg-white/10">
+          <motion.div
+            key={`bar-${activeIndex}`}
+            initial={{ scaleX: 0 }}
+            animate={{ scaleX: 1 }}
+            transition={{ duration: SLIDE_INTERVAL_MS / 1000, ease: 'linear' }}
+            style={{ transformOrigin: '0% 50%' }}
+            className="h-full w-full bg-gradient-to-r from-straw via-ball-red to-straw"
+          />
+        </div>
+      )}
 
       {/* Auto-Sliding Ad Banner Stage */}
       <div className="relative w-full overflow-hidden bg-deep-green/10 dark:bg-[#071E16]">
