@@ -174,18 +174,26 @@ function StartMatchForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="space-y-4 rounded-2xl border border-deep-green/15 bg-white p-4 shadow-sm dark:border-straw/20 dark:bg-[#0B2D22] sm:p-5"
+      className="overflow-hidden rounded-2xl border border-deep-green/15 bg-white/95 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/95"
     >
-      <div className="flex items-center justify-between gap-2 border-b border-deep-green/10 pb-3 dark:border-straw/15">
-        <div>
-          <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
-            Start Match {match.matchNumber}
+      <div
+        aria-hidden="true"
+        className="h-1.5 w-full bg-gradient-to-r from-straw via-ball-red to-straw"
+      />
+      <div className="space-y-4 p-4 sm:p-5">
+      <div className="flex items-start justify-between gap-2 border-b border-deep-green/10 pb-3 dark:border-straw/15">
+        <div className="min-w-0">
+          <span className="inline-flex rounded-md bg-deep-green px-2 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-wider text-straw dark:bg-straw dark:text-deep-green">
+            Match {match.matchNumber} • {match.stage}
+          </span>
+          <h2 className="mt-1.5 font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
+            Pre-Match Setup &amp; Toss
           </h2>
           <p className="text-xs font-medium text-deep-green/70 dark:text-chalk/70">
             {teamA.name} vs {teamB.name}
           </p>
         </div>
-        <StatusBadge status="upcoming" />
+        <StatusBadge status="upcoming" className="shrink-0" />
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -298,6 +306,7 @@ function StartMatchForm({
       >
         {submitting ? 'Starting...' : 'Start Match'}
       </motion.button>
+      </div>
     </form>
   );
 }
@@ -363,8 +372,9 @@ function StartSecondInningsForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="space-y-4 rounded-2xl border border-straw/40 bg-white p-4 shadow-sm dark:border-straw/25 dark:bg-[#0B2D22] sm:p-5"
+      className="overflow-hidden rounded-2xl border border-straw/40 bg-white/95 p-4 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/95 sm:p-5"
     >
+      <div className="space-y-4">
       <div>
         <span className="inline-flex rounded-full bg-straw px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-deep-green">
           Innings Break
@@ -445,6 +455,7 @@ function StartSecondInningsForm({
       >
         {submitting ? 'Starting...' : 'Start 2nd Innings'}
       </motion.button>
+      </div>
     </form>
   );
 }
@@ -532,6 +543,7 @@ export function ScorerPage() {
   const [overlayDark, setOverlayDark] = useState(false);
   const [overlayCompact, setOverlayCompact] = useState(false);
   const [overlayHideSponsor, setOverlayHideSponsor] = useState(false);
+  const [overlayToolsOpen, setOverlayToolsOpen] = useState(false);
 
   const siteOrigin = (
     import.meta.env.VITE_PUBLIC_SITE_URL ||
@@ -1162,48 +1174,56 @@ export function ScorerPage() {
 
   return (
     <div className="mx-auto max-w-xl space-y-4">
-      {/* Header + Connection Pill */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div>
-          <p className="font-display text-xs font-bold uppercase tracking-[0.2em] text-ball-red dark:text-straw">
-            Official Console
-          </p>
-          <h1 className="font-display text-3xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
-            Scorer
-          </h1>
-        </div>
+      {/* Broadcast Scorer Command Header */}
+      <section className="stadium-hero-bg pitch-stripes relative overflow-hidden rounded-2xl border border-straw/35 p-4 text-chalk shadow-xl">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-straw/35 bg-black/35 px-2.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-[0.18em] text-straw">
+                <span
+                  className={`h-1.5 w-1.5 rounded-full ${
+                    reconnecting ? 'bg-ball-red animate-pulse' : 'bg-emerald-400'
+                  }`}
+                />
+                {reconnecting ? 'Offline Queue Mode' : 'Live Sync Connected'}
+              </span>
+              {pendingBallsCount > 0 && (
+                <span className="rounded-full bg-straw px-2 py-0.5 font-scoreboard text-[11px] font-extrabold uppercase text-deep-green">
+                  {pendingBallsCount} queued
+                </span>
+              )}
+            </div>
+            <h1 className="mt-1.5 font-display text-3xl font-extrabold uppercase tracking-wide text-chalk">
+              Scorer Console
+            </h1>
+          </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {selectedMatch && (teamA || teamB) && (
+          <div className="flex flex-wrap items-center gap-2">
+            {selectedMatch && (teamA || teamB) && (
+              <button
+                type="button"
+                onClick={() => openAddPlayerSheet()}
+                className="inline-flex min-h-[38px] items-center gap-1 rounded-xl bg-straw px-3 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider text-deep-green shadow-sm transition-opacity hover:opacity-90"
+              >
+                + Add Player
+              </button>
+            )}
             <button
               type="button"
-              onClick={() => openAddPlayerSheet()}
-              className="inline-flex min-h-[36px] items-center gap-1 rounded-xl border border-deep-green/25 bg-white px-3 py-1 font-display text-xs font-extrabold uppercase tracking-wider text-deep-green shadow-sm transition-colors hover:border-deep-green hover:bg-straw/25 dark:border-straw/35 dark:bg-[#0B2D22] dark:text-straw dark:hover:bg-straw/15"
-            >
-              + Add Player
-            </button>
-          )}
-          <span
-            className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-bold uppercase tracking-wider ${
-              reconnecting
-                ? 'bg-ball-red/15 text-ball-red dark:text-straw'
-                : 'bg-deep-green/10 text-deep-green dark:bg-straw/15 dark:text-straw'
-            }`}
-          >
-            <span
-              className={`h-2 w-2 rounded-full ${
-                reconnecting ? 'bg-ball-red animate-pulse' : 'bg-emerald-500'
+              onClick={() => setOverlayToolsOpen((v) => !v)}
+              aria-expanded={overlayToolsOpen}
+              className={`inline-flex min-h-[38px] items-center gap-1 rounded-xl border px-3 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
+                overlayToolsOpen
+                  ? 'border-straw bg-straw/20 text-straw'
+                  : 'border-white/25 bg-black/30 text-chalk hover:border-straw/45'
               }`}
-            />
-            {reconnecting ? 'Offline / Reconnecting' : 'Connected'}
-          </span>
-          {pendingBallsCount > 0 && (
-            <span className="rounded-full bg-straw px-2.5 py-1 font-scoreboard text-xs font-extrabold uppercase text-deep-green">
-              {pendingBallsCount} queued
-            </span>
-          )}
+            >
+              <span>OBS Overlay</span>
+              <span aria-hidden="true">{overlayToolsOpen ? '▴' : '▾'}</span>
+            </button>
+          </div>
         </div>
-      </div>
+      </section>
 
       {actionError && (
         <div
@@ -1214,14 +1234,17 @@ export function ScorerPage() {
         </div>
       )}
 
-      {/* Match Picker */}
-      <div className="rounded-2xl border border-deep-green/15 bg-white p-3.5 shadow-sm dark:border-straw/20 dark:bg-[#0B2D22]">
-        <label
-          htmlFor="scorer-match-picker"
-          className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-deep-green/70 dark:text-straw"
-        >
-          Match (Live &amp; Upcoming)
-        </label>
+      {/* Compact Match Switcher */}
+      <div className="rounded-2xl border border-deep-green/15 bg-white/95 p-3.5 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/95">
+        <div className="mb-1.5 flex items-center justify-between gap-2">
+          <label
+            htmlFor="scorer-match-picker"
+            className="block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw"
+          >
+            Select Match (Live &amp; Upcoming)
+          </label>
+          {selectedMatch && <StatusBadge status={selectedMatch.status} />}
+        </div>
         <select
           id="scorer-match-picker"
           value={selectedMatchId}
@@ -1229,7 +1252,7 @@ export function ScorerPage() {
             setSelectedMatchId(e.target.value);
             setNoBallOpen(false);
           }}
-          className="w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2.5 text-sm font-semibold text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
+          className="min-h-[44px] w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2.5 text-sm font-semibold text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
         >
           {selectableMatches.map((m) => {
             const sName =
@@ -1253,103 +1276,105 @@ export function ScorerPage() {
         </select>
       </div>
 
-      {/* Stream Overlay URLs for YouTube / OBS */}
-      <div className="space-y-3 rounded-2xl border border-deep-green/15 bg-white p-3.5 shadow-sm dark:border-straw/20 dark:bg-[#0B2D22]">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div>
-            <p className="font-display text-sm font-extrabold uppercase tracking-wider text-deep-green dark:text-straw">
-              Stream overlay
-            </p>
-            <span className="text-[11px] font-semibold text-deep-green/60 dark:text-chalk/60">
-              1920×1080 OBS Browser Source
-            </span>
+      {/* Collapsible Stream Overlay Panel (kept out of scorer keypad way until needed) */}
+      {overlayToolsOpen && (
+        <div className="space-y-3 rounded-2xl border border-deep-green/15 bg-white/95 p-3.5 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/95">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="font-display text-sm font-extrabold uppercase tracking-wider text-deep-green dark:text-straw">
+                Stream overlay
+              </p>
+              <span className="text-[11px] font-semibold text-deep-green/60 dark:text-chalk/60">
+                1920×1080 OBS Browser Source
+              </span>
+            </div>
+            <a
+              href={previewOverlayUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-lg border border-deep-green/25 bg-chalk px-2.5 py-1 font-display text-xs font-extrabold uppercase tracking-wider text-deep-green transition-colors hover:bg-straw/30 dark:border-straw/30 dark:bg-[#071F17] dark:text-straw"
+            >
+              Preview ↗
+            </a>
           </div>
-          <a
-            href={previewOverlayUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="rounded-lg border border-deep-green/25 bg-chalk px-2.5 py-1 font-display text-xs font-extrabold uppercase tracking-wider text-deep-green transition-colors hover:bg-straw/30 dark:border-straw/30 dark:bg-[#071F17] dark:text-straw"
-          >
-            Preview ↗
-          </a>
-        </div>
 
-        <div className="flex flex-wrap gap-1.5">
-          <button
-            type="button"
-            onClick={() => setOverlayDark((v) => !v)}
-            className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider transition-colors ${
-              overlayDark
-                ? 'border-straw bg-straw text-deep-green'
-                : 'border-deep-green/20 bg-chalk text-deep-green/75 dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk/75'
-            }`}
-          >
-            Dark theme
-          </button>
-          <button
-            type="button"
-            onClick={() => setOverlayCompact((v) => !v)}
-            className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider transition-colors ${
-              overlayCompact
-                ? 'border-straw bg-straw text-deep-green'
-                : 'border-deep-green/20 bg-chalk text-deep-green/75 dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk/75'
-            }`}
-          >
-            Compact
-          </button>
-          <button
-            type="button"
-            onClick={() => setOverlayHideSponsor((v) => !v)}
-            className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider transition-colors ${
-              overlayHideSponsor
-                ? 'border-straw bg-straw text-deep-green'
-                : 'border-deep-green/20 bg-chalk text-deep-green/75 dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk/75'
-            }`}
-          >
-            Hide sponsor
-          </button>
-        </div>
+          <div className="flex flex-wrap gap-1.5">
+            <button
+              type="button"
+              onClick={() => setOverlayDark((v) => !v)}
+              className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider transition-colors ${
+                overlayDark
+                  ? 'border-straw bg-straw text-deep-green'
+                  : 'border-deep-green/20 bg-chalk text-deep-green/75 dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk/75'
+              }`}
+            >
+              Dark theme
+            </button>
+            <button
+              type="button"
+              onClick={() => setOverlayCompact((v) => !v)}
+              className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider transition-colors ${
+                overlayCompact
+                  ? 'border-straw bg-straw text-deep-green'
+                  : 'border-deep-green/20 bg-chalk text-deep-green/75 dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk/75'
+              }`}
+            >
+              Compact
+            </button>
+            <button
+              type="button"
+              onClick={() => setOverlayHideSponsor((v) => !v)}
+              className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider transition-colors ${
+                overlayHideSponsor
+                  ? 'border-straw bg-straw text-deep-green'
+                  : 'border-deep-green/20 bg-chalk text-deep-green/75 dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk/75'
+              }`}
+            >
+              Hide sponsor
+            </button>
+          </div>
 
-        <div className="space-y-2">
-          {selectedMatch && (
+          <div className="space-y-2">
+            {selectedMatch && (
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-deep-green/15 bg-chalk px-3 py-2 dark:border-straw/20 dark:bg-[#071F17]">
+                <div className="min-w-0">
+                  <span className="block text-[10px] font-bold uppercase tracking-wider text-deep-green/65 dark:text-straw/80">
+                    This match
+                  </span>
+                  <p className="truncate font-mono text-xs text-deep-green dark:text-chalk">
+                    {matchOverlayUrl}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void copyOverlayUrl(matchOverlayUrl, 'match')}
+                  className="shrink-0 rounded-lg bg-deep-green px-3 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider text-straw transition-opacity hover:opacity-90 dark:bg-straw dark:text-deep-green"
+                >
+                  {copiedOverlayKind === 'match' ? 'Copied' : 'Copy link'}
+                </button>
+              </div>
+            )}
+
             <div className="flex items-center justify-between gap-2 rounded-xl border border-deep-green/15 bg-chalk px-3 py-2 dark:border-straw/20 dark:bg-[#071F17]">
               <div className="min-w-0">
                 <span className="block text-[10px] font-bold uppercase tracking-wider text-deep-green/65 dark:text-straw/80">
-                  This match
+                  Auto live
                 </span>
                 <p className="truncate font-mono text-xs text-deep-green dark:text-chalk">
-                  {matchOverlayUrl}
+                  {autoOverlayUrl}
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => void copyOverlayUrl(matchOverlayUrl, 'match')}
-                className="shrink-0 rounded-lg bg-deep-green px-3 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider text-straw transition-opacity hover:opacity-90 dark:bg-straw dark:text-deep-green"
+                onClick={() => void copyOverlayUrl(autoOverlayUrl, 'auto')}
+                className="shrink-0 rounded-lg border border-deep-green/25 bg-white px-3 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider text-deep-green transition-colors hover:bg-straw/25 dark:border-straw/30 dark:bg-[#0B2D22] dark:text-straw"
               >
-                {copiedOverlayKind === 'match' ? 'Copied' : 'Copy link'}
+                {copiedOverlayKind === 'auto' ? 'Copied' : 'Copy link'}
               </button>
             </div>
-          )}
-
-          <div className="flex items-center justify-between gap-2 rounded-xl border border-deep-green/15 bg-chalk px-3 py-2 dark:border-straw/20 dark:bg-[#071F17]">
-            <div className="min-w-0">
-              <span className="block text-[10px] font-bold uppercase tracking-wider text-deep-green/65 dark:text-straw/80">
-                Auto live
-              </span>
-              <p className="truncate font-mono text-xs text-deep-green dark:text-chalk">
-                {autoOverlayUrl}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => void copyOverlayUrl(autoOverlayUrl, 'auto')}
-              className="shrink-0 rounded-lg border border-deep-green/25 bg-white px-3 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider text-deep-green transition-colors hover:bg-straw/25 dark:border-straw/30 dark:bg-[#0B2D22] dark:text-straw"
-            >
-              {copiedOverlayKind === 'auto' ? 'Copied' : 'Copy link'}
-            </button>
           </div>
         </div>
-      </div>
+      )}
 
       {!selectedMatch && (
         <EmptyState
@@ -1411,7 +1436,7 @@ export function ScorerPage() {
         !currentInnings.isComplete && (
           <>
             {/* Compact Scorer Telemetry Card */}
-            <section className="stadium-hero-bg rounded-2xl border border-straw/30 p-4 text-chalk shadow-lg">
+            <section className="stadium-hero-bg pitch-stripes rounded-2xl border border-straw/40 p-4 text-chalk shadow-xl">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-2.5">
                   <TeamBadge
@@ -1420,10 +1445,11 @@ export function ScorerPage() {
                     tone="gold"
                   />
                   <div>
-                    <span className="text-[11px] font-bold uppercase tracking-wider text-straw">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-straw">
+                      <span className="h-1.5 w-1.5 rounded-full bg-ball-red animate-pulse" />
                       {currentInnings.inningsNumber === 2
                         ? `2nd Innings • Target ${currentInnings.target}`
-                        : '1st Innings'}
+                        : '1st Innings Live'}
                     </span>
                     <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-chalk">
                       {currentInnings.battingTeamName}
@@ -1434,7 +1460,7 @@ export function ScorerPage() {
                   <p className="font-scoreboard text-5xl font-extrabold leading-none text-chalk">
                     {currentInnings.runs}/{currentInnings.wickets}
                   </p>
-                  <p className="font-scoreboard text-base font-bold text-straw">
+                  <p className="mt-0.5 font-scoreboard text-base font-bold text-straw">
                     {formatOvers(currentInnings.balls)} /{' '}
                     {currentInnings.maxOvers} ov
                   </p>
@@ -1443,7 +1469,7 @@ export function ScorerPage() {
 
               {currentInnings.inningsNumber === 2 &&
                 currentInnings.target !== undefined && (
-                  <p className="mt-2.5 rounded-xl bg-black/30 px-3 py-1.5 text-xs font-bold text-straw">
+                  <p className="mt-2.5 rounded-xl border border-straw/30 bg-black/35 px-3 py-1.5 font-scoreboard text-sm font-bold text-straw">
                     Need{' '}
                     {Math.max(0, currentInnings.target - currentInnings.runs)}{' '}
                     runs in{' '}
@@ -1457,22 +1483,22 @@ export function ScorerPage() {
 
               {/* Crease Batters */}
               <div className="mt-3 grid grid-cols-2 gap-2 border-t border-chalk/15 pt-3 text-xs">
-                <div className="rounded-xl bg-straw/15 px-3 py-2 ring-1 ring-straw/40">
+                <div className="rounded-xl bg-straw/15 px-3 py-2 ring-1 ring-straw/45">
                   <p className="truncate font-bold text-straw">
                     * {striker?.name ?? 'Striker'}
                   </p>
-                  <p className="font-scoreboard text-lg font-extrabold text-chalk">
+                  <p className="font-scoreboard text-xl font-extrabold leading-tight text-chalk">
                     {striker?.runs ?? 0}{' '}
                     <span className="text-xs font-normal text-chalk/80">
                       ({striker?.balls ?? 0})
                     </span>
                   </p>
                 </div>
-                <div className="rounded-xl bg-white/10 px-3 py-2">
+                <div className="rounded-xl bg-black/25 px-3 py-2 ring-1 ring-white/15">
                   <p className="truncate font-semibold text-chalk/80">
                     {nonStriker?.name ?? 'Non-Striker'}
                   </p>
-                  <p className="font-scoreboard text-lg font-bold text-chalk/90">
+                  <p className="font-scoreboard text-xl font-bold leading-tight text-chalk/90">
                     {nonStriker?.runs ?? 0}{' '}
                     <span className="text-xs font-normal text-chalk/65">
                       ({nonStriker?.balls ?? 0})
@@ -1482,7 +1508,7 @@ export function ScorerPage() {
               </div>
 
               {/* Current Bowler + Recent Over Strip */}
-              <div className="mt-2.5 flex items-center justify-between rounded-xl bg-black/30 px-3 py-2 text-xs">
+              <div className="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/35 px-3 py-2 text-xs">
                 <div className="min-w-0 truncate">
                   <span className="text-chalk/65">Bowler: </span>
                   <span className="font-bold text-chalk">
@@ -1501,7 +1527,7 @@ export function ScorerPage() {
                     setPreviousOverBowlerId(undefined);
                     setBowlerSheetOpen(true);
                   }}
-                  className="shrink-0 rounded-lg border border-straw/45 px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider text-straw transition-colors hover:bg-straw hover:text-deep-green"
+                  className="shrink-0 rounded-lg border border-straw/45 bg-straw/10 px-2.5 py-1 font-display text-xs font-extrabold uppercase tracking-wider text-straw transition-colors hover:bg-straw hover:text-deep-green"
                 >
                   Change
                 </button>
@@ -1532,7 +1558,7 @@ export function ScorerPage() {
               )}
 
               {currentInnings.recentBalls.length > 0 && (
-                <p className="mt-2 truncate rounded-lg bg-black/25 px-2.5 py-1.5 text-[11px] font-medium text-chalk/85">
+                <p className="mt-2 truncate rounded-lg bg-black/30 px-2.5 py-1.5 text-[11px] font-medium text-chalk/85">
                   {
                     currentInnings.recentBalls[
                       currentInnings.recentBalls.length - 1
@@ -1543,7 +1569,15 @@ export function ScorerPage() {
             </section>
 
             {/* One-Handed Touch Scoring Keypad */}
-            <section className="space-y-3 rounded-2xl border border-deep-green/15 bg-white p-3.5 shadow-sm dark:border-straw/20 dark:bg-[#0B2D22]">
+            <section className="space-y-3 rounded-2xl border border-deep-green/15 bg-white/95 p-3.5 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/95">
+              <div className="flex items-center justify-between px-0.5">
+                <span className="font-display text-xs font-extrabold uppercase tracking-[0.16em] text-deep-green/70 dark:text-straw">
+                  Runs Off Bat
+                </span>
+                <span className="text-[11px] font-semibold text-deep-green/55 dark:text-chalk/55">
+                  One-tap live delivery
+                </span>
+              </div>
               <div className="grid grid-cols-3 gap-2.5">
                 {RUN_BUTTONS.map((runs) => (
                   <motion.button
@@ -1551,12 +1585,12 @@ export function ScorerPage() {
                     whileTap={{ scale: 0.93 }}
                     type="button"
                     onClick={() => handleScoreBall({ runsOffBat: runs })}
-                    className={`min-h-[64px] rounded-2xl font-scoreboard text-3xl font-extrabold shadow-sm transition-colors ${
+                    className={`min-h-[66px] rounded-2xl font-scoreboard text-3xl font-extrabold shadow-sm transition-colors ${
                       runs === 4
-                        ? 'bg-straw text-deep-green'
+                        ? 'bg-straw text-deep-green ring-1 ring-straw/60'
                         : runs === 6
-                          ? 'bg-ball-red text-chalk'
-                          : 'border border-deep-green/20 bg-chalk text-deep-green hover:bg-deep-green/5 dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk dark:hover:bg-white/10'
+                          ? 'bg-ball-red text-chalk ring-1 ring-ball-red/60'
+                          : 'border border-deep-green/20 bg-chalk text-deep-green hover:bg-deep-green/5 dark:border-straw/25 dark:bg-[#0B2D22] dark:text-chalk dark:hover:bg-white/10'
                     }`}
                   >
                     {runs}
