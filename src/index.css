@@ -8,6 +8,10 @@
     scroll-behavior: smooth;
   }
 
+  html.dark {
+    color-scheme: dark;
+  }
+
   h1,
   h2,
   h3,

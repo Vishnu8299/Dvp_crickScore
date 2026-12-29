@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { ConfirmationDialog } from '../components/ConfirmationDialog';
+import { DateTimeCalendarPicker } from '../components/DateTimeCalendarPicker';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
 import { LoadingSkeleton } from '../components/LoadingSkeleton';
@@ -1336,31 +1337,12 @@ export function AdminPage() {
               </select>
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
-                  Date
-                </label>
-                <input
-                  type="date"
-                  value={fixtureDate}
-                  onChange={(e) => setFixtureDate(e.target.value)}
-                  className="w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2.5 text-sm font-semibold text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
-                />
-              </div>
-
-              <div>
-                <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
-                  Time
-                </label>
-                <input
-                  type="time"
-                  value={fixtureTime}
-                  onChange={(e) => setFixtureTime(e.target.value)}
-                  className="w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2.5 text-sm font-semibold text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
-                />
-              </div>
-            </div>
+            <DateTimeCalendarPicker
+              date={fixtureDate}
+              time={fixtureTime}
+              onDateChange={setFixtureDate}
+              onTimeChange={setFixtureTime}
+            />
 
             {fixtureDate && fixtureTime && (() => {
               const previewIso = combineDateAndTime(fixtureDate, fixtureTime);
