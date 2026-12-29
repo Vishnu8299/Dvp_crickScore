@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
 import { LoadingSkeleton } from '../components/LoadingSkeleton';
@@ -102,6 +102,7 @@ export function TournamentPage() {
   const [leaderboardCategory, setLeaderboardCategory] =
     useState<LeaderboardCategory>('batsmen');
   const [matchFilter, setMatchFilter] = useState<MatchFilter>('all');
+  const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
     setMatchFilter('all');
@@ -170,161 +171,173 @@ export function TournamentPage() {
       : null;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       {/* Hero + Season Switcher */}
-      <section className="stadium-hero-bg pitch-stripes overflow-hidden rounded-3xl border border-straw/35 p-5 text-chalk shadow-xl sm:p-6">
-        <div className="flex flex-col justify-between gap-5 lg:flex-row lg:items-end">
-          <div className="space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="font-display text-xs font-bold uppercase tracking-[0.2em] text-straw">
-                DVPPL Cricket Tournament
-              </span>
-              <span
-                className={`rounded-full px-2.5 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-wider ${statusMeta.badgeClass}`}
-              >
-                {statusMeta.label}
-              </span>
-              <span className="rounded-full border border-chalk/20 bg-black/25 px-2.5 py-0.5 font-scoreboard text-xs font-bold text-chalk/85">
-                {season.year}
-              </span>
-            </div>
-
-            <h1 className="font-display text-4xl font-extrabold uppercase tracking-wide text-chalk sm:text-5xl">
-              {season.name}
-            </h1>
-
-            {season.description && (
-              <p className="max-w-2xl text-sm text-chalk/80">
-                {season.description}
-              </p>
-            )}
-          </div>
-
-          <div className="grid grid-cols-2 gap-2.5 rounded-2xl border border-chalk/15 bg-black/30 p-3 backdrop-blur-sm sm:grid-cols-4 sm:gap-4 sm:px-5">
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-chalk/60">
-                Teams
-              </p>
-              <p className="font-scoreboard text-2xl font-extrabold text-chalk">
-                {teams.length}
-              </p>
-            </div>
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-chalk/60">
-                Matches
-              </p>
-              <p className="font-scoreboard text-2xl font-extrabold text-straw">
-                {stats.matchesPlayed}/{matches.length}
-              </p>
-            </div>
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-chalk/60">
-                Total Runs
-              </p>
-              <p className="font-scoreboard text-2xl font-extrabold text-chalk">
-                {stats.totalRuns.toLocaleString()}
-              </p>
-            </div>
-            <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-chalk/60">
-                Wickets
-              </p>
-              <p className="font-scoreboard text-2xl font-extrabold text-straw">
-                {stats.totalWickets}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Season Selector Pills */}
+      <section className="stadium-hero-bg pitch-stripes shimmer-sweep relative overflow-hidden rounded-3xl border border-straw/40 text-chalk shadow-2xl">
         <div
-          className="mt-5 flex flex-wrap items-center gap-2 border-t border-chalk/15 pt-4"
-          role="navigation"
-          aria-label="Select tournament season"
-        >
-          <span className="mr-1 text-[11px] font-bold uppercase tracking-widest text-chalk/65">
-            Seasons:
-          </span>
-          {seasons.map((item) => {
-            const selected = item.id === season.id;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => navigate(`/tournament/${item.id}`)}
-                aria-pressed={selected}
-                className={`inline-flex items-center gap-2 rounded-xl px-3.5 py-2 font-display text-sm font-extrabold uppercase tracking-wider transition-all ${
-                  selected
-                    ? 'bg-straw text-deep-green shadow-md ring-2 ring-white/40'
-                    : 'border border-chalk/20 bg-black/25 text-chalk/85 hover:border-straw/50 hover:text-chalk'
-                }`}
-              >
-                <span>{item.name}</span>
+          aria-hidden="true"
+          className="h-1.5 w-full bg-gradient-to-r from-straw via-ball-red to-straw"
+        />
+        <div className="p-4 sm:p-6">
+          <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-straw/35 bg-black/30 px-2.5 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-[0.18em] text-straw backdrop-blur-sm">
+                  <span
+                    className="h-1.5 w-1.5 rounded-full bg-straw"
+                    aria-hidden="true"
+                  />
+                  DVPPL Cricket Tournament
+                </span>
                 <span
-                  className={`rounded-md px-1.5 py-0.5 font-scoreboard text-[11px] font-bold ${
+                  className={`rounded-full px-2.5 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-wider ${statusMeta.badgeClass}`}
+                >
+                  {statusMeta.label}
+                </span>
+                <span className="rounded-full border border-chalk/20 bg-black/30 px-2.5 py-0.5 font-scoreboard text-xs font-bold text-chalk/90">
+                  {season.year}
+                </span>
+              </div>
+
+              <h1 className="font-display text-3xl font-extrabold uppercase tracking-wide text-chalk sm:text-5xl">
+                {season.name}
+              </h1>
+
+              {season.description && (
+                <p className="max-w-2xl text-xs text-chalk/80 sm:text-sm">
+                  {season.description}
+                </p>
+              )}
+            </div>
+
+            <div className="grid grid-cols-2 gap-2 rounded-2xl border border-straw/25 bg-black/35 p-2.5 backdrop-blur-md sm:grid-cols-4 sm:gap-4 sm:px-5 sm:py-3">
+              <div className="rounded-xl bg-black/20 px-2.5 py-1.5 sm:bg-transparent sm:p-0">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-chalk/60">
+                  Teams
+                </p>
+                <p className="font-scoreboard text-2xl font-extrabold text-chalk">
+                  {teams.length}
+                </p>
+              </div>
+              <div className="rounded-xl bg-black/20 px-2.5 py-1.5 sm:bg-transparent sm:p-0">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-chalk/60">
+                  Matches
+                </p>
+                <p className="font-scoreboard text-2xl font-extrabold text-straw">
+                  {stats.matchesPlayed}/{matches.length}
+                </p>
+              </div>
+              <div className="rounded-xl bg-black/20 px-2.5 py-1.5 sm:bg-transparent sm:p-0">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-chalk/60">
+                  Total Runs
+                </p>
+                <p className="font-scoreboard text-2xl font-extrabold text-chalk">
+                  {stats.totalRuns.toLocaleString()}
+                </p>
+              </div>
+              <div className="rounded-xl bg-black/20 px-2.5 py-1.5 sm:bg-transparent sm:p-0">
+                <p className="text-[10px] font-bold uppercase tracking-widest text-chalk/60">
+                  Wickets
+                </p>
+                <p className="font-scoreboard text-2xl font-extrabold text-straw">
+                  {stats.totalWickets}
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Season Selector Pills (Mobile Horizontal Snap Bar) */}
+          <div
+            className="mt-4 flex items-center gap-2 overflow-x-auto border-t border-chalk/15 pt-3.5 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap"
+            role="navigation"
+            aria-label="Select tournament season"
+          >
+            <span className="shrink-0 text-[11px] font-bold uppercase tracking-widest text-chalk/65">
+              Seasons:
+            </span>
+            {seasons.map((item) => {
+              const selected = item.id === season.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => navigate(`/tournament/${item.id}`)}
+                  aria-pressed={selected}
+                  className={`inline-flex min-h-[38px] shrink-0 items-center gap-2 rounded-xl px-3 py-1.5 font-display text-sm font-extrabold uppercase tracking-wider transition-all ${
                     selected
-                      ? 'bg-deep-green/15 text-deep-green'
-                      : 'bg-white/10 text-straw'
+                      ? 'bg-straw text-deep-green shadow-md ring-2 ring-white/40'
+                      : 'border border-chalk/20 bg-black/30 text-chalk/85 hover:border-straw/50 hover:text-chalk'
                   }`}
                 >
-                  {item.year}
-                </span>
-                {item.status === 'active' && (
+                  <span>{item.name}</span>
                   <span
-                    className={`h-2 w-2 rounded-full ${
-                      selected ? 'bg-ball-red animate-pulse' : 'bg-straw'
+                    className={`rounded-md px-1.5 py-0.5 font-scoreboard text-[11px] font-bold ${
+                      selected
+                        ? 'bg-deep-green/15 text-deep-green'
+                        : 'bg-white/10 text-straw'
                     }`}
-                    title="Active season"
-                  />
-                )}
-              </button>
-            );
-          })}
+                  >
+                    {item.year}
+                  </span>
+                  {item.status === 'active' && (
+                    <span
+                      className={`h-2 w-2 rounded-full ${
+                        selected ? 'bg-ball-red animate-pulse' : 'bg-straw'
+                      }`}
+                      title="Active season"
+                    />
+                  )}
+                </button>
+              );
+            })}
+          </div>
         </div>
       </section>
 
-      {/* Season Section Tabs: Matches | Leaderboard | Heroes | Points Table */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div
-          role="tablist"
-          aria-label="Season views"
-          className="grid w-full grid-cols-2 gap-1 rounded-2xl border border-deep-green/15 bg-white p-1 shadow-sm dark:border-straw/20 dark:bg-[#0B2D22] sm:inline-flex sm:w-auto"
-        >
-          {SEASON_TABS.map((tab) => {
-            const active = activeTab === tab.id;
-            return (
-              <button
-                key={tab.id}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setActiveTab(tab.id)}
-                className={`relative rounded-xl px-4 py-2 font-display text-base font-extrabold uppercase tracking-wider transition-colors ${
-                  active
-                    ? 'text-straw dark:text-deep-green'
-                    : 'text-deep-green/75 hover:text-deep-green dark:text-chalk/80 dark:hover:text-chalk'
-                }`}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="season-section-pill"
-                    className="absolute inset-0 rounded-xl bg-deep-green dark:bg-straw"
-                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                  />
-                )}
-                <span className="relative z-10">{tab.label}</span>
-              </button>
-            );
-          })}
-        </div>
+      {/* Mobile-First 4-Column Season Section Dock */}
+      <div
+        role="tablist"
+        aria-label="Season views"
+        className="grid w-full grid-cols-4 gap-1 rounded-2xl border border-deep-green/15 bg-white/95 p-1 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/95 sm:inline-grid sm:w-auto sm:gap-1.5"
+      >
+        {SEASON_TABS.map((tab) => {
+          const active = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={active}
+              onClick={() => setActiveTab(tab.id)}
+              className={`relative flex min-h-[44px] items-center justify-center rounded-xl px-1.5 py-2 text-center font-display text-[11px] font-extrabold uppercase leading-tight tracking-wide transition-colors sm:px-5 sm:text-sm sm:tracking-wider ${
+                active
+                  ? 'text-straw dark:text-deep-green'
+                  : 'text-deep-green/75 hover:text-deep-green dark:text-chalk/80 dark:hover:text-chalk'
+              }`}
+            >
+              {active && (
+                <motion.span
+                  layoutId="season-section-pill"
+                  className="absolute inset-0 rounded-xl bg-deep-green shadow-sm dark:bg-straw"
+                  transition={
+                    prefersReducedMotion
+                      ? { duration: 0.08 }
+                      : { type: 'spring', stiffness: 420, damping: 32 }
+                  }
+                />
+              )}
+              <span className="relative z-10">{tab.label}</span>
+            </button>
+          );
+        })}
       </div>
 
       {/* ================================================================= */}
       {/* TAB 1: MATCHES                                                    */}
       {/* ================================================================= */}
       {activeTab === 'matches' && (
-        <div className="space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="space-y-5">
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
             <div>
               <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk sm:text-3xl">
                 {season.name} Matches
@@ -336,7 +349,7 @@ export function TournamentPage() {
             </div>
 
             <div
-              className="flex flex-wrap items-center gap-1.5"
+              className="grid grid-cols-4 gap-1 rounded-2xl border border-deep-green/15 bg-white/95 p-1 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/95 sm:inline-grid sm:w-auto"
               role="group"
               aria-label="Filter season matches"
             >
@@ -348,18 +361,18 @@ export function TournamentPage() {
                     type="button"
                     onClick={() => setMatchFilter(opt.id)}
                     aria-pressed={active}
-                    className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 font-display text-sm font-bold uppercase tracking-wider transition-colors ${
+                    className={`flex min-h-[40px] items-center justify-center gap-1 rounded-xl px-1.5 py-1.5 font-display text-[11px] font-extrabold uppercase tracking-wide transition-colors sm:px-3.5 sm:text-sm sm:tracking-wider ${
                       active
-                        ? 'bg-deep-green text-straw dark:bg-straw dark:text-deep-green'
-                        : 'border border-deep-green/15 bg-white text-deep-green/80 hover:border-deep-green/35 dark:border-straw/20 dark:bg-[#0B2D22] dark:text-chalk/80'
+                        ? 'bg-deep-green text-straw shadow-sm dark:bg-straw dark:text-deep-green'
+                        : 'text-deep-green/80 hover:text-deep-green dark:text-chalk/80 dark:hover:text-chalk'
                     }`}
                   >
-                    <span>{opt.label}</span>
+                    <span className="whitespace-nowrap">{opt.label}</span>
                     <span
-                      className={`rounded-md px-1.5 py-0.5 font-scoreboard text-xs ${
+                      className={`rounded-full px-1.5 py-0.5 font-scoreboard text-[10px] leading-none sm:text-xs ${
                         active
                           ? 'bg-white/15 dark:bg-deep-green/15'
-                          : 'bg-deep-green/10 dark:bg-black/25'
+                          : 'bg-deep-green/10 dark:bg-black/30'
                       }`}
                     >
                       {matchCounts[opt.id]}
@@ -376,20 +389,26 @@ export function TournamentPage() {
               description="Fixtures scheduled for this season will appear here as soon as they are added by the Admin."
             />
           ) : (
-            <div className="space-y-7">
+            <div className="space-y-6">
               {groupedMatches.map((group) => (
                 <section key={group.key} className="space-y-3">
-                  <div className="flex items-center justify-between gap-2 border-b border-deep-green/15 pb-2 dark:border-straw/20">
-                    <h3 className="font-display text-xl font-extrabold uppercase tracking-wide text-deep-green dark:text-straw sm:text-2xl">
-                      {group.heading}
-                    </h3>
-                    <span className="font-scoreboard text-xs font-bold uppercase tracking-wider text-deep-green/60 dark:text-chalk/60">
+                  <div className="flex items-center justify-between gap-2 rounded-xl border border-deep-green/15 bg-white/90 px-3.5 py-2.5 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/90">
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <span
+                        className="h-6 w-1 shrink-0 rounded-full bg-ball-red dark:bg-straw"
+                        aria-hidden="true"
+                      />
+                      <h3 className="truncate font-display text-lg font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk sm:text-xl">
+                        {group.heading}
+                      </h3>
+                    </div>
+                    <span className="shrink-0 rounded-full border border-deep-green/15 bg-deep-green/5 px-2.5 py-0.5 font-scoreboard text-xs font-bold uppercase tracking-wider text-deep-green dark:border-straw/25 dark:bg-black/35 dark:text-straw">
                       {group.matches.length}{' '}
                       {group.matches.length === 1 ? 'Match' : 'Matches'}
                     </span>
                   </div>
 
-                  <div className="grid gap-4 md:grid-cols-2">
+                  <div className="grid gap-3.5 md:grid-cols-2">
                     {group.matches.map((match) => (
                       <MatchCard key={match.id} match={match} />
                     ))}
@@ -397,6 +416,56 @@ export function TournamentPage() {
                 </section>
               ))}
             </div>
+          )}
+
+          {teams.length > 0 && stats.matchesPlayed === 0 && (
+            <section className="space-y-3">
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-deep-green/15 bg-white/90 px-3.5 py-2.5 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/90">
+                <div className="flex items-center gap-2">
+                  <span
+                    className="h-5 w-1 rounded-full bg-straw"
+                    aria-hidden="true"
+                  />
+                  <h3 className="font-display text-lg font-extrabold uppercase tracking-wider text-deep-green dark:text-chalk sm:text-xl">
+                    Clubs in {season.name}
+                  </h3>
+                </div>
+                <Link
+                  to="/teams"
+                  className="font-display text-xs font-extrabold uppercase tracking-wider text-ball-red hover:underline dark:text-straw"
+                >
+                  All Squads →
+                </Link>
+              </div>
+              <div className="flex snap-x snap-mandatory gap-3 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:grid sm:grid-cols-2 sm:overflow-visible lg:grid-cols-3">
+                {teams.map((t) => (
+                  <Link
+                    key={t.id}
+                    to={`/teams/${t.id}`}
+                    className="group flex min-w-[220px] snap-start items-center justify-between gap-3 rounded-2xl border border-deep-green/15 bg-white/95 p-3 shadow-sm backdrop-blur-md transition-colors hover:border-straw/60 dark:border-straw/25 dark:bg-[#072017]/95 sm:min-w-0"
+                  >
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      <TeamBadge
+                        shortName={t.shortName}
+                        name={t.name}
+                        size="sm"
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate font-display text-lg font-extrabold uppercase text-deep-green group-hover:text-ball-red dark:text-chalk dark:group-hover:text-straw">
+                          {t.name}
+                        </p>
+                        <p className="truncate text-[11px] font-semibold text-deep-green/65 dark:text-chalk/65">
+                          {t.village}
+                        </p>
+                      </div>
+                    </div>
+                    <span className="shrink-0 rounded-lg bg-deep-green/10 px-2 py-0.5 font-scoreboard text-xs font-bold text-deep-green dark:bg-black/30 dark:text-straw">
+                      {t.players.length}P
+                    </span>
+                  </Link>
+                ))}
+              </div>
+            </section>
           )}
 
           {stats.matchesPlayed > 0 && <TournamentStatsSection stats={stats} />}
@@ -422,7 +491,7 @@ export function TournamentPage() {
             <div
               role="tablist"
               aria-label="Leaderboard category"
-              className="inline-flex rounded-xl border border-deep-green/15 bg-white p-1 shadow-sm dark:border-straw/20 dark:bg-[#0B2D22]"
+              className="grid w-full grid-cols-3 gap-1 rounded-2xl border border-deep-green/15 bg-white/95 p-1 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/95 sm:inline-grid sm:w-auto"
             >
               {LEADERBOARD_CATEGORIES.map((cat) => {
                 const active = leaderboardCategory === cat.id;
@@ -433,10 +502,10 @@ export function TournamentPage() {
                     role="tab"
                     aria-selected={active}
                     onClick={() => setLeaderboardCategory(cat.id)}
-                    className={`rounded-lg px-4 py-1.5 font-display text-sm font-extrabold uppercase tracking-wider transition-colors ${
+                    className={`min-h-[40px] rounded-xl px-3 py-1.5 font-display text-sm font-extrabold uppercase tracking-wider transition-colors sm:px-5 ${
                       active
                         ? 'bg-ball-red text-chalk shadow-sm dark:bg-straw dark:text-deep-green'
-                        : 'text-deep-green/75 hover:text-deep-green dark:text-chalk/75 dark:hover:text-chalk'
+                        : 'text-deep-green/75 hover:text-deep-green dark:text-chalk/80 dark:hover:text-chalk'
                     }`}
                   >
                     {cat.label}
@@ -447,10 +516,55 @@ export function TournamentPage() {
           </div>
 
           {stats.matchesPlayed === 0 ? (
-            <EmptyState
-              title={`No Leaderboard Data in ${season.name}`}
-              description="Player rankings for Batsmen, Bowlers, and MVP will populate automatically once matches are scored."
-            />
+            <div className="space-y-4">
+              <div className="stadium-hero-bg pitch-stripes rounded-3xl border border-straw/35 p-5 text-chalk shadow-xl">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-straw px-2.5 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-wider text-deep-green">
+                  Season Race Open
+                </span>
+                <h3 className="mt-2 font-display text-2xl font-extrabold uppercase tracking-wide text-chalk sm:text-3xl">
+                  {season.name} Championship Caps &amp; Trophies
+                </h3>
+                <p className="mt-1 text-xs text-chalk/80 sm:text-sm">
+                  Rankings update live ball-by-ball once the opening match gets underway ({matches.length} scheduled fixture{matches.length === 1 ? '' : 's'} ready).
+                </p>
+
+                <div className="mt-4 grid gap-3 sm:grid-cols-3">
+                  <div className="rounded-2xl border border-straw/40 bg-black/35 p-4 backdrop-blur-sm">
+                    <span className="rounded-full bg-straw px-2.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-deep-green">
+                      Orange Cap
+                    </span>
+                    <p className="mt-2 font-display text-xl font-extrabold uppercase text-chalk">
+                      Top Run Scorer
+                    </p>
+                    <p className="mt-0.5 text-xs text-chalk/70">
+                      Tracks runs, strike rate, 4s &amp; 6s across {season.name}.
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border border-ball-red/50 bg-black/35 p-4 backdrop-blur-sm">
+                    <span className="rounded-full bg-ball-red px-2.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-chalk">
+                      Golden Ball
+                    </span>
+                    <p className="mt-2 font-display text-xl font-extrabold uppercase text-chalk">
+                      Leading Wicket Taker
+                    </p>
+                    <p className="mt-0.5 text-xs text-chalk/70">
+                      Tracks wickets, best bowling figures &amp; economy.
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border border-straw/40 bg-black/35 p-4 backdrop-blur-sm">
+                    <span className="rounded-full bg-white/15 px-2.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-straw">
+                      ★ MVP Crown
+                    </span>
+                    <p className="mt-2 font-display text-xl font-extrabold uppercase text-chalk">
+                      Most Valuable Player
+                    </p>
+                    <p className="mt-0.5 text-xs text-chalk/70">
+                      Combined batting, bowling, boundary &amp; impact points.
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </div>
           ) : (
             <>
               {/* BATSMEN LEADERBOARD */}
@@ -505,7 +619,82 @@ export function TournamentPage() {
                         </div>
                       )}
 
-                      <section className="overflow-hidden rounded-2xl border border-deep-green/15 bg-white shadow-sm dark:border-straw/20 dark:bg-[#0B2D22]">
+                      {/* Mobile Card Stack (no horizontal scroll needed on phones) */}
+                      <div className="space-y-2.5 md:hidden">
+                        {awards.allBatters.map((b, idx) => (
+                          <Link
+                            key={b.playerId}
+                            to={`/players/${b.playerId}`}
+                            className={`block rounded-2xl border p-3.5 shadow-sm backdrop-blur-md ${
+                              idx === 0
+                                ? 'border-straw/50 bg-straw/15 dark:bg-[#103628]/95'
+                                : 'border-deep-green/15 bg-white/95 dark:border-straw/20 dark:bg-[#072017]/95'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex min-w-0 items-center gap-2.5">
+                                <span
+                                  className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg font-scoreboard text-sm font-extrabold ${
+                                    idx === 0
+                                      ? 'bg-straw text-deep-green'
+                                      : 'bg-deep-green/10 text-deep-green dark:bg-black/35 dark:text-straw'
+                                  }`}
+                                >
+                                  {idx + 1}
+                                </span>
+                                <TeamBadge
+                                  shortName={b.teamShort}
+                                  size="xs"
+                                  tone={idx === 0 ? 'gold' : 'green'}
+                                />
+                                <span className="truncate font-display text-lg font-extrabold uppercase text-deep-green dark:text-chalk">
+                                  {b.name}
+                                </span>
+                              </div>
+                              <span className="font-scoreboard text-2xl font-extrabold text-deep-green dark:text-straw">
+                                {b.runs}
+                              </span>
+                            </div>
+                            <div className="mt-2 grid grid-cols-4 gap-1.5 rounded-xl bg-deep-green/[0.04] px-2.5 py-1.5 text-center text-[11px] dark:bg-black/30">
+                              <div>
+                                <span className="block text-[9px] uppercase text-deep-green/60 dark:text-chalk/60">
+                                  Inn
+                                </span>
+                                <span className="font-scoreboard text-sm font-bold">
+                                  {b.innings ?? 1}
+                                </span>
+                              </div>
+                              <div>
+                                <span className="block text-[9px] uppercase text-deep-green/60 dark:text-chalk/60">
+                                  HS
+                                </span>
+                                <span className="font-scoreboard text-sm font-bold">
+                                  {b.highScore ?? b.runs}
+                                  {b.highScoreNotOut ? '*' : ''}
+                                </span>
+                              </div>
+                              <div>
+                                <span className="block text-[9px] uppercase text-deep-green/60 dark:text-chalk/60">
+                                  SR
+                                </span>
+                                <span className="font-scoreboard text-sm font-bold">
+                                  {b.strikeRate.toFixed(1)}
+                                </span>
+                              </div>
+                              <div>
+                                <span className="block text-[9px] uppercase text-deep-green/60 dark:text-chalk/60">
+                                  4s/6s
+                                </span>
+                                <span className="font-scoreboard text-sm font-bold">
+                                  {b.fours}/{b.sixes}
+                                </span>
+                              </div>
+                            </div>
+                          </Link>
+                        ))}
+                      </div>
+
+                      <section className="hidden overflow-hidden rounded-2xl border border-deep-green/15 bg-white/95 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/95 md:block">
                         <div className="overflow-x-auto">
                           <table className="w-full min-w-[640px] border-collapse text-left text-sm">
                             <thead className="bg-deep-green text-xs uppercase tracking-wider text-chalk dark:bg-[#051812]">
@@ -659,7 +848,83 @@ export function TournamentPage() {
                         </div>
                       )}
 
-                      <section className="overflow-hidden rounded-2xl border border-deep-green/15 bg-white shadow-sm dark:border-straw/20 dark:bg-[#0B2D22]">
+                      {/* Mobile Card Stack (no horizontal scroll needed on phones) */}
+                      <div className="space-y-2.5 md:hidden">
+                        {awards.allBowlers.map((bw, idx) => (
+                          <Link
+                            key={bw.playerId}
+                            to={`/players/${bw.playerId}`}
+                            className={`block rounded-2xl border p-3.5 shadow-sm backdrop-blur-md ${
+                              idx === 0
+                                ? 'border-ball-red/50 bg-ball-red/10 dark:bg-[#192822]/95'
+                                : 'border-deep-green/15 bg-white/95 dark:border-straw/20 dark:bg-[#072017]/95'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex min-w-0 items-center gap-2.5">
+                                <span
+                                  className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg font-scoreboard text-sm font-extrabold ${
+                                    idx === 0
+                                      ? 'bg-ball-red text-chalk'
+                                      : 'bg-deep-green/10 text-deep-green dark:bg-black/35 dark:text-straw'
+                                  }`}
+                                >
+                                  {idx + 1}
+                                </span>
+                                <TeamBadge
+                                  shortName={bw.teamShort}
+                                  size="xs"
+                                  tone={idx === 0 ? 'red' : 'green'}
+                                />
+                                <span className="truncate font-display text-lg font-extrabold uppercase text-deep-green dark:text-chalk">
+                                  {bw.name}
+                                </span>
+                              </div>
+                              <span className="font-scoreboard text-2xl font-extrabold text-ball-red dark:text-straw">
+                                {bw.wickets}W
+                              </span>
+                            </div>
+                            <div className="mt-2 grid grid-cols-4 gap-1.5 rounded-xl bg-deep-green/[0.04] px-2.5 py-1.5 text-center text-[11px] dark:bg-black/30">
+                              <div>
+                                <span className="block text-[9px] uppercase text-deep-green/60 dark:text-chalk/60">
+                                  Ov
+                                </span>
+                                <span className="font-scoreboard text-sm font-bold">
+                                  {formatOvers(bw.balls)}
+                                </span>
+                              </div>
+                              <div>
+                                <span className="block text-[9px] uppercase text-deep-green/60 dark:text-chalk/60">
+                                  Runs
+                                </span>
+                                <span className="font-scoreboard text-sm font-bold">
+                                  {bw.runsConceded}
+                                </span>
+                              </div>
+                              <div>
+                                <span className="block text-[9px] uppercase text-deep-green/60 dark:text-chalk/60">
+                                  Best
+                                </span>
+                                <span className="font-scoreboard text-sm font-bold">
+                                  {bw.bestWickets !== undefined
+                                    ? `${bw.bestWickets}/${bw.bestRuns ?? 0}`
+                                    : `${bw.wickets}/${bw.runsConceded}`}
+                                </span>
+                              </div>
+                              <div>
+                                <span className="block text-[9px] uppercase text-deep-green/60 dark:text-chalk/60">
+                                  Econ
+                                </span>
+                                <span className="font-scoreboard text-sm font-bold">
+                                  {bw.economy < 900 ? bw.economy.toFixed(2) : '0.00'}
+                                </span>
+                              </div>
+                            </div>
+                          </Link>
+                        ))}
+                      </div>
+
+                      <section className="hidden overflow-hidden rounded-2xl border border-deep-green/15 bg-white/95 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/95 md:block">
                         <div className="overflow-x-auto">
                           <table className="w-full min-w-[640px] border-collapse text-left text-sm">
                             <thead className="bg-deep-green text-xs uppercase tracking-wider text-chalk dark:bg-[#051812]">
@@ -820,7 +1085,77 @@ export function TournamentPage() {
                         </div>
                       )}
 
-                      <section className="overflow-hidden rounded-2xl border border-deep-green/15 bg-white shadow-sm dark:border-straw/20 dark:bg-[#0B2D22]">
+                      {/* Mobile Card Stack (no horizontal scroll needed on phones) */}
+                      <div className="space-y-2.5 md:hidden">
+                        {awards.allMvps.map((mvp, idx) => (
+                          <Link
+                            key={mvp.playerId}
+                            to={`/players/${mvp.playerId}`}
+                            className={`block rounded-2xl border p-3.5 shadow-sm backdrop-blur-md ${
+                              idx === 0
+                                ? 'border-straw/60 bg-straw/15 dark:bg-[#103628]/95'
+                                : 'border-deep-green/15 bg-white/95 dark:border-straw/20 dark:bg-[#072017]/95'
+                            }`}
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex min-w-0 items-center gap-2.5">
+                                <span
+                                  className={`inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg font-scoreboard text-sm font-extrabold ${
+                                    idx === 0
+                                      ? 'bg-straw text-deep-green'
+                                      : 'bg-deep-green/10 text-deep-green dark:bg-black/35 dark:text-straw'
+                                  }`}
+                                >
+                                  {idx + 1}
+                                </span>
+                                <TeamBadge
+                                  shortName={mvp.teamShort}
+                                  size="xs"
+                                  tone={idx === 0 ? 'gold' : 'green'}
+                                />
+                                <span className="truncate font-display text-lg font-extrabold uppercase text-deep-green dark:text-chalk">
+                                  {mvp.name}
+                                </span>
+                              </div>
+                              <span className="rounded-lg bg-deep-green/10 px-2 py-0.5 font-scoreboard text-lg font-extrabold text-deep-green dark:bg-straw/20 dark:text-straw">
+                                {mvp.impactPoints} pts
+                              </span>
+                            </div>
+                            <div className="mt-2 grid grid-cols-3 gap-1.5 rounded-xl bg-deep-green/[0.04] px-2.5 py-1.5 text-center text-[11px] dark:bg-black/30">
+                              <div>
+                                <span className="block text-[9px] uppercase text-deep-green/60 dark:text-chalk/60">
+                                  Bat
+                                </span>
+                                <span className="font-scoreboard text-sm font-bold">
+                                  {mvp.runs > 0 || mvp.balls > 0
+                                    ? `${mvp.runs}(${mvp.balls})`
+                                    : '—'}
+                                </span>
+                              </div>
+                              <div>
+                                <span className="block text-[9px] uppercase text-deep-green/60 dark:text-chalk/60">
+                                  Bowl
+                                </span>
+                                <span className="font-scoreboard text-sm font-bold text-ball-red dark:text-straw">
+                                  {mvp.bowlingBalls > 0 || mvp.wickets > 0
+                                    ? `${mvp.wickets}/${mvp.runsConceded}`
+                                    : '—'}
+                                </span>
+                              </div>
+                              <div>
+                                <span className="block text-[9px] uppercase text-deep-green/60 dark:text-chalk/60">
+                                  4s / 6s
+                                </span>
+                                <span className="font-scoreboard text-sm font-bold">
+                                  {mvp.fours}/{mvp.sixes}
+                                </span>
+                              </div>
+                            </div>
+                          </Link>
+                        ))}
+                      </div>
+
+                      <section className="hidden overflow-hidden rounded-2xl border border-deep-green/15 bg-white/95 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/95 md:block">
                         <div className="overflow-x-auto">
                           <table className="w-full min-w-[640px] border-collapse text-left text-sm">
                             <thead className="bg-deep-green text-xs uppercase tracking-wider text-chalk dark:bg-[#051812]">
@@ -937,10 +1272,58 @@ export function TournamentPage() {
           </div>
 
           {stats.matchesPlayed === 0 ? (
-            <EmptyState
-              title={`No Season Heroes Yet in ${season.name}`}
-              description="Tournament awards, record innings, and Man of the Match honors will appear once matches are played."
-            />
+            <div className="space-y-5">
+              <section className="stadium-hero-bg pitch-stripes rounded-3xl border border-straw/35 p-5 text-chalk shadow-xl">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-straw px-2.5 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-wider text-deep-green">
+                  Honors Contenders
+                </span>
+                <h3 className="mt-2 font-display text-2xl font-extrabold uppercase tracking-wide text-chalk sm:text-3xl">
+                  Team Captains &amp; Key Leaders
+                </h3>
+                <p className="mt-1 text-xs text-chalk/80 sm:text-sm">
+                  Record holders, boundary kings, and Man of the Match winners unlock once {season.name} begins. Meet the skippers leading each club:
+                </p>
+
+                {teams.length > 0 && (
+                  <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                    {teams.map((t) => {
+                      const cap = t.players.find((p) => p.isCaptain);
+                      const wk = t.players.find(
+                        (p) => p.isWicketkeeper || p.role === 'WK',
+                      );
+                      return (
+                        <Link
+                          key={t.id}
+                          to={cap ? `/players/${cap.id}` : `/teams/${t.id}`}
+                          className="group flex items-center justify-between gap-3 rounded-2xl border border-straw/25 bg-black/35 p-3.5 backdrop-blur-sm transition-colors hover:border-straw/60"
+                        >
+                          <div className="flex min-w-0 items-center gap-3">
+                            <TeamBadge
+                              shortName={t.shortName}
+                              name={t.name}
+                              size="sm"
+                              tone="gold"
+                            />
+                            <div className="min-w-0">
+                              <p className="truncate font-display text-lg font-extrabold uppercase text-chalk group-hover:text-straw">
+                                {cap ? cap.name : t.name}
+                              </p>
+                              <p className="truncate text-[11px] font-semibold text-chalk/70">
+                                {cap ? `Captain • ${t.name}` : `${t.village} Squad`}
+                                {wk && wk.id !== cap?.id ? ` • WK: ${wk.name}` : ''}
+                              </p>
+                            </div>
+                          </div>
+                          <span className="shrink-0 text-xs font-extrabold uppercase text-straw">
+                            →
+                          </span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+            </div>
           ) : (
             <>
               <AwardsSpotlight
@@ -1288,40 +1671,40 @@ export function TournamentPage() {
             />
           ) : (
             <>
-              <div className="grid gap-3 sm:grid-cols-3">
-                <div className="rounded-2xl border border-deep-green/15 bg-white p-4 shadow-sm dark:border-straw/20 dark:bg-[#0B2D22]">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-deep-green/60 dark:text-straw/75">
-                    Table Leader
+              <div className="grid grid-cols-3 gap-2 sm:gap-3">
+                <div className="rounded-2xl border border-deep-green/15 bg-white/95 p-3 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/95 sm:p-4">
+                  <p className="text-[9px] font-bold uppercase tracking-widest text-deep-green/60 dark:text-straw/75 sm:text-[10px]">
+                    Leader
                   </p>
-                  <p className="mt-1 truncate font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
+                  <p className="mt-1 truncate font-display text-lg font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk sm:text-2xl">
                     {leader?.teamName ?? '—'}
                   </p>
-                  <p className="font-scoreboard text-sm font-bold text-deep-green/75 dark:text-straw">
+                  <p className="font-scoreboard text-xs font-bold text-deep-green/75 dark:text-straw sm:text-sm">
                     {leader?.points ?? 0} pts • {leader?.won ?? 0}W
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-deep-green/15 bg-white p-4 shadow-sm dark:border-straw/20 dark:bg-[#0B2D22]">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-deep-green/60 dark:text-straw/75">
-                    Best Net Run Rate
+                <div className="rounded-2xl border border-deep-green/15 bg-white/95 p-3 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/95 sm:p-4">
+                  <p className="text-[9px] font-bold uppercase tracking-widest text-deep-green/60 dark:text-straw/75 sm:text-[10px]">
+                    Best NRR
                   </p>
-                  <p className="mt-1 truncate font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
+                  <p className="mt-1 truncate font-display text-lg font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk sm:text-2xl">
                     {bestNrrRow?.teamName ?? '—'}
                   </p>
-                  <p className="font-scoreboard text-sm font-bold text-deep-green/75 dark:text-straw">
+                  <p className="font-scoreboard text-xs font-bold text-deep-green/75 dark:text-straw sm:text-sm">
                     {bestNrrRow ? formatNrr(bestNrrRow.nrr) : '0.000'}
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-deep-green/15 bg-white p-4 shadow-sm dark:border-straw/20 dark:bg-[#0B2D22]">
-                  <p className="text-[10px] font-bold uppercase tracking-widest text-deep-green/60 dark:text-straw/75">
-                    Completed Matches
+                <div className="rounded-2xl border border-deep-green/15 bg-white/95 p-3 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/95 sm:p-4">
+                  <p className="text-[9px] font-bold uppercase tracking-widest text-deep-green/60 dark:text-straw/75 sm:text-[10px]">
+                    Done
                   </p>
-                  <p className="mt-1 font-scoreboard text-3xl font-extrabold leading-none text-deep-green dark:text-straw">
-                    {matchCounts.completed}
+                  <p className="mt-1 font-scoreboard text-2xl font-extrabold leading-none text-deep-green dark:text-straw sm:text-3xl">
+                    {matchCounts.completed}/{matches.length}
                   </p>
-                  <p className="mt-1 text-xs font-medium text-deep-green/65 dark:text-chalk/65">
-                    {standings.length} participating squads
+                  <p className="mt-1 truncate text-[10px] font-medium text-deep-green/65 dark:text-chalk/65 sm:text-xs">
+                    {standings.length} squads
                   </p>
                 </div>
               </div>
