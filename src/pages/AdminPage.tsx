@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { motion } from 'framer-motion';
+import { useEffect, useRef, useState } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 import { ConfirmationDialog } from '../components/ConfirmationDialog';
 import { DateTimeCalendarPicker } from '../components/DateTimeCalendarPicker';
 import { EmptyState } from '../components/EmptyState';
@@ -98,6 +98,11 @@ export function AdminPage() {
   } = useSeasons();
   const { sponsors } = useSponsors();
   const { showToast } = useToast();
+  const prefersReducedMotion = useReducedMotion();
+  const formRef = useRef<HTMLDivElement | null>(null);
+  const focusEditForm = () => {
+    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
 
   // Partners Tab State
   const [editingSponsorId, setEditingSponsorId] = useState<string | null>(null);
@@ -280,6 +285,7 @@ export function AdminPage() {
     setSeasonDescription(season.description ?? '');
     setSeasonTeamIds(season.teamIds ?? []);
     setSeasonError('');
+    focusEditForm();
   };
 
   const handleActivateSeason = async (season: Season) => {
@@ -378,6 +384,7 @@ export function AdminPage() {
     setTeamShortName(shortName ?? '');
     setTeamColor(color ?? '#0B3D2E');
     setTeamError('');
+    focusEditForm();
   };
 
   const confirmDeleteTeam = async () => {
@@ -458,6 +465,7 @@ export function AdminPage() {
     setIsViceCaptain(Boolean(viceCaptain));
     setIsWicketkeeper(Boolean(wicketkeeper || role === 'WK'));
     setPlayerError('');
+    focusEditForm();
   };
 
   const confirmRemovePlayer = async () => {
@@ -537,6 +545,7 @@ export function AdminPage() {
     setFixtureDate(date);
     setFixtureTime(time);
     setFixtureError('');
+    focusEditForm();
   };
 
   const confirmDeleteMatch = async () => {
@@ -671,6 +680,7 @@ export function AdminPage() {
       Boolean(!sp.imageUrl || sp.tagline || sp.handle),
     );
     setSponsorError('');
+    focusEditForm();
   };
 
   const moveSponsorOrder = async (index: number, delta: -1 | 1) => {
@@ -753,66 +763,159 @@ export function AdminPage() {
         a.matchNumber - b.matchNumber,
     );
 
-  return (
-    <div className="space-y-6">
-      {/* Header + Tabs */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <p className="font-display text-xs font-bold uppercase tracking-[0.2em] text-ball-red dark:text-straw">
-            Tournament Operations
-          </p>
-          <h1 className="font-display text-4xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
-            Admin
-          </h1>
-          <p className="mt-0.5 text-sm text-deep-green/70 dark:text-chalk/70">
-            Manage tournament squads, players, and match fixtures
-          </p>
-        </div>
+  const adminTabMeta: { id: AdminTab; label: string; count: number }[] = [
+    { id: 'seasons', label: 'Seasons', count: seasons.length },
+    { id: 'teams', label: 'Teams', count: teams.length },
+    {
+      id: 'players',
+      label: 'Players',
+      count: selectedTeam?.players.length ?? 0,
+    },
+    { id: 'fixtures', label: 'Fixtures', count: matches.length },
+    { id: 'partners', label: 'Partners', count: sponsors.length },
+  ];
 
+  return (
+    <div className="space-y-5 sm:space-y-6">
+      {/* Broadcast Command Hero */}
+      <section className="stadium-hero-bg pitch-stripes shimmer-sweep relative overflow-hidden rounded-3xl border border-straw/40 text-chalk shadow-2xl">
         <div
-          role="tablist"
-          aria-label="Admin sections"
-          className="flex flex-wrap rounded-xl border border-deep-green/15 bg-white p-1 shadow-sm dark:border-straw/20 dark:bg-[#0B2D22]"
-        >
-          {(['seasons', 'teams', 'players', 'fixtures', 'partners'] as const).map((item) => {
-            const active = tab === item;
-            return (
-              <button
-                key={item}
-                role="tab"
-                aria-selected={active}
-                type="button"
-                onClick={() => setTab(item)}
-                className={`relative rounded-lg px-4 py-1.5 font-display text-base font-bold uppercase tracking-wider transition-colors ${
+          aria-hidden="true"
+          className="h-1.5 w-full bg-gradient-to-r from-straw via-ball-red to-straw"
+        />
+        <div className="p-4 sm:p-6">
+          <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
+            <div>
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-straw/35 bg-black/30 px-2.5 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-[0.18em] text-straw backdrop-blur-sm">
+                  <span
+                    className="h-1.5 w-1.5 rounded-full bg-straw"
+                    aria-hidden="true"
+                  />
+                  Tournament Operations
+                </span>
+                {activeSeason && (
+                  <span className="rounded-full bg-straw px-2.5 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-wider text-deep-green">
+                    {activeSeason.name} Active
+                  </span>
+                )}
+              </div>
+              <h1 className="mt-2 font-display text-3xl font-extrabold uppercase tracking-wide text-chalk sm:text-5xl">
+                Admin Studio
+              </h1>
+              <p className="mt-0.5 text-xs text-chalk/80 sm:text-sm">
+                Manage seasons, club squads, players, fixtures, and partner ads
+              </p>
+            </div>
+
+            <div className="grid grid-cols-4 gap-1.5 rounded-2xl border border-straw/25 bg-black/35 p-2 backdrop-blur-md sm:gap-3 sm:px-4 sm:py-2.5">
+              <div className="rounded-xl bg-black/20 px-1.5 py-1.5 text-center sm:bg-transparent sm:px-2 sm:py-0">
+                <p className="font-scoreboard text-xl font-extrabold text-straw sm:text-2xl">
+                  {seasons.length}
+                </p>
+                <p className="font-display text-[10px] font-bold uppercase tracking-widest text-chalk/70">
+                  Seasons
+                </p>
+              </div>
+              <div className="rounded-xl bg-black/20 px-1.5 py-1.5 text-center sm:bg-transparent sm:px-2 sm:py-0">
+                <p className="font-scoreboard text-xl font-extrabold text-chalk sm:text-2xl">
+                  {teams.length}
+                </p>
+                <p className="font-display text-[10px] font-bold uppercase tracking-widest text-chalk/70">
+                  Teams
+                </p>
+              </div>
+              <div className="rounded-xl bg-black/20 px-1.5 py-1.5 text-center sm:bg-transparent sm:px-2 sm:py-0">
+                <p className="font-scoreboard text-xl font-extrabold text-straw sm:text-2xl">
+                  {matches.length}
+                </p>
+                <p className="font-display text-[10px] font-bold uppercase tracking-widest text-chalk/70">
+                  Matches
+                </p>
+              </div>
+              <div className="rounded-xl bg-black/20 px-1.5 py-1.5 text-center sm:bg-transparent sm:px-2 sm:py-0">
+                <p className="font-scoreboard text-xl font-extrabold text-chalk sm:text-2xl">
+                  {sponsors.length}
+                </p>
+                <p className="font-display text-[10px] font-bold uppercase tracking-widest text-chalk/70">
+                  Partners
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Mobile-First Scrollable Segmented Tab Dock */}
+      <div
+        role="tablist"
+        aria-label="Admin sections"
+        className="flex items-center gap-1 overflow-x-auto rounded-2xl border border-deep-green/15 bg-white/95 p-1 shadow-sm backdrop-blur-md [scrollbar-width:none] [&::-webkit-scrollbar]:hidden dark:border-straw/25 dark:bg-[#072017]/95 sm:inline-flex"
+      >
+        {adminTabMeta.map((item) => {
+          const active = tab === item.id;
+          return (
+            <button
+              key={item.id}
+              role="tab"
+              aria-selected={active}
+              type="button"
+              onClick={() => setTab(item.id)}
+              className={`relative flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 font-display text-sm font-extrabold uppercase tracking-wider transition-colors sm:px-4 sm:text-base ${
+                active
+                  ? 'text-straw dark:text-deep-green'
+                  : 'text-deep-green/75 hover:text-deep-green dark:text-chalk/80 dark:hover:text-chalk'
+              }`}
+            >
+              {active && (
+                <motion.span
+                  layoutId="admin-tab-pill"
+                  className="absolute inset-0 rounded-xl bg-deep-green shadow-sm dark:bg-straw"
+                  transition={
+                    prefersReducedMotion
+                      ? { duration: 0.08 }
+                      : { type: 'spring', stiffness: 420, damping: 32 }
+                  }
+                />
+              )}
+              <span className="relative z-10">{item.label}</span>
+              <span
+                className={`relative z-10 rounded-full px-1.5 py-0.5 font-scoreboard text-[10px] leading-none ${
                   active
-                    ? 'text-straw dark:text-deep-green'
-                    : 'text-deep-green/75 hover:text-deep-green dark:text-chalk/75 dark:hover:text-chalk'
+                    ? 'bg-white/15 text-straw dark:bg-deep-green/15 dark:text-deep-green'
+                    : 'bg-deep-green/10 text-deep-green/70 dark:bg-black/35 dark:text-chalk/70'
                 }`}
               >
-                {active && (
-                  <motion.span
-                    layoutId="admin-tab-pill"
-                    className="absolute inset-0 rounded-lg bg-deep-green dark:bg-straw"
-                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                  />
-                )}
-                <span className="relative z-10">{item}</span>
-              </button>
-            );
-          })}
-        </div>
+                {item.count}
+              </span>
+            </button>
+          );
+        })}
       </div>
+
+      <div ref={formRef} className="scroll-mt-24" />
 
       {/* SEASONS TAB */}
       {tab === 'seasons' && (
-        <div className="grid gap-6 lg:grid-cols-12">
+        <div className="grid gap-5 lg:grid-cols-12">
           <form
             onSubmit={handleSeasonSubmit}
-            className="space-y-4 rounded-2xl border border-deep-green/15 bg-white p-5 shadow-sm dark:border-straw/20 dark:bg-[#0B2D22] lg:col-span-5"
+            className={`space-y-4 rounded-2xl border bg-white/95 p-4 shadow-sm backdrop-blur-md dark:bg-[#072017]/95 sm:p-5 lg:col-span-5 ${
+              editingSeasonId
+                ? 'border-straw ring-2 ring-straw/60'
+                : 'border-deep-green/15 dark:border-straw/25'
+            }`}
           >
-            <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
-              {editingSeasonId ? 'Edit Season' : 'Create Season'}
-            </h2>
+            <div className="flex items-center justify-between gap-2 border-b border-deep-green/10 pb-3 dark:border-straw/15">
+              <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
+                {editingSeasonId ? 'Edit Season' : 'Create Season'}
+              </h2>
+              {editingSeasonId && (
+                <span className="rounded-full bg-straw px-2.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-deep-green">
+                  Editing
+                </span>
+              )}
+            </div>
 
             <div>
               <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
@@ -949,12 +1052,12 @@ export function AdminPage() {
             </div>
           </form>
 
-          <section className="overflow-hidden rounded-2xl border border-deep-green/15 bg-white shadow-sm dark:border-straw/20 dark:bg-[#0B2D22] lg:col-span-7">
-            <div className="flex items-center justify-between border-b border-deep-green/10 px-4 py-3.5 dark:border-straw/15">
+          <section className="overflow-hidden rounded-2xl border border-deep-green/15 bg-white/95 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/95 lg:col-span-7">
+            <div className="flex items-center justify-between border-b border-deep-green/10 bg-deep-green/[0.03] px-4 py-3.5 dark:border-straw/15 dark:bg-black/25">
               <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
                 Tournament Seasons
               </h2>
-              <span className="font-scoreboard text-xs font-bold uppercase tracking-wider text-deep-green/60 dark:text-straw">
+              <span className="rounded-full border border-deep-green/15 bg-white/80 px-2.5 py-0.5 font-scoreboard text-xs font-bold uppercase tracking-wider text-deep-green dark:border-straw/25 dark:bg-black/35 dark:text-straw">
                 {seasons.length} season{seasons.length === 1 ? '' : 's'}
               </span>
             </div>
@@ -975,14 +1078,18 @@ export function AdminPage() {
                   return (
                     <li
                       key={s.id}
-                      className="flex flex-wrap items-center justify-between gap-3 px-4 py-4"
+                      className={`flex flex-col justify-between gap-3 px-4 py-4 sm:flex-row sm:items-center ${
+                        s.status === 'active'
+                          ? 'border-l-4 border-l-straw bg-straw/[0.07]'
+                          : ''
+                      }`}
                     >
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
                             {s.name}
                           </span>
-                          <span className="rounded-md bg-deep-green/10 px-2 py-0.5 font-scoreboard text-xs font-bold text-deep-green dark:bg-black/30 dark:text-straw">
+                          <span className="rounded-md bg-deep-green/10 px-2 py-0.5 font-scoreboard text-xs font-bold text-deep-green dark:bg-black/35 dark:text-straw">
                             {s.year}
                           </span>
                           <span
@@ -1009,7 +1116,7 @@ export function AdminPage() {
                           <button
                             type="button"
                             onClick={() => void handleActivateSeason(s)}
-                            className="rounded-xl bg-straw px-3 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider text-deep-green shadow-sm transition-opacity hover:opacity-90"
+                            className="min-h-[36px] rounded-xl bg-straw px-3 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider text-deep-green shadow-sm transition-opacity hover:opacity-90"
                           >
                             Set Active
                           </button>
@@ -1017,7 +1124,7 @@ export function AdminPage() {
                         <button
                           type="button"
                           onClick={() => startEditSeason(s)}
-                          className="rounded-xl border border-deep-green/20 px-3 py-1.5 font-display text-xs font-bold uppercase tracking-wider text-deep-green hover:bg-deep-green/5 dark:border-straw/25 dark:text-straw dark:hover:bg-white/10"
+                          className="min-h-[36px] rounded-xl border border-deep-green/20 px-3 py-1.5 font-display text-xs font-bold uppercase tracking-wider text-deep-green hover:bg-deep-green/5 dark:border-straw/25 dark:text-straw dark:hover:bg-white/10"
                         >
                           Edit
                         </button>
@@ -1025,7 +1132,7 @@ export function AdminPage() {
                           <button
                             type="button"
                             onClick={() => setDeleteSeasonTarget(s)}
-                            className="rounded-xl border border-ball-red/35 px-3 py-1.5 font-display text-xs font-bold uppercase tracking-wider text-ball-red hover:bg-ball-red/10"
+                            className="min-h-[36px] rounded-xl border border-ball-red/35 px-3 py-1.5 font-display text-xs font-bold uppercase tracking-wider text-ball-red hover:bg-ball-red/10"
                           >
                             Delete
                           </button>
@@ -1042,14 +1149,25 @@ export function AdminPage() {
 
       {/* TEAMS TAB */}
       {tab === 'teams' && (
-        <div className="grid gap-6 lg:grid-cols-12">
+        <div className="grid gap-5 lg:grid-cols-12">
           <form
             onSubmit={handleTeamSubmit}
-            className="space-y-4 rounded-2xl border border-deep-green/15 bg-white p-5 shadow-sm dark:border-straw/20 dark:bg-[#0B2D22] lg:col-span-5"
+            className={`space-y-4 rounded-2xl border bg-white/95 p-4 shadow-sm backdrop-blur-md dark:bg-[#072017]/95 sm:p-5 lg:col-span-5 ${
+              editingTeamId
+                ? 'border-straw ring-2 ring-straw/60'
+                : 'border-deep-green/15 dark:border-straw/25'
+            }`}
           >
-            <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
-              {editingTeamId ? 'Edit Team' : 'Add Team'}
-            </h2>
+            <div className="flex items-center justify-between gap-2 border-b border-deep-green/10 pb-3 dark:border-straw/15">
+              <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
+                {editingTeamId ? 'Edit Team' : 'Add Team'}
+              </h2>
+              {editingTeamId && (
+                <span className="rounded-full bg-straw px-2.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-deep-green">
+                  Editing
+                </span>
+              )}
+            </div>
 
             <div>
               <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
@@ -1149,12 +1267,12 @@ export function AdminPage() {
             </div>
           </form>
 
-          <section className="overflow-hidden rounded-2xl border border-deep-green/15 bg-white shadow-sm dark:border-straw/20 dark:bg-[#0B2D22] lg:col-span-7">
-            <div className="flex items-center justify-between border-b border-deep-green/10 px-4 py-3.5 dark:border-straw/15">
+          <section className="overflow-hidden rounded-2xl border border-deep-green/15 bg-white/95 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/95 lg:col-span-7">
+            <div className="flex items-center justify-between border-b border-deep-green/10 bg-deep-green/[0.03] px-4 py-3.5 dark:border-straw/15 dark:bg-black/25">
               <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
                 All Teams
               </h2>
-              <span className="font-scoreboard text-xs font-bold uppercase tracking-wider text-deep-green/60 dark:text-straw">
+              <span className="rounded-full border border-deep-green/15 bg-white/80 px-2.5 py-0.5 font-scoreboard text-xs font-bold uppercase tracking-wider text-deep-green dark:border-straw/25 dark:bg-black/35 dark:text-straw">
                 {teams.length} teams
               </span>
             </div>
@@ -1171,7 +1289,7 @@ export function AdminPage() {
                 {teams.map((t) => (
                   <li
                     key={t.id}
-                    className="flex items-center justify-between gap-3 px-4 py-3.5"
+                    className="flex flex-col justify-between gap-2.5 px-4 py-3.5 sm:flex-row sm:items-center"
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       <TeamBadge
@@ -1180,9 +1298,16 @@ export function AdminPage() {
                         size="sm"
                       />
                       <div className="min-w-0">
-                        <p className="truncate font-display text-xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
-                          {t.name}
-                        </p>
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className="inline-block h-2 w-2 shrink-0 rounded-full"
+                            style={{ backgroundColor: t.color || '#0B3D2E' }}
+                            aria-hidden="true"
+                          />
+                          <p className="truncate font-display text-xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
+                            {t.name}
+                          </p>
+                        </div>
                         <p className="text-xs text-deep-green/70 dark:text-chalk/70">
                           {t.village} • {t.players.length} players
                         </p>
@@ -1200,7 +1325,7 @@ export function AdminPage() {
                             t.color,
                           )
                         }
-                        className="rounded-xl border border-deep-green/20 px-3 py-1.5 font-display text-xs font-bold uppercase tracking-wider text-deep-green transition-colors hover:bg-deep-green/5 dark:border-straw/25 dark:text-straw dark:hover:bg-white/10"
+                        className="min-h-[36px] rounded-xl border border-deep-green/20 px-3 py-1.5 font-display text-xs font-bold uppercase tracking-wider text-deep-green transition-colors hover:bg-deep-green/5 dark:border-straw/25 dark:text-straw dark:hover:bg-white/10"
                       >
                         Edit
                       </button>
@@ -1209,7 +1334,7 @@ export function AdminPage() {
                         onClick={() =>
                           setDeleteTeamTarget({ id: t.id, name: t.name })
                         }
-                        className="rounded-xl border border-ball-red/35 px-3 py-1.5 font-display text-xs font-bold uppercase tracking-wider text-ball-red transition-colors hover:bg-ball-red/10"
+                        className="min-h-[36px] rounded-xl border border-ball-red/35 px-3 py-1.5 font-display text-xs font-bold uppercase tracking-wider text-ball-red transition-colors hover:bg-ball-red/10"
                       >
                         Delete
                       </button>
@@ -1224,9 +1349,9 @@ export function AdminPage() {
 
       {/* PLAYERS TAB */}
       {tab === 'players' && (
-        <div className="grid gap-6 lg:grid-cols-12">
+        <div className="grid gap-5 lg:grid-cols-12">
           <div className="space-y-4 lg:col-span-5">
-            <div className="rounded-2xl border border-deep-green/15 bg-white p-5 shadow-sm dark:border-straw/20 dark:bg-[#0B2D22]">
+            <div className="rounded-2xl border border-deep-green/15 bg-white/95 p-4 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/95 sm:p-5">
               <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
                 Pick Team
               </label>
@@ -1238,7 +1363,7 @@ export function AdminPage() {
                   setPlayerName('');
                   setPlayerError('');
                 }}
-                className="w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2.5 text-sm font-semibold text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
+                className="min-h-[44px] w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2.5 text-sm font-semibold text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
               >
                 {teams.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -1250,11 +1375,22 @@ export function AdminPage() {
 
             <form
               onSubmit={handlePlayerSubmit}
-              className="space-y-4 rounded-2xl border border-deep-green/15 bg-white p-5 shadow-sm dark:border-straw/20 dark:bg-[#0B2D22]"
+              className={`space-y-4 rounded-2xl border bg-white/95 p-4 shadow-sm backdrop-blur-md dark:bg-[#072017]/95 sm:p-5 ${
+                editingPlayerId
+                  ? 'border-straw ring-2 ring-straw/60'
+                  : 'border-deep-green/15 dark:border-straw/25'
+              }`}
             >
-              <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
-                {editingPlayerId ? 'Edit Player' : 'Add Player'}
-              </h2>
+              <div className="flex items-center justify-between gap-2 border-b border-deep-green/10 pb-3 dark:border-straw/15">
+                <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
+                  {editingPlayerId ? 'Edit Player' : 'Add Player'}
+                </h2>
+                {editingPlayerId && (
+                  <span className="rounded-full bg-straw px-2.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-deep-green">
+                    Editing
+                  </span>
+                )}
+              </div>
 
               <div>
                 <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
@@ -1375,12 +1511,12 @@ export function AdminPage() {
             </form>
           </div>
 
-          <section className="overflow-hidden rounded-2xl border border-deep-green/15 bg-white shadow-sm dark:border-straw/20 dark:bg-[#0B2D22] lg:col-span-7">
-            <div className="flex items-center justify-between border-b border-deep-green/10 px-4 py-3.5 dark:border-straw/15">
+          <section className="overflow-hidden rounded-2xl border border-deep-green/15 bg-white/95 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/95 lg:col-span-7">
+            <div className="flex items-center justify-between border-b border-deep-green/10 bg-deep-green/[0.03] px-4 py-3.5 dark:border-straw/15 dark:bg-black/25">
               <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
                 {selectedTeam?.name ?? 'Team'} Squad
               </h2>
-              <span className="font-scoreboard text-xs font-bold uppercase tracking-wider text-deep-green/60 dark:text-straw">
+              <span className="rounded-full border border-deep-green/15 bg-white/80 px-2.5 py-0.5 font-scoreboard text-xs font-bold uppercase tracking-wider text-deep-green dark:border-straw/25 dark:bg-black/35 dark:text-straw">
                 {selectedTeam?.players.length ?? 0} players
               </span>
             </div>
@@ -1397,10 +1533,10 @@ export function AdminPage() {
                 {selectedTeam.players.map((p, idx) => (
                   <li
                     key={p.id}
-                    className="flex items-center justify-between gap-3 px-4 py-3"
+                    className="flex flex-wrap items-center justify-between gap-2.5 px-4 py-3"
                   >
                     <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
-                      <span className="w-5 font-scoreboard text-xs font-bold text-deep-green/50 dark:text-chalk/50">
+                      <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-deep-green/10 font-scoreboard text-xs font-bold text-deep-green/70 dark:bg-black/35 dark:text-straw/80">
                         {idx + 1}
                       </span>
                       <span className="truncate font-semibold text-deep-green dark:text-chalk">
@@ -1438,7 +1574,7 @@ export function AdminPage() {
                             p.isWicketkeeper,
                           )
                         }
-                        className="rounded-lg border border-deep-green/20 px-2.5 py-1 font-display text-xs font-bold uppercase tracking-wider text-deep-green dark:border-straw/25 dark:text-straw"
+                        className="min-h-[34px] rounded-xl border border-deep-green/20 px-3 py-1 font-display text-xs font-bold uppercase tracking-wider text-deep-green dark:border-straw/25 dark:text-straw"
                       >
                         Edit
                       </button>
@@ -1451,7 +1587,7 @@ export function AdminPage() {
                             name: p.name,
                           })
                         }
-                        className="rounded-lg border border-ball-red/35 px-2.5 py-1 font-display text-xs font-bold uppercase tracking-wider text-ball-red hover:bg-ball-red/10"
+                        className="min-h-[34px] rounded-xl border border-ball-red/35 px-3 py-1 font-display text-xs font-bold uppercase tracking-wider text-ball-red hover:bg-ball-red/10"
                       >
                         Remove
                       </button>
@@ -1466,14 +1602,25 @@ export function AdminPage() {
 
       {/* FIXTURES TAB */}
       {tab === 'fixtures' && (
-        <div className="grid gap-6 lg:grid-cols-12">
+        <div className="grid gap-5 lg:grid-cols-12">
           <form
             onSubmit={handleFixtureSubmit}
-            className="space-y-4 rounded-2xl border border-deep-green/15 bg-white p-5 shadow-sm dark:border-straw/20 dark:bg-[#0B2D22] lg:col-span-5"
+            className={`space-y-4 rounded-2xl border bg-white/95 p-4 shadow-sm backdrop-blur-md dark:bg-[#072017]/95 sm:p-5 lg:col-span-5 ${
+              editingMatchId
+                ? 'border-straw ring-2 ring-straw/60'
+                : 'border-deep-green/15 dark:border-straw/25'
+            }`}
           >
-            <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
-              {editingMatchId ? 'Edit Fixture' : 'Add Fixture'}
-            </h2>
+            <div className="flex items-center justify-between gap-2 border-b border-deep-green/10 pb-3 dark:border-straw/15">
+              <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
+                {editingMatchId ? 'Edit Fixture' : 'Add Fixture'}
+              </h2>
+              {editingMatchId && (
+                <span className="rounded-full bg-straw px-2.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-deep-green">
+                  Editing
+                </span>
+              )}
+            </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
@@ -1616,8 +1763,8 @@ export function AdminPage() {
             </div>
           </form>
 
-          <section className="overflow-hidden rounded-2xl border border-deep-green/15 bg-white shadow-sm dark:border-straw/20 dark:bg-[#0B2D22] lg:col-span-7">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-deep-green/10 px-4 py-3.5 dark:border-straw/15">
+          <section className="overflow-hidden rounded-2xl border border-deep-green/15 bg-white/95 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/95 lg:col-span-7">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-deep-green/10 bg-deep-green/[0.03] px-4 py-3.5 dark:border-straw/15 dark:bg-black/25">
               <div className="flex items-center gap-3">
                 <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
                   Fixtures
@@ -1665,31 +1812,37 @@ export function AdminPage() {
                   return (
                     <li
                       key={m.id}
-                      className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5"
+                      className={`flex flex-col justify-between gap-3 px-4 py-3.5 sm:flex-row sm:items-center ${
+                        m.status === 'live'
+                          ? 'border-l-4 border-l-ball-red bg-ball-red/[0.06]'
+                          : ''
+                      }`}
                     >
                       <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
+                        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                           {seasonObj && (
                             <span className="rounded-md bg-straw/25 px-2 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-wider text-deep-green dark:bg-straw/15 dark:text-straw">
                               {seasonObj.name}
                             </span>
                           )}
-                          <span className="font-display text-xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
-                            Match {m.matchNumber}: {m.teamAName} vs{' '}
-                            {m.teamBName}
+                          <span className="rounded-md bg-deep-green px-2 py-0.5 font-display text-xs font-extrabold uppercase tracking-wider text-straw dark:bg-straw dark:text-deep-green">
+                            Match {m.matchNumber}
                           </span>
                           <StatusBadge status={m.status} />
                         </div>
+                        <p className="mt-1.5 font-display text-xl font-extrabold uppercase tracking-wide text-deep-green break-words dark:text-chalk">
+                          {m.teamAName} vs {m.teamBName}
+                        </p>
                         <p className="mt-0.5 text-xs text-deep-green/70 dark:text-chalk/70">
                           {when} • {m.stage}
                         </p>
                       </div>
-                      <div className="flex shrink-0 items-center gap-2">
+                      <div className="flex shrink-0 flex-wrap items-center gap-2">
                         {m.status === 'live' && (
                           <button
                             type="button"
                             onClick={() => setRevertMatchTarget(m)}
-                            className="rounded-lg border border-amber-500/45 bg-amber-500/10 px-2.5 py-1 font-display text-xs font-bold uppercase tracking-wider text-amber-800 hover:bg-amber-500/20 dark:border-straw/40 dark:bg-straw/15 dark:text-straw"
+                            className="min-h-[36px] rounded-xl border border-amber-500/45 bg-amber-500/10 px-3 py-1 font-display text-xs font-bold uppercase tracking-wider text-amber-800 hover:bg-amber-500/20 dark:border-straw/40 dark:bg-straw/15 dark:text-straw"
                           >
                             Stop Live
                           </button>
@@ -1697,14 +1850,14 @@ export function AdminPage() {
                         <button
                           type="button"
                           onClick={() => startEditFixture(m)}
-                          className="rounded-lg border border-deep-green/20 px-2.5 py-1 font-display text-xs font-bold uppercase tracking-wider text-deep-green dark:border-straw/25 dark:text-straw"
+                          className="min-h-[36px] rounded-xl border border-deep-green/20 px-3 py-1 font-display text-xs font-bold uppercase tracking-wider text-deep-green dark:border-straw/25 dark:text-straw"
                         >
                           Edit
                         </button>
                         <button
                           type="button"
                           onClick={() => setDeleteMatchTarget(m)}
-                          className="rounded-lg border border-ball-red/35 px-2.5 py-1 font-display text-xs font-bold uppercase tracking-wider text-ball-red hover:bg-ball-red/10"
+                          className="min-h-[36px] rounded-xl border border-ball-red/35 px-3 py-1 font-display text-xs font-bold uppercase tracking-wider text-ball-red hover:bg-ball-red/10"
                         >
                           Delete
                         </button>
@@ -1720,14 +1873,25 @@ export function AdminPage() {
 
       {/* PARTNERS TAB */}
       {tab === 'partners' && (
-        <div className="grid gap-6 lg:grid-cols-12">
+        <div className="grid gap-5 lg:grid-cols-12">
           <form
             onSubmit={handleSponsorSubmit}
-            className="space-y-4 rounded-2xl border border-deep-green/15 bg-white p-5 shadow-sm dark:border-straw/20 dark:bg-[#0B2D22] lg:col-span-5"
+            className={`space-y-4 rounded-2xl border bg-white/95 p-4 shadow-sm backdrop-blur-md dark:bg-[#072017]/95 sm:p-5 lg:col-span-5 ${
+              editingSponsorId
+                ? 'border-straw ring-2 ring-straw/60'
+                : 'border-deep-green/15 dark:border-straw/25'
+            }`}
           >
-            <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
-              {editingSponsorId ? 'Edit Partner Ad' : 'Add Partner Ad'}
-            </h2>
+            <div className="flex items-center justify-between gap-2 border-b border-deep-green/10 pb-3 dark:border-straw/15">
+              <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
+                {editingSponsorId ? 'Edit Partner Ad' : 'Add Partner Ad'}
+              </h2>
+              {editingSponsorId && (
+                <span className="rounded-full bg-straw px-2.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-deep-green">
+                  Editing
+                </span>
+              )}
+            </div>
 
             <div className="space-y-2">
               <div className="flex items-center justify-between gap-2">
@@ -1902,12 +2066,12 @@ export function AdminPage() {
             </div>
           </form>
 
-          <section className="overflow-hidden rounded-2xl border border-deep-green/15 bg-white shadow-sm dark:border-straw/20 dark:bg-[#0B2D22] lg:col-span-7">
-            <div className="flex items-center justify-between border-b border-deep-green/10 px-4 py-3.5 dark:border-straw/15">
+          <section className="overflow-hidden rounded-2xl border border-deep-green/15 bg-white/95 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/95 lg:col-span-7">
+            <div className="flex items-center justify-between border-b border-deep-green/10 bg-deep-green/[0.03] px-4 py-3.5 dark:border-straw/15 dark:bg-black/25">
               <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
                 Partner Ads ({sponsors.length})
               </h2>
-              <span className="font-scoreboard text-xs font-bold uppercase tracking-wider text-deep-green/60 dark:text-straw">
+              <span className="rounded-full border border-deep-green/15 bg-white/80 px-2.5 py-0.5 font-scoreboard text-xs font-bold uppercase tracking-wider text-deep-green dark:border-straw/25 dark:bg-black/35 dark:text-straw">
                 Slides every 4.5s
               </span>
             </div>
