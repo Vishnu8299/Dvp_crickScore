@@ -73,27 +73,35 @@ export function TeamDetailPage() {
 
   const completedMatches = matches.filter((m) => m.status === 'completed');
   const upcomingOrLive = matches.filter((m) => m.status !== 'completed');
+  const clubColor = team.color || '#0B3D2E';
+  const captain = players.find((p) => p.isCaptain);
+  const viceCaptain = players.find((p) => p.isViceCaptain);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5 sm:space-y-6">
       <Link
         to="/teams"
-        className="inline-flex items-center gap-1.5 font-display text-sm font-bold uppercase tracking-wider text-deep-green transition-colors hover:text-ball-red dark:text-straw dark:hover:text-chalk"
+        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-deep-green/15 bg-white/90 px-3 py-1 font-display text-xs font-extrabold uppercase tracking-wider text-deep-green shadow-sm backdrop-blur-md transition-colors hover:border-straw hover:text-ball-red dark:border-straw/25 dark:bg-[#072017]/90 dark:text-straw dark:hover:text-chalk"
       >
         ← Back to Teams
       </Link>
 
       {/* Team Hero Profile */}
-      <section className="stadium-hero-bg pitch-stripes rounded-3xl border border-straw/30 p-5 text-chalk shadow-xl sm:p-6">
-        <div className="flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-          <div className="flex items-center gap-4">
+      <section className="stadium-hero-bg pitch-stripes overflow-hidden rounded-3xl border border-straw/35 text-chalk shadow-xl">
+        <div
+          aria-hidden="true"
+          className="h-2 w-full"
+          style={{ backgroundColor: clubColor }}
+        />
+        <div className="flex flex-col justify-between gap-5 p-4 sm:flex-row sm:items-end sm:p-6">
+          <div className="flex items-center gap-3.5 sm:gap-4">
             <TeamBadge
               shortName={team.shortName}
               name={team.name}
               size="lg"
               tone="gold"
             />
-            <div>
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="rounded bg-white/15 px-2 py-0.5 font-display text-[11px] font-bold uppercase tracking-wider text-straw">
                   {team.village}
@@ -104,21 +112,25 @@ export function TeamDetailPage() {
                   </span>
                 )}
               </div>
-              <h1 className="mt-1 font-display text-4xl font-extrabold uppercase tracking-wide text-chalk sm:text-5xl">
+              <h1 className="mt-1 font-display text-3xl font-extrabold uppercase leading-tight tracking-wide text-chalk break-words sm:text-5xl">
                 {team.name}
               </h1>
-              <p className="text-xs font-medium text-chalk/75">
-                {players.length} Squad Players • DVPPL Cricket
+              <p className="mt-0.5 text-xs font-medium text-chalk/80">
+                {players.length} Squad Players
+                {captain ? ` • Captain: ${captain.name}` : ''}
+                {viceCaptain && viceCaptain.id !== captain?.id
+                  ? ` • VC: ${viceCaptain.name}`
+                  : ''}
               </p>
             </div>
           </div>
 
-          <div className="grid grid-cols-5 gap-2 rounded-2xl border border-chalk/15 bg-black/25 px-3 py-3 text-center sm:gap-4 sm:px-5">
+          <div className="grid grid-cols-5 gap-1.5 rounded-2xl border border-chalk/20 bg-black/30 px-2.5 py-2.5 text-center backdrop-blur-sm sm:gap-4 sm:px-5 sm:py-3">
             <div>
               <p className="text-[10px] font-bold uppercase tracking-widest text-chalk/60">
                 P
               </p>
-              <p className="font-scoreboard text-2xl font-extrabold text-chalk">
+              <p className="font-scoreboard text-xl font-extrabold text-chalk sm:text-2xl">
                 {played}
               </p>
             </div>
@@ -126,7 +138,7 @@ export function TeamDetailPage() {
               <p className="text-[10px] font-bold uppercase tracking-widest text-chalk/60">
                 W
               </p>
-              <p className="font-scoreboard text-2xl font-extrabold text-straw">
+              <p className="font-scoreboard text-xl font-extrabold text-straw sm:text-2xl">
                 {won}
               </p>
             </div>
@@ -134,7 +146,7 @@ export function TeamDetailPage() {
               <p className="text-[10px] font-bold uppercase tracking-widest text-chalk/60">
                 L
               </p>
-              <p className="font-scoreboard text-2xl font-extrabold text-ball-red">
+              <p className="font-scoreboard text-xl font-extrabold text-ball-red sm:text-2xl">
                 {lost}
               </p>
             </div>
@@ -142,7 +154,7 @@ export function TeamDetailPage() {
               <p className="text-[10px] font-bold uppercase tracking-widest text-chalk/60">
                 NRR
               </p>
-              <p className="font-scoreboard text-lg font-extrabold text-chalk sm:text-xl">
+              <p className="whitespace-nowrap font-scoreboard text-sm font-extrabold text-chalk sm:text-xl">
                 {nrr}
               </p>
             </div>
@@ -150,7 +162,7 @@ export function TeamDetailPage() {
               <p className="text-[10px] font-bold uppercase tracking-widest text-chalk/60">
                 Pts
               </p>
-              <p className="font-scoreboard text-2xl font-extrabold text-straw">
+              <p className="font-scoreboard text-xl font-extrabold text-straw sm:text-2xl">
                 {points}
               </p>
             </div>
@@ -158,9 +170,9 @@ export function TeamDetailPage() {
         </div>
       </section>
 
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="grid gap-5 lg:grid-cols-12">
         {/* Squad List */}
-        <section className="overflow-hidden rounded-2xl border border-deep-green/15 bg-white shadow-sm dark:border-straw/20 dark:bg-[#0B2D22] lg:col-span-6">
+        <section className="overflow-hidden rounded-2xl border border-deep-green/15 bg-white/95 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/95 lg:col-span-6">
           <div className="flex items-center justify-between border-b border-deep-green/10 px-4 py-3.5 dark:border-straw/15">
             <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
               Squad
@@ -190,7 +202,7 @@ export function TeamDetailPage() {
 
         {/* Results & Upcoming Fixtures */}
         <div className="space-y-5 lg:col-span-6">
-          <section className="overflow-hidden rounded-2xl border border-deep-green/15 bg-white shadow-sm dark:border-straw/20 dark:bg-[#0B2D22]">
+          <section className="overflow-hidden rounded-2xl border border-deep-green/15 bg-white/95 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/95">
             <div className="flex items-center justify-between border-b border-deep-green/10 px-4 py-3.5 dark:border-straw/15">
               <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
                 Match Results
