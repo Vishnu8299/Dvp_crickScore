@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { EmptyState } from '../components/EmptyState';
 import { ErrorState } from '../components/ErrorState';
 import { LoadingSkeleton } from '../components/LoadingSkeleton';
@@ -41,6 +41,7 @@ function getDateKey(iso: string): string {
 export function SchedulePage() {
   const { matches, loading, error } = useMatches();
   const { seasons } = useSeasons();
+  const prefersReducedMotion = useReducedMotion();
   const [filter, setFilter] = useState<FilterOption>('all');
   const [seasonFilter, setSeasonFilter] = useState<string>('all');
 
@@ -98,23 +99,63 @@ export function SchedulePage() {
   }
 
   return (
-    <div className="space-y-6">
-      {/* Header + Filter Chips */}
-      <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <p className="font-display text-xs font-bold uppercase tracking-[0.2em] text-ball-red dark:text-straw">
-            Tournament Fixtures
-          </p>
-          <h1 className="font-display text-4xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk sm:text-5xl">
-            Schedule
-          </h1>
-          <p className="mt-0.5 text-sm text-deep-green/70 dark:text-chalk/70">
-            DVPPL Cricket T10 matchdays, live clashes, and results
-          </p>
-        </div>
+    <div className="space-y-5 sm:space-y-6">
+      {/* Broadcast Fixture Hero Banner */}
+      <section className="stadium-hero-bg pitch-stripes relative overflow-hidden rounded-2xl border border-straw/30 p-4 text-chalk shadow-xl shadow-black/25 sm:p-6">
+        <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+          <div>
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-straw/35 bg-black/30 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-[0.18em] text-straw backdrop-blur-sm">
+              <span className="h-1.5 w-1.5 rounded-full bg-straw" aria-hidden="true" />
+              Tournament Fixtures
+            </div>
+            <h1 className="mt-2 font-display text-3xl font-extrabold uppercase tracking-wide text-chalk sm:text-5xl">
+              Schedule
+            </h1>
+            <p className="mt-0.5 text-xs text-chalk/80 sm:text-sm">
+              DVPPL Cricket T10 matchdays, live clashes, and results
+            </p>
+          </div>
 
+          {/* Mobile & Desktop Quick Match Tally */}
+          <div className="grid grid-cols-3 gap-2 sm:flex sm:items-center">
+            <div className="rounded-xl border border-white/15 bg-black/30 px-3 py-2 text-center backdrop-blur-sm">
+              <span className="block font-scoreboard text-xl font-extrabold leading-none text-straw sm:text-2xl">
+                {counts.all}
+              </span>
+              <span className="mt-0.5 block font-display text-[10px] font-bold uppercase tracking-widest text-chalk/70">
+                Fixtures
+              </span>
+            </div>
+            <div className="rounded-xl border border-white/15 bg-black/30 px-3 py-2 text-center backdrop-blur-sm">
+              <span className="flex items-center justify-center gap-1 font-scoreboard text-xl font-extrabold leading-none text-chalk sm:text-2xl">
+                {counts.live > 0 && (
+                  <span
+                    className="h-2 w-2 rounded-full bg-ball-red animate-pulse"
+                    aria-hidden="true"
+                  />
+                )}
+                {counts.live}
+              </span>
+              <span className="mt-0.5 block font-display text-[10px] font-bold uppercase tracking-widest text-chalk/70">
+                Live
+              </span>
+            </div>
+            <div className="rounded-xl border border-white/15 bg-black/30 px-3 py-2 text-center backdrop-blur-sm">
+              <span className="block font-scoreboard text-xl font-extrabold leading-none text-chalk sm:text-2xl">
+                {counts.upcoming}
+              </span>
+              <span className="mt-0.5 block font-display text-[10px] font-bold uppercase tracking-widest text-chalk/70">
+                Upcoming
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Mobile-First Segmented Filter Bar + Horizontal Season Strip */}
+      <div className="space-y-2.5">
         <div
-          className="flex flex-wrap items-center gap-2"
+          className="grid grid-cols-4 gap-1 rounded-2xl border border-deep-green/15 bg-white/95 p-1 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/95 sm:inline-grid sm:w-auto sm:gap-1.5"
           role="group"
           aria-label="Filter matches by status"
         >
@@ -126,25 +167,35 @@ export function SchedulePage() {
                 key={option.value}
                 type="button"
                 onClick={() => setFilter(option.value)}
-                className={`relative inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 font-display text-sm font-bold uppercase tracking-wider transition-colors ${
+                className={`relative flex min-h-[44px] items-center justify-center gap-1 rounded-xl px-1 py-2 font-display text-[11px] font-extrabold uppercase tracking-wide transition-colors sm:px-4 sm:text-sm sm:tracking-wider sm:gap-1.5 ${
                   active
                     ? 'text-straw dark:text-deep-green'
-                    : 'border border-deep-green/20 bg-white text-deep-green/80 hover:border-deep-green/40 dark:border-straw/25 dark:bg-[#0B2D22] dark:text-chalk/80 dark:hover:border-straw/50'
+                    : 'text-deep-green/75 hover:text-deep-green dark:text-chalk/80 dark:hover:text-chalk'
                 }`}
               >
                 {active && (
                   <motion.span
                     layoutId="schedule-filter-pill"
-                    className="absolute inset-0 rounded-full bg-deep-green shadow-sm dark:bg-straw"
-                    transition={{ type: 'spring', stiffness: 420, damping: 30 }}
+                    className="absolute inset-0 rounded-xl bg-deep-green shadow-sm dark:bg-straw"
+                    transition={
+                      prefersReducedMotion
+                        ? { duration: 0.1 }
+                        : { type: 'spring', stiffness: 420, damping: 32 }
+                    }
                   />
                 )}
-                <span className="relative z-10">{option.label}</span>
+                {option.value === 'live' && count > 0 && (
+                  <span
+                    className="relative z-10 h-1.5 w-1.5 shrink-0 rounded-full bg-ball-red animate-pulse"
+                    aria-hidden="true"
+                  />
+                )}
+                <span className="relative z-10 whitespace-nowrap">{option.label}</span>
                 <span
-                  className={`relative z-10 rounded-full px-1.5 py-0.2 font-scoreboard text-xs ${
+                  className={`relative z-10 shrink-0 rounded-full px-1.5 py-0.5 font-scoreboard text-[10px] leading-none sm:text-[11px] ${
                     active
                       ? 'bg-white/15 text-straw dark:bg-deep-green/15 dark:text-deep-green'
-                      : 'bg-deep-green/10 text-deep-green/65 dark:bg-black/25 dark:text-chalk/65'
+                      : 'bg-deep-green/10 text-deep-green/70 dark:bg-black/35 dark:text-chalk/70'
                   }`}
                 >
                   {count}
@@ -153,44 +204,44 @@ export function SchedulePage() {
             );
           })}
         </div>
-      </div>
 
-      {seasons.length > 1 && (
-        <div
-          className="flex flex-wrap items-center gap-2"
-          role="group"
-          aria-label="Filter schedule by season"
-        >
-          <button
-            type="button"
-            onClick={() => setSeasonFilter('all')}
-            className={`rounded-xl px-3 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
-              seasonFilter === 'all'
-                ? 'bg-straw text-deep-green shadow-sm'
-                : 'border border-deep-green/15 bg-white text-deep-green/75 hover:border-deep-green/35 dark:border-straw/20 dark:bg-[#0B2D22] dark:text-chalk/75'
-            }`}
+        {seasons.length > 1 && (
+          <div
+            className="flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap"
+            role="group"
+            aria-label="Filter schedule by season"
           >
-            All Seasons
-          </button>
-          {seasons.map((s) => {
-            const active = seasonFilter === s.id;
-            return (
-              <button
-                key={s.id}
-                type="button"
-                onClick={() => setSeasonFilter(s.id)}
-                className={`rounded-xl px-3 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
-                  active
-                    ? 'bg-straw text-deep-green shadow-sm'
-                    : 'border border-deep-green/15 bg-white text-deep-green/75 hover:border-deep-green/35 dark:border-straw/20 dark:bg-[#0B2D22] dark:text-chalk/75'
-                }`}
-              >
-                {s.name} ({s.year})
-              </button>
-            );
-          })}
-        </div>
-      )}
+            <button
+              type="button"
+              onClick={() => setSeasonFilter('all')}
+              className={`min-h-[36px] shrink-0 rounded-xl px-3.5 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
+                seasonFilter === 'all'
+                  ? 'bg-straw text-deep-green shadow-sm'
+                  : 'border border-deep-green/15 bg-white/90 text-deep-green/75 hover:border-deep-green/35 dark:border-straw/25 dark:bg-[#072017]/90 dark:text-chalk/80'
+              }`}
+            >
+              All Seasons
+            </button>
+            {seasons.map((s) => {
+              const active = seasonFilter === s.id;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => setSeasonFilter(s.id)}
+                  className={`min-h-[36px] shrink-0 rounded-xl px-3.5 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
+                    active
+                      ? 'bg-straw text-deep-green shadow-sm'
+                      : 'border border-deep-green/15 bg-white/90 text-deep-green/75 hover:border-deep-green/35 dark:border-straw/25 dark:bg-[#072017]/90 dark:text-chalk/80'
+                  }`}
+                >
+                  {s.name} ({s.year})
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
 
       {groupedByDate.length === 0 ? (
         <EmptyState
@@ -201,7 +252,7 @@ export function SchedulePage() {
               <button
                 type="button"
                 onClick={() => setFilter('all')}
-                className="rounded-xl bg-deep-green px-4 py-2 font-display text-sm font-bold uppercase tracking-wider text-straw dark:bg-straw dark:text-deep-green"
+                className="min-h-[42px] rounded-xl bg-deep-green px-5 py-2 font-display text-sm font-bold uppercase tracking-wider text-straw dark:bg-straw dark:text-deep-green"
               >
                 Show All Matches
               </button>
@@ -209,14 +260,21 @@ export function SchedulePage() {
           }
         />
       ) : (
-        <div className="space-y-7">
+        <div className="space-y-6">
           {groupedByDate.map((group) => (
             <section key={group.key} className="space-y-3">
-              <div className="flex items-center justify-between border-b border-deep-green/15 pb-2 dark:border-straw/20">
-                <h2 className="font-display text-xl font-extrabold uppercase tracking-wider text-deep-green dark:text-straw">
-                  {group.heading}
-                </h2>
-                <span className="font-scoreboard text-xs font-bold uppercase tracking-wider text-deep-green/60 dark:text-chalk/60">
+              {/* Matchday Header Bar */}
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-deep-green/15 bg-white/90 px-3.5 py-2.5 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/90">
+                <div className="flex min-w-0 items-center gap-2.5">
+                  <span
+                    className="h-6 w-1 shrink-0 rounded-full bg-ball-red dark:bg-straw"
+                    aria-hidden="true"
+                  />
+                  <h2 className="truncate font-display text-lg font-extrabold uppercase tracking-wider text-deep-green dark:text-chalk sm:text-xl">
+                    {group.heading}
+                  </h2>
+                </div>
+                <span className="shrink-0 rounded-full border border-deep-green/15 bg-deep-green/5 px-2.5 py-0.5 font-scoreboard text-xs font-bold uppercase tracking-wider text-deep-green dark:border-straw/25 dark:bg-black/35 dark:text-straw">
                   {group.matches.length} match
                   {group.matches.length === 1 ? '' : 'es'}
                 </span>
@@ -226,9 +284,13 @@ export function SchedulePage() {
                 {group.matches.map((match, idx) => (
                   <motion.div
                     key={match.id}
-                    initial={{ opacity: 0, y: 10 }}
+                    initial={prefersReducedMotion ? false : { opacity: 0, y: 10 }}
                     animate={{ opacity: 1, y: 0 }}
-                    transition={{ duration: 0.2, delay: Math.min(idx * 0.04, 0.2) }}
+                    transition={
+                      prefersReducedMotion
+                        ? { duration: 0.05 }
+                        : { duration: 0.2, delay: Math.min(idx * 0.04, 0.2) }
+                    }
                   >
                     <MatchCard
                       match={match}
