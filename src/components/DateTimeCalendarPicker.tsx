@@ -22,12 +22,12 @@ const WEEKDAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'] as const;
 const HOURS_12 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] as const;
 const MINUTE_STEPS = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55] as const;
 const QUICK_SLOTS: { label: string; time24: string }[] = [
-  { label: '08:00 AM', time24: '08:00' },
-  { label: '09:30 AM', time24: '09:30' },
-  { label: '11:30 AM', time24: '11:30' },
-  { label: '01:30 PM', time24: '13:30' },
-  { label: '03:30 PM', time24: '15:30' },
-  { label: '05:00 PM', time24: '17:00' },
+  { label: '9:00 AM', time24: '09:00' },
+  { label: '10:00 AM', time24: '10:00' },
+  { label: '11:00 AM', time24: '11:00' },
+  { label: '1:00 PM', time24: '13:00' },
+  { label: '2:00 PM', time24: '14:00' },
+  { label: '3:00 PM', time24: '15:00' },
 ];
 
 export function DateTimeCalendarPicker({

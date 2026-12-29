@@ -148,7 +148,7 @@ export function AdminPage() {
   const [fixtureDate, setFixtureDate] = useState(
     () => splitIsoDateAndTime(new Date().toISOString()).date,
   );
-  const [fixtureTime, setFixtureTime] = useState('09:30');
+  const [fixtureTime, setFixtureTime] = useState('09:00');
   const [fixtureError, setFixtureError] = useState('');
   const [deleteMatchTarget, setDeleteMatchTarget] = useState<Match | null>(
     null,
