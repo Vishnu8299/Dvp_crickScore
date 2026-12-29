@@ -20,6 +20,7 @@ import {
   recordBall,
   resolveDeliveryAllocation,
   resolveMatchSeasonId,
+  revertMatchToUpcoming,
   startMatch,
   startSecondInnings,
   undoLastBall,
@@ -498,7 +499,7 @@ export function ScorerPage() {
     string | undefined
   >(undefined);
   const [confirmAction, setConfirmAction] = useState<
-    'endInnings' | 'endMatch' | null
+    'endInnings' | 'endMatch' | 'revertToUpcoming' | null
   >(null);
 
   // Add Player Bottom Sheet state
@@ -1070,11 +1071,17 @@ export function ScorerPage() {
     triggerTapFeedback();
     setActionError(null);
     const label =
-      confirmAction === 'endInnings' ? 'Innings ended' : 'Match completed';
+      confirmAction === 'endInnings'
+        ? 'Innings ended'
+        : confirmAction === 'endMatch'
+          ? 'Match completed'
+          : 'Match stopped and moved back to Upcoming';
     const task =
       confirmAction === 'endInnings'
         ? endInnings(selectedMatch.id)
-        : endMatch(selectedMatch.id);
+        : confirmAction === 'endMatch'
+          ? endMatch(selectedMatch.id)
+          : revertMatchToUpcoming(selectedMatch.id);
     void task
       .then(() => {
         showToast(label, 'success');
@@ -1382,11 +1389,20 @@ export function ScorerPage() {
         currentInnings &&
         currentInnings.inningsNumber === 1 &&
         currentInnings.isComplete && (
-          <StartSecondInningsForm
-            match={selectedMatch}
-            firstInnings={currentInnings}
-            teams={teams}
-          />
+          <div className="space-y-3">
+            <StartSecondInningsForm
+              match={selectedMatch}
+              firstInnings={currentInnings}
+              teams={teams}
+            />
+            <button
+              type="button"
+              onClick={() => setConfirmAction('revertToUpcoming')}
+              className="min-h-[44px] w-full rounded-xl border border-amber-500/45 bg-amber-500/10 px-3 font-display text-sm font-bold uppercase tracking-wider text-amber-800 transition-colors hover:bg-amber-500/20 dark:border-straw/35 dark:bg-straw/10 dark:text-straw dark:hover:bg-straw/20"
+            >
+              Started by mistake? Stop Live → Back to Upcoming
+            </button>
+          </div>
         )}
 
       {selectedMatch &&
@@ -1657,6 +1673,13 @@ export function ScorerPage() {
                   End Match
                 </button>
               </div>
+              <button
+                type="button"
+                onClick={() => setConfirmAction('revertToUpcoming')}
+                className="min-h-[44px] w-full rounded-xl border border-amber-500/45 bg-amber-500/10 px-3 font-display text-sm font-bold uppercase tracking-wider text-amber-800 transition-colors hover:bg-amber-500/20 dark:border-straw/35 dark:bg-straw/10 dark:text-straw dark:hover:bg-straw/20"
+              >
+                Started by mistake? Stop Live → Back to Upcoming
+              </button>
             </section>
           </>
         )}
@@ -2732,17 +2755,29 @@ export function ScorerPage() {
         </form>
       </BottomSheet>
 
-      {/* End Innings / End Match Confirmation Dialog */}
+      {/* End Innings / End Match / Revert to Upcoming Confirmation Dialog */}
       <ConfirmationDialog
         open={confirmAction !== null}
-        title={confirmAction === 'endInnings' ? 'End Innings?' : 'End Match?'}
+        title={
+          confirmAction === 'endInnings'
+            ? 'End Innings?'
+            : confirmAction === 'endMatch'
+              ? 'End Match?'
+              : 'Stop Live & Return to Upcoming?'
+        }
         description={
           confirmAction === 'endInnings'
             ? 'This will close the current innings immediately.'
-            : 'This will complete the match and calculate the final result.'
+            : confirmAction === 'endMatch'
+              ? 'This will complete the match and calculate the final result.'
+              : 'This will stop live scoring, clear the toss and any live deliveries for this match, and move it back to Upcoming so you can start it later.'
         }
         confirmLabel={
-          confirmAction === 'endInnings' ? 'End Innings' : 'End Match'
+          confirmAction === 'endInnings'
+            ? 'End Innings'
+            : confirmAction === 'endMatch'
+              ? 'End Match'
+              : 'Back to Upcoming'
         }
         onConfirm={handleConfirmEndAction}
         onCancel={() => setConfirmAction(null)}

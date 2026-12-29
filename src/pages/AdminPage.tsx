@@ -21,6 +21,7 @@ import {
   removeSponsor,
   removeTeam,
   resolveMatchSeasonId,
+  revertMatchToUpcoming,
   updateMatch,
   updatePlayer,
   updateSeason,
@@ -173,6 +174,9 @@ export function AdminPage() {
   const [fixtureTime, setFixtureTime] = useState('09:00');
   const [fixtureError, setFixtureError] = useState('');
   const [deleteMatchTarget, setDeleteMatchTarget] = useState<Match | null>(
+    null,
+  );
+  const [revertMatchTarget, setRevertMatchTarget] = useState<Match | null>(
     null,
   );
 
@@ -550,6 +554,24 @@ export function AdminPage() {
       );
     } finally {
       setDeleteMatchTarget(null);
+    }
+  };
+
+  const confirmRevertMatch = async () => {
+    if (!revertMatchTarget) return;
+    try {
+      await revertMatchToUpcoming(revertMatchTarget.id);
+      showToast(
+        `Match ${revertMatchTarget.matchNumber} moved back to Upcoming`,
+        'success',
+      );
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'Failed to stop live match.',
+        'error',
+      );
+    } finally {
+      setRevertMatchTarget(null);
     }
   };
 
@@ -1663,6 +1685,15 @@ export function AdminPage() {
                         </p>
                       </div>
                       <div className="flex shrink-0 items-center gap-2">
+                        {m.status === 'live' && (
+                          <button
+                            type="button"
+                            onClick={() => setRevertMatchTarget(m)}
+                            className="rounded-lg border border-amber-500/45 bg-amber-500/10 px-2.5 py-1 font-display text-xs font-bold uppercase tracking-wider text-amber-800 hover:bg-amber-500/20 dark:border-straw/40 dark:bg-straw/15 dark:text-straw"
+                          >
+                            Stop Live
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => startEditFixture(m)}
@@ -2019,6 +2050,20 @@ export function AdminPage() {
         confirmLabel="Delete Fixture"
         onConfirm={() => void confirmDeleteMatch()}
         onCancel={() => setDeleteMatchTarget(null)}
+      />
+
+      {/* Stop Live / Back to Upcoming Confirmation */}
+      <ConfirmationDialog
+        open={revertMatchTarget !== null}
+        title="Stop Live Match?"
+        description={
+          revertMatchTarget
+            ? `Move Match ${revertMatchTarget.matchNumber} (${revertMatchTarget.teamAName} vs ${revertMatchTarget.teamBName}) back to Upcoming? This clears live toss and scoring data so the match can be restarted cleanly later.`
+            : ''
+        }
+        confirmLabel="Back to Upcoming"
+        onConfirm={() => void confirmRevertMatch()}
+        onCancel={() => setRevertMatchTarget(null)}
       />
 
       {/* Remove Player Confirmation */}

@@ -1479,6 +1479,111 @@ def test_chronological_match_numbering_on_crud_and_startup(client: TestClient, m
     ]
 
 
+def test_revert_live_match_to_upcoming_clears_state_and_broadcasts(client: TestClient):
+    from app.pubsub import broker
+
+    headers = {"Authorization": "Bearer valid-allowed"}
+    client.post("/api/admin/seed", headers=headers)
+
+    # Cannot revert an upcoming match or completed match
+    assert (
+        client.post(
+            "/api/matches/match-4/revert-to-upcoming",
+            json={"version": 1},
+        ).status_code
+        == 401
+    )
+    assert (
+        client.post(
+            "/api/matches/match-4/revert-to-upcoming",
+            headers=headers,
+            json={"version": 1},
+        ).status_code
+        == 400
+    )
+    assert (
+        client.post(
+            "/api/matches/match-1/revert-to-upcoming",
+            headers=headers,
+            json={"version": 1},
+        ).status_code
+        == 400
+    )
+
+    # Start match-4 accidentally and record a delivery
+    start_res = client.post(
+        "/api/matches/match-4/start",
+        headers=headers,
+        json={
+            "tossWinner": "team-lga",
+            "tossDecision": "bat",
+            "battingFirst": "team-lga",
+            "openers": ["lga-p1", "lga-p2"],
+            "openingBowler": "mop-p8",
+            "version": 1,
+        },
+    )
+    assert start_res.status_code == 200
+    v = start_res.json()["version"]
+
+    ball_res = client.post(
+        "/api/matches/match-4/ball",
+        headers=headers,
+        json={"runsOffBat": 6, "version": v},
+    )
+    assert ball_res.status_code == 200
+    v2 = ball_res.json()["version"]
+
+    # Stale version returns 409
+    assert (
+        client.post(
+            "/api/matches/match-4/revert-to-upcoming",
+            headers=headers,
+            json={"version": v},
+        ).status_code
+        == 409
+    )
+
+    # Revert live match back to upcoming and check SSE broadcast + cleared fields
+    q = broker.subscribe_list()
+    try:
+        rev_res = client.post(
+            "/api/matches/match-4/revert-to-upcoming",
+            headers=headers,
+            json={"version": v2},
+        )
+        assert rev_res.status_code == 200
+        rev_data = rev_res.json()
+        assert rev_data["status"] == "upcoming"
+        assert rev_data["innings"] == []
+        assert rev_data["balls"] == []
+        assert rev_data["inningsSnapshots"] == {}
+        assert rev_data.get("tossWinner") is None
+        assert rev_data.get("tossDecision") is None
+
+        sse_msg = q.get_nowait()
+        assert "event: match_update" in sse_msg
+        assert '"status": "upcoming"' in sse_msg or '"status":"upcoming"' in sse_msg
+    finally:
+        broker.unsubscribe_list(q)
+
+    # Can restart match-4 cleanly afterward
+    restart_res = client.post(
+        "/api/matches/match-4/start",
+        headers=headers,
+        json={
+            "tossWinner": "team-mop",
+            "tossDecision": "bowl",
+            "battingFirst": "team-lga",
+            "openers": ["lga-p1", "lga-p2"],
+            "openingBowler": "mop-p8",
+            "version": rev_data["version"],
+        },
+    )
+    assert restart_res.status_code == 200
+    assert restart_res.json()["status"] == "live"
+
+
 
 
 

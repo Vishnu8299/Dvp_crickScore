@@ -1078,6 +1078,23 @@ export async function endMatch(matchId: string): Promise<void> {
   );
 }
 
+export async function revertMatchToUpcoming(matchId: string): Promise<void> {
+  await withMatchMutationLock(matchId, async () => {
+    await postVersionedMatchMutation(
+      matchId,
+      'revert-to-upcoming',
+      (version) => ({ version }),
+      { retryOn409: true },
+    );
+    const before = offlineQueue.length;
+    offlineQueue = offlineQueue.filter((q) => q.matchId !== matchId);
+    if (offlineQueue.length !== before) {
+      saveOfflineQueue();
+      notifyStatus();
+    }
+  });
+}
+
 // ============================================================================
 // ADMIN CRUD MUTATIONS
 // ============================================================================

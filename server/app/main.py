@@ -1903,3 +1903,42 @@ async def end_match_endpoint(
         set_fields["winnerTeamId"] = winner_id
 
     return await _atomic_update_match(db, match_id, current_version, set_fields)
+
+
+@app.post(
+    "/api/matches/{match_id}/revert-to-upcoming",
+    dependencies=[Depends(require_allowed_scorer)],
+)
+async def revert_match_to_upcoming_endpoint(
+    match_id: str,
+    payload: VersionOnlyPayload,
+) -> dict[str, Any]:
+    db = get_database()
+    match, current_version = await _load_match_and_check_version(
+        db, match_id, payload.version
+    )
+    if match.get("status") != "live":
+        raise HTTPException(
+            status_code=400,
+            detail="Only a live match can be reverted to upcoming.",
+        )
+
+    return await _atomic_update_match(
+        db,
+        match_id,
+        current_version,
+        set_fields={
+            "status": "upcoming",
+            "innings": [],
+            "currentInningsIndex": 0,
+            "balls": [],
+            "inningsSnapshots": {},
+        },
+        unset_fields={
+            "tossWinner": "",
+            "tossDecision": "",
+            "result": "",
+            "winnerTeamId": "",
+        },
+        previous_status="live",
+    )
