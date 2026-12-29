@@ -285,6 +285,15 @@ function setReconnecting(next: boolean) {
   }
 }
 
+function compareMatchOrder(a: ServerMatchDoc, b: ServerMatchDoc): number {
+  const ta = Date.parse(a.startTime);
+  const tb = Date.parse(b.startTime);
+  if (!Number.isNaN(ta) && !Number.isNaN(tb) && ta !== tb) {
+    return ta - tb;
+  }
+  return a.matchNumber - b.matchNumber;
+}
+
 function upsertMatchInCache(incoming: ServerMatchDoc, fromBroadcast = false) {
   const prev = matchesCache.find((m) => m.id === incoming.id);
   if (prev?.status === 'live' && incoming.status === 'completed') {
@@ -298,11 +307,11 @@ function upsertMatchInCache(incoming: ServerMatchDoc, fromBroadcast = false) {
 
   const idx = matchesCache.findIndex((m) => m.id === incoming.id);
   if (idx === -1) {
-    matchesCache = [...matchesCache, incoming].sort(
-      (a, b) => a.matchNumber - b.matchNumber,
-    );
+    matchesCache = [...matchesCache, incoming].sort(compareMatchOrder);
   } else {
-    matchesCache = matchesCache.map((m, i) => (i === idx ? incoming : m));
+    matchesCache = matchesCache
+      .map((m, i) => (i === idx ? incoming : m))
+      .sort(compareMatchOrder);
   }
   if (!fromBroadcast && matchSyncChannel) {
     try {
@@ -315,7 +324,7 @@ function upsertMatchInCache(incoming: ServerMatchDoc, fromBroadcast = false) {
 }
 
 function replaceMatchesCache(list: ServerMatchDoc[], fromBroadcast = false) {
-  const sorted = [...list].sort((a, b) => a.matchNumber - b.matchNumber);
+  const sorted = [...list].sort(compareMatchOrder);
   for (const m of sorted) {
     if (m.status === 'completed' && prevLiveMatchIds.has(m.id)) {
       lastFinishedLiveMatchId = m.id;
@@ -1211,7 +1220,8 @@ export async function addMatch(input: {
     body: input,
   });
   upsertMatchInCache(created);
-  return created;
+  await fetchInitialMatches();
+  return matchesCache.find((m) => m.id === created.id) ?? created;
 }
 
 export async function updateMatch(
@@ -1230,6 +1240,7 @@ export async function updateMatch(
     body: input,
   });
   upsertMatchInCache(updated);
+  await fetchInitialMatches();
 }
 
 export async function removeMatch(matchId: string): Promise<void> {
@@ -1238,6 +1249,7 @@ export async function removeMatch(matchId: string): Promise<void> {
   });
   matchesCache = matchesCache.filter((m) => m.id !== matchId);
   notifyMatches();
+  await fetchInitialMatches();
 }
 
 export async function addSponsor(input: {

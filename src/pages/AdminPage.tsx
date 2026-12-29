@@ -717,12 +717,19 @@ export function AdminPage() {
     return <ErrorState message={loadError} />;
   }
 
-  const visibleFixtures =
+  const visibleFixtures = (
     fixtureListSeasonFilter === 'all'
       ? matches
       : matches.filter(
           (m) => resolveMatchSeasonId(m, seasons) === fixtureListSeasonFilter,
-        );
+        )
+  )
+    .slice()
+    .sort(
+      (a, b) =>
+        new Date(a.startTime).getTime() - new Date(b.startTime).getTime() ||
+        a.matchNumber - b.matchNumber,
+    );
 
   return (
     <div className="space-y-6">

@@ -293,6 +293,78 @@ def _sort_sponsors(sponsors: list[dict[str, Any]]) -> list[dict[str, Any]]:
     )
 
 
+def _parse_starts_at_or_400(start_time: str) -> datetime:
+    cleaned = (start_time or "").strip()
+    if not cleaned:
+        raise HTTPException(status_code=400, detail="startTime is required.")
+    try:
+        return parse_starts_at(cleaned)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="Invalid startTime format.") from exc
+
+
+def _match_sort_key(match_doc: dict[str, Any]) -> tuple[datetime, int, str]:
+    raw_time = match_doc.get("startTime")
+    parsed_dt: datetime | None = None
+    if isinstance(raw_time, str) and raw_time.strip():
+        try:
+            parsed_dt = parse_starts_at(raw_time.strip())
+        except ValueError:
+            parsed_dt = None
+    if parsed_dt is None:
+        starts_at = match_doc.get("startsAt")
+        if isinstance(starts_at, datetime):
+            parsed_dt = (
+                starts_at.replace(tzinfo=timezone.utc)
+                if starts_at.tzinfo is None
+                else starts_at.astimezone(timezone.utc)
+            )
+    if parsed_dt is None:
+        parsed_dt = datetime.max.replace(tzinfo=timezone.utc)
+    try:
+        current_num = int(match_doc.get("matchNumber", 999999))
+    except (TypeError, ValueError):
+        current_num = 999999
+    return (parsed_dt, current_num, str(match_doc.get("id", "")))
+
+
+async def _renumber_season_matches(
+    db: Any,
+    season_ids: list[str] | None = None,
+    *,
+    broadcast: bool = True,
+) -> list[dict[str, Any]]:
+    """Renumber matches 1..N within each season in ascending chronological order."""
+    all_matches = await db["matches"].find({}).to_list(length=1000)
+    by_season: dict[str, list[dict[str, Any]]] = {}
+    for m in all_matches:
+        sid = (m.get("seasonId") or DEFAULT_SEASON_ID)
+        if season_ids is not None and sid not in season_ids:
+            continue
+        by_season.setdefault(sid, []).append(m)
+
+    updated_docs: list[dict[str, Any]] = []
+    for matches_in_season in by_season.values():
+        ordered = sorted(matches_in_season, key=_match_sort_key)
+        for new_num, m in enumerate(ordered, start=1):
+            try:
+                old_num = int(m.get("matchNumber", 0))
+            except (TypeError, ValueError):
+                old_num = 0
+            if old_num == new_num:
+                continue
+            updated = await db["matches"].find_one_and_update(
+                {"id": m["id"]},
+                {"$set": {"matchNumber": new_num}, "$inc": {"version": 1}},
+                return_document=ReturnDocument.AFTER,
+            )
+            if updated:
+                updated_docs.append(updated)
+                if broadcast:
+                    broker.publish_match(updated)
+    return updated_docs
+
+
 async def _ensure_default_sponsors(db: Any) -> list[dict[str, Any]]:
     existing = await db["sponsors"].find({}).to_list(length=100)
     if existing:
@@ -361,6 +433,7 @@ async def _run_startup_tasks() -> None:
         db = get_database()
         await _ensure_default_season(db)
         await _ensure_default_sponsors(db)
+        await _renumber_season_matches(db, broadcast=False)
         await sync_player_history(db)
         await sync_match_summaries(db)
     except Exception as exc:
@@ -458,7 +531,7 @@ async def list_matches(if_none_match: str | None = Header(default=None)) -> Resp
     docs = await db["matches"].find({}).to_list(length=500)
     matches = sorted(
         [sanitize_match_full(d) for d in docs],
-        key=lambda m: int(m.get("matchNumber", 0)),
+        key=_match_sort_key,
     )
     return _etag_response(matches, if_none_match)
 
@@ -473,7 +546,7 @@ async def list_match_summaries(
         docs = await sync_match_summaries(db)
     cleaned = sorted(
         [_sanitize_team(d) for d in docs],
-        key=lambda m: int(m.get("matchNumber", 0)),
+        key=_match_sort_key,
     )
     return _etag_response(cleaned, if_none_match)
 
@@ -587,7 +660,7 @@ async def stream_matches() -> StreamingResponse:
     docs = await db["matches"].find({}).to_list(length=500)
     initial_list = sorted(
         [to_match_summary(d) for d in docs],
-        key=lambda m: int(m.get("matchNumber", 0)),
+        key=_match_sort_key,
     )
     live_ids = [m["id"] for m in initial_list if m.get("status") == "live"]
     views_by_match: dict[str, int] = {}
@@ -1284,6 +1357,8 @@ async def create_match(payload: MatchCreate) -> dict[str, Any]:
     ]
     max_num = max((int(m.get("matchNumber", 0)) for m in season_matches), default=0)
 
+    starts_at = _parse_starts_at_or_400(payload.startTime)
+
     match_id = f"match-{int(time.time() * 1000)}-{uuid.uuid4().hex[:4]}"
     match_doc: dict[str, Any] = {
         "id": match_id,
@@ -1299,7 +1374,7 @@ async def create_match(payload: MatchCreate) -> dict[str, Any]:
         "teamBShort": team_b["shortName"],
         "venue": (payload.venue or "DVPPL Ground, Vellampalli").strip(),
         "startTime": payload.startTime,
-        "startsAt": parse_starts_at(payload.startTime),
+        "startsAt": starts_at,
         "innings": [],
         "currentInningsIndex": 0,
         "balls": [],
@@ -1307,8 +1382,17 @@ async def create_match(payload: MatchCreate) -> dict[str, Any]:
         "version": 1,
     }
     await db["matches"].insert_one(copy.deepcopy(match_doc))
-    broker.publish_match(match_doc)
-    return sanitize_match_full(match_doc)
+    renumbered = await _renumber_season_matches(db, [season_id], broadcast=True)
+    final_doc = next((d for d in renumbered if d["id"] == match_id), None)
+    if final_doc is None:
+        broker.publish_match(match_doc)
+        final_doc = match_doc
+    if renumbered:
+        await asyncio.gather(
+            sync_player_history(db),
+            sync_match_summaries(db),
+        )
+    return sanitize_match_full(final_doc)
 
 
 @app.put("/api/matches/{match_id}", dependencies=[Depends(require_allowed_scorer)])
@@ -1326,6 +1410,8 @@ async def update_match(match_id: str, payload: MatchUpdate) -> dict[str, Any]:
     if not team_a or not team_b:
         raise HTTPException(status_code=404, detail="Team not found.")
 
+    old_season_id = existing.get("seasonId") or DEFAULT_SEASON_ID
+    starts_at = _parse_starts_at_or_400(payload.startTime)
     patch: dict[str, Any] = {
         "teamAId": team_a["id"],
         "teamAName": team_a["name"],
@@ -1334,7 +1420,7 @@ async def update_match(match_id: str, payload: MatchUpdate) -> dict[str, Any]:
         "teamBName": team_b["name"],
         "teamBShort": team_b["shortName"],
         "startTime": payload.startTime,
-        "startsAt": parse_starts_at(payload.startTime),
+        "startsAt": starts_at,
     }
     if payload.seasonId and payload.seasonId.strip():
         target_season = payload.seasonId.strip()
@@ -1352,23 +1438,36 @@ async def update_match(match_id: str, payload: MatchUpdate) -> dict[str, Any]:
         {"$set": patch, "$inc": {"version": 1}},
         return_document=ReturnDocument.AFTER,
     )
-    broker.publish_match(updated)
+    new_season_id = updated.get("seasonId") or DEFAULT_SEASON_ID
+    target_seasons = list(dict.fromkeys([old_season_id, new_season_id]))
+    renumbered = await _renumber_season_matches(db, target_seasons, broadcast=True)
+    final_doc = next((d for d in renumbered if d["id"] == match_id), None)
+    if final_doc is None:
+        broker.publish_match(updated)
+        final_doc = updated
     await asyncio.gather(
         sync_player_history(db),
         sync_match_summaries(db),
     )
-    return sanitize_match_full(updated)
+    return sanitize_match_full(final_doc)
 
 
 @app.delete("/api/matches/{match_id}", dependencies=[Depends(require_allowed_scorer)])
 async def delete_match(match_id: str) -> dict[str, bool]:
     db = get_database()
+    existing = await db["matches"].find_one({"id": match_id})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Match not found.")
+    old_season_id = existing.get("seasonId") or DEFAULT_SEASON_ID
     res = await db["matches"].delete_one({"id": match_id})
     if getattr(res, "deleted_count", 1) == 0:
         raise HTTPException(status_code=404, detail="Match not found.")
     broker.publish_match_deleted(match_id)
-    await sync_player_history(db)
-    await sync_match_summaries(db)
+    await _renumber_season_matches(db, [old_season_id], broadcast=True)
+    await asyncio.gather(
+        sync_player_history(db),
+        sync_match_summaries(db),
+    )
     return {"deleted": True}
 
 

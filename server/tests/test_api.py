@@ -1371,6 +1371,114 @@ def test_sponsors_crud_validation_and_sse_broadcast(client: TestClient):
     assert len(after_del) == 3
 
 
+def test_chronological_match_numbering_on_crud_and_startup(client: TestClient, monkeypatch):
+    import asyncio
+    from app.main import _run_startup_tasks
+    from app.db import get_database
+
+    headers = {"Authorization": "Bearer valid-allowed"}
+
+    t1 = client.post(
+        "/api/teams",
+        headers=headers,
+        json={"name": "Leela 11s", "shortName": "LSM", "color": "#0B3D2E", "village": "Vellampalli"},
+    ).json()
+    t2 = client.post(
+        "/api/teams",
+        headers=headers,
+        json={"name": "Dakkili", "shortName": "DKL", "color": "#C8242B", "village": "Dakkili"},
+    ).json()
+
+    # Schedule out of chronological order: 15 Jan 1 PM -> 15 Jan 9 AM -> 10 Jan 9 AM
+    m_late = client.post(
+        "/api/matches",
+        headers=headers,
+        json={
+            "teamAId": t1["id"],
+            "teamBId": t2["id"],
+            "startTime": "2027-01-15T13:00:00+05:30",
+            "stage": "League",
+        },
+    ).json()
+    assert m_late["matchNumber"] == 1
+
+    m_mid = client.post(
+        "/api/matches",
+        headers=headers,
+        json={
+            "teamAId": t2["id"],
+            "teamBId": t1["id"],
+            "startTime": "2027-01-15T09:00:00+05:30",
+            "stage": "League",
+        },
+    ).json()
+    assert m_mid["matchNumber"] == 1
+
+    m_early = client.post(
+        "/api/matches",
+        headers=headers,
+        json={
+            "teamAId": t2["id"],
+            "teamBId": t1["id"],
+            "startTime": "2027-01-10T09:00:00+05:30",
+            "stage": "League",
+        },
+    ).json()
+    assert m_early["matchNumber"] == 1
+
+    listed = client.get("/api/matches").json()
+    assert [(m["id"], m["matchNumber"]) for m in listed] == [
+        (m_early["id"], 1),
+        (m_mid["id"], 2),
+        (m_late["id"], 3),
+    ]
+
+    # Updating startTime of m_early to 20 Jan shifts it to Match 3
+    upd = client.put(
+        f"/api/matches/{m_early['id']}",
+        headers=headers,
+        json={
+            "teamAId": t2["id"],
+            "teamBId": t1["id"],
+            "startTime": "2027-01-20T09:00:00+05:30",
+            "stage": "League",
+        },
+    )
+    assert upd.status_code == 200
+    assert upd.json()["matchNumber"] == 3
+
+    listed_after_update = client.get("/api/matches").json()
+    assert [(m["id"], m["matchNumber"]) for m in listed_after_update] == [
+        (m_mid["id"], 1),
+        (m_late["id"], 2),
+        (m_early["id"], 3),
+    ]
+
+    # Deleting the middle match compacts remaining numbers cleanly to 1 and 2
+    assert client.delete(f"/api/matches/{m_late['id']}", headers=headers).status_code == 200
+    listed_after_delete = client.get("/api/matches").json()
+    assert [(m["id"], m["matchNumber"]) for m in listed_after_delete] == [
+        (m_mid["id"], 1),
+        (m_early["id"], 2),
+    ]
+
+    # Out-of-order legacy DB records auto-heal on startup sync
+    db = get_database()
+    asyncio.run(
+        db["matches"].update_one({"id": m_mid["id"]}, {"$set": {"matchNumber": 9}})
+    )
+    asyncio.run(
+        db["matches"].update_one({"id": m_early["id"]}, {"$set": {"matchNumber": 1}})
+    )
+    asyncio.run(_run_startup_tasks())
+
+    healed = client.get("/api/matches").json()
+    assert [(m["id"], m["matchNumber"]) for m in healed] == [
+        (m_mid["id"], 1),
+        (m_early["id"], 2),
+    ]
+
+
 
 
 
