@@ -107,6 +107,8 @@ export function AdminPage() {
   const [sponsorLinkUrl, setSponsorLinkUrl] = useState('');
   const [sponsorImageUrl, setSponsorImageUrl] = useState('');
   const [sponsorOrder, setSponsorOrder] = useState<number>(1);
+  const [showSponsorUrlInput, setShowSponsorUrlInput] = useState(false);
+  const [showSponsorTextDetails, setShowSponsorTextDetails] = useState(false);
   const [sponsorError, setSponsorError] = useState('');
   const [deleteSponsorTarget, setDeleteSponsorTarget] =
     useState<SponsorAd | null>(null);
@@ -191,6 +193,13 @@ export function AdminPage() {
       setSeasonTeamIds(teams.map((t) => t.id));
       setSeasonTeamInitDone(true);
     }
+    if (!editingSponsorId) {
+      const nextOrder =
+        sponsors.length > 0
+          ? Math.max(...sponsors.map((s) => s.order ?? 0)) + 1
+          : 1;
+      setSponsorOrder(nextOrder);
+    }
   }, [
     teams,
     selectedTeamId,
@@ -200,6 +209,8 @@ export function AdminPage() {
     activeSeason,
     editingSeasonId,
     seasonTeamInitDone,
+    editingSponsorId,
+    sponsors,
   ]);
 
   const toggleSeasonTeam = (tid: string) => {
@@ -550,7 +561,13 @@ export function AdminPage() {
     setSponsorHandle('');
     setSponsorLinkUrl('');
     setSponsorImageUrl('');
-    setSponsorOrder(sponsors.length + 1);
+    const nextOrder =
+      sponsors.length > 0
+        ? Math.max(...sponsors.map((s) => s.order ?? 0)) + 1
+        : 1;
+    setSponsorOrder(nextOrder);
+    setShowSponsorUrlInput(false);
+    setShowSponsorTextDetails(false);
     setSponsorError('');
   };
 
@@ -563,6 +580,15 @@ export function AdminPage() {
     try {
       const encoded = await compressSponsorBannerFile(file);
       setSponsorImageUrl(encoded);
+      if (!sponsorName.trim()) {
+        const cleanFileName = file.name
+          .replace(/\.[^/.]+$/, '')
+          .replace(/[-_]+/g, ' ')
+          .trim();
+        if (cleanFileName) {
+          setSponsorName(cleanFileName);
+        }
+      }
       showToast('Banner image ready', 'success');
     } catch (err) {
       const msg =
@@ -616,7 +642,52 @@ export function AdminPage() {
     setSponsorLinkUrl(sp.linkUrl ?? '');
     setSponsorImageUrl(sp.imageUrl ?? '');
     setSponsorOrder(sp.order ?? 1);
+    setShowSponsorUrlInput(
+      Boolean(sp.imageUrl && !sp.imageUrl.startsWith('data:')),
+    );
+    setShowSponsorTextDetails(
+      Boolean(!sp.imageUrl || sp.tagline || sp.handle),
+    );
     setSponsorError('');
+  };
+
+  const moveSponsorOrder = async (index: number, delta: -1 | 1) => {
+    const targetIdx = index + delta;
+    if (targetIdx < 0 || targetIdx >= sponsors.length) return;
+    const current = sponsors[index];
+    const swapWith = sponsors[targetIdx];
+    const currentOrder = current.order ?? index + 1;
+    const targetOrder = swapWith.order ?? targetIdx + 1;
+    const nextCurrentOrder = currentOrder === targetOrder ? targetIdx + 1 : targetOrder;
+    const nextSwapOrder = currentOrder === targetOrder ? index + 1 : currentOrder;
+    try {
+      await Promise.all([
+        updateSponsor(current.id, {
+          name: current.name,
+          label: current.label,
+          tagline: current.tagline ?? '',
+          handle: current.handle ?? '',
+          linkUrl: current.linkUrl ?? '',
+          imageUrl: current.imageUrl ?? '',
+          order: nextCurrentOrder,
+        }),
+        updateSponsor(swapWith.id, {
+          name: swapWith.name,
+          label: swapWith.label,
+          tagline: swapWith.tagline ?? '',
+          handle: swapWith.handle ?? '',
+          linkUrl: swapWith.linkUrl ?? '',
+          imageUrl: swapWith.imageUrl ?? '',
+          order: nextSwapOrder,
+        }),
+      ]);
+      showToast('Slide order updated', 'success');
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'Failed to reorder partner.',
+        'error',
+      );
+    }
   };
 
   const confirmDeleteSponsor = async () => {
@@ -1620,29 +1691,69 @@ export function AdminPage() {
               {editingSponsorId ? 'Edit Partner Ad' : 'Add Partner Ad'}
             </h2>
 
-            <div>
-              <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
-                Partner / Brand Name
-              </label>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <label className="block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+                  Banner Ad Image
+                </label>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setShowSponsorUrlInput((v) => !v)}
+                    className="text-[11px] font-bold uppercase text-deep-green/75 hover:underline dark:text-straw"
+                  >
+                    {showSponsorUrlInput ? 'Hide URL' : 'Use Image URL'}
+                  </button>
+                  {sponsorImageUrl && (
+                    <button
+                      type="button"
+                      onClick={() => setSponsorImageUrl('')}
+                      className="text-[11px] font-bold uppercase text-ball-red hover:underline"
+                    >
+                      Remove Image
+                    </button>
+                  )}
+                </div>
+              </div>
+
               <input
-                type="text"
-                value={sponsorName}
-                onChange={(e) => setSponsorName(e.target.value)}
-                placeholder="e.g. Sathish Mobiles"
-                className="w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2.5 text-sm font-medium text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                onChange={(e) => void handleSponsorFilePick(e)}
+                className="block w-full rounded-xl border border-dashed border-deep-green/25 bg-chalk px-3 py-2 text-xs font-semibold text-deep-green file:mr-3 file:rounded-lg file:border-0 file:bg-deep-green file:px-3 file:py-1.5 file:font-display file:text-xs file:font-extrabold file:uppercase file:text-straw dark:border-straw/30 dark:bg-[#071F17] dark:text-chalk dark:file:bg-straw dark:file:text-deep-green"
               />
+
+              {showSponsorUrlInput && (
+                <input
+                  type="text"
+                  value={sponsorImageUrl}
+                  onChange={(e) => setSponsorImageUrl(e.target.value)}
+                  placeholder="Paste /sponsors/... or https://... image URL"
+                  className="w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2 text-xs font-medium text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
+                />
+              )}
+
+              {sponsorImageUrl && (
+                <div className="overflow-hidden rounded-xl border border-straw/40 bg-[#06131F]">
+                  <img
+                    src={sponsorImageUrl}
+                    alt="Partner banner preview"
+                    className="block h-auto max-h-40 w-full object-contain"
+                  />
+                </div>
+              )}
             </div>
 
-            <div className="grid grid-cols-2 gap-3">
-              <div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <div className="sm:col-span-2">
                 <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
-                  Role / Label
+                  Partner / Brand Name
                 </label>
                 <input
                   type="text"
-                  value={sponsorLabel}
-                  onChange={(e) => setSponsorLabel(e.target.value)}
-                  placeholder="Powered By"
+                  value={sponsorName}
+                  onChange={(e) => setSponsorName(e.target.value)}
+                  placeholder="Enter sponsor name"
                   className="w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2.5 text-sm font-medium text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
                 />
               </div>
@@ -1663,82 +1774,67 @@ export function AdminPage() {
 
             <div>
               <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
-                Tagline (Optional)
+                Website / Instagram Link (Optional)
               </label>
               <input
-                type="text"
-                value={sponsorTagline}
-                onChange={(e) => setSponsorTagline(e.target.value)}
-                placeholder="e.g. Smartphones • Unbeatable Deals"
+                type="url"
+                value={sponsorLinkUrl}
+                onChange={(e) => setSponsorLinkUrl(e.target.value)}
+                placeholder="https://..."
                 className="w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2.5 text-sm font-medium text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
               />
             </div>
 
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <div>
-                <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
-                  Handle (Optional)
-                </label>
-                <input
-                  type="text"
-                  value={sponsorHandle}
-                  onChange={(e) => setSponsorHandle(e.target.value)}
-                  placeholder="@sathishmobilesvgr"
-                  className="w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2.5 text-sm font-medium text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
-                />
-              </div>
-              <div>
-                <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
-                  Website Link (Optional)
-                </label>
-                <input
-                  type="url"
-                  value={sponsorLinkUrl}
-                  onChange={(e) => setSponsorLinkUrl(e.target.value)}
-                  placeholder="https://..."
-                  className="w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2.5 text-sm font-medium text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
-                />
-              </div>
-            </div>
+            <div className="rounded-xl border border-deep-green/10 bg-chalk/50 p-3 dark:border-straw/15 dark:bg-[#071F17]/60">
+              <button
+                type="button"
+                onClick={() => setShowSponsorTextDetails((v) => !v)}
+                className="flex w-full items-center justify-between text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw"
+              >
+                <span>Text Card Details (Only if no image)</span>
+                <span>{showSponsorTextDetails ? '−' : '+'}</span>
+              </button>
 
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <label className="block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
-                  Banner Ad Image
-                </label>
-                {sponsorImageUrl && (
-                  <button
-                    type="button"
-                    onClick={() => setSponsorImageUrl('')}
-                    className="text-[11px] font-bold uppercase text-ball-red hover:underline"
-                  >
-                    Remove Image
-                  </button>
-                )}
-              </div>
-
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={(e) => void handleSponsorFilePick(e)}
-                className="block w-full rounded-xl border border-dashed border-deep-green/25 bg-chalk px-3 py-2 text-xs font-semibold text-deep-green file:mr-3 file:rounded-lg file:border-0 file:bg-deep-green file:px-3 file:py-1.5 file:font-display file:text-xs file:font-extrabold file:uppercase file:text-straw dark:border-straw/30 dark:bg-[#071F17] dark:text-chalk dark:file:bg-straw dark:file:text-deep-green"
-              />
-
-              <input
-                type="text"
-                value={sponsorImageUrl}
-                onChange={(e) => setSponsorImageUrl(e.target.value)}
-                placeholder="Or paste /sponsors/... or https://... image URL"
-                className="w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2 text-xs font-medium text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
-              />
-
-              {sponsorImageUrl && (
-                <div className="overflow-hidden rounded-xl border border-straw/40 bg-[#06131F]">
-                  <img
-                    src={sponsorImageUrl}
-                    alt="Partner banner preview"
-                    className="max-h-36 w-full object-contain"
-                  />
+              {showSponsorTextDetails && (
+                <div className="mt-3 space-y-3">
+                  <div>
+                    <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+                      Role / Label
+                    </label>
+                    <input
+                      type="text"
+                      value={sponsorLabel}
+                      onChange={(e) => setSponsorLabel(e.target.value)}
+                      placeholder="Tournament Partner"
+                      className="w-full rounded-xl border border-deep-green/20 bg-white px-3 py-2 text-sm font-medium text-deep-green dark:border-straw/25 dark:bg-[#0B2D22] dark:text-chalk"
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <div>
+                      <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+                        Tagline (Optional)
+                      </label>
+                      <input
+                        type="text"
+                        value={sponsorTagline}
+                        onChange={(e) => setSponsorTagline(e.target.value)}
+                        placeholder="Short slogan"
+                        className="w-full rounded-xl border border-deep-green/20 bg-white px-3 py-2 text-sm font-medium text-deep-green dark:border-straw/25 dark:bg-[#0B2D22] dark:text-chalk"
+                      />
+                    </div>
+                    <div>
+                      <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+                        Handle (Optional)
+                      </label>
+                      <input
+                        type="text"
+                        value={sponsorHandle}
+                        onChange={(e) => setSponsorHandle(e.target.value)}
+                        placeholder="@brandhandle"
+                        className="w-full rounded-xl border border-deep-green/20 bg-white px-3 py-2 text-sm font-medium text-deep-green dark:border-straw/25 dark:bg-[#0B2D22] dark:text-chalk"
+                      />
+                    </div>
+                  </div>
                 </div>
               )}
             </div>
@@ -1787,7 +1883,7 @@ export function AdminPage() {
               </div>
             ) : (
               <ul className="divide-y divide-deep-green/10 dark:divide-straw/10">
-                {sponsors.map((sp) => (
+                {sponsors.map((sp, idx) => (
                   <li
                     key={sp.id}
                     className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5"
@@ -1797,7 +1893,7 @@ export function AdminPage() {
                         <img
                           src={sp.imageUrl}
                           alt={sp.name}
-                          className="h-12 w-24 shrink-0 rounded-lg border border-straw/30 bg-[#06131F] object-cover"
+                          className="h-12 w-24 shrink-0 rounded-lg border border-straw/30 bg-[#06131F] object-contain"
                         />
                       ) : (
                         <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-deep-green font-display text-base font-extrabold uppercase text-straw dark:bg-straw dark:text-deep-green">
@@ -1807,21 +1903,38 @@ export function AdminPage() {
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
                           <span className="rounded bg-straw/25 px-1.5 py-0.5 font-scoreboard text-xs font-extrabold text-deep-green dark:text-straw">
-                            #{sp.order ?? 1}
+                            #{sp.order ?? idx + 1}
                           </span>
                           <span className="truncate font-display text-xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
                             {sp.name}
                           </span>
                         </div>
                         <p className="truncate text-xs text-deep-green/70 dark:text-chalk/70">
-                          {sp.label}
-                          {sp.handle ? ` • ${sp.handle}` : ''}
-                          {sp.tagline ? ` • ${sp.tagline}` : ''}
+                          {sp.imageUrl ? 'Banner Image Ad' : sp.label}
+                          {sp.linkUrl ? ` • ${sp.linkUrl}` : ''}
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-2">
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      <button
+                        type="button"
+                        aria-label={`Move ${sp.name} up`}
+                        disabled={idx === 0}
+                        onClick={() => void moveSponsorOrder(idx, -1)}
+                        className="rounded-lg border border-deep-green/20 px-2 py-1 text-xs font-bold text-deep-green disabled:opacity-30 dark:border-straw/25 dark:text-straw"
+                      >
+                        ↑
+                      </button>
+                      <button
+                        type="button"
+                        aria-label={`Move ${sp.name} down`}
+                        disabled={idx === sponsors.length - 1}
+                        onClick={() => void moveSponsorOrder(idx, 1)}
+                        className="rounded-lg border border-deep-green/20 px-2 py-1 text-xs font-bold text-deep-green disabled:opacity-30 dark:border-straw/25 dark:text-straw"
+                      >
+                        ↓
+                      </button>
                       <button
                         type="button"
                         onClick={() => startEditSponsor(sp)}
