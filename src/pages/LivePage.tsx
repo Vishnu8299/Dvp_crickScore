@@ -7,9 +7,9 @@ import { LoadingSkeleton } from '../components/LoadingSkeleton';
 import { AwardsSpotlight } from '../components/MatchAwardsCard';
 import { MatchScorecard } from '../components/MatchScorecard';
 import { OversBreakdown } from '../components/OversBreakdown';
+import { PartnerShowcase } from '../components/PartnerShowcase';
 import { Scoreboard, type FlashEvent } from '../components/Scoreboard';
 import { ShareScoreButton } from '../components/ShareScoreButton';
-import { SponsorSlot } from '../components/SponsorSlot';
 import { TeamBadge } from '../components/TeamBadge';
 import { ViewCountBadge } from '../components/ViewCountBadge';
 import {
@@ -431,15 +431,7 @@ export function LivePage() {
           />
         )}
 
-        <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-deep-green/15 bg-white px-4 py-3.5 shadow-sm dark:border-straw/20 dark:bg-[#0B2D22]">
-          <span className="text-xs font-bold uppercase tracking-widest text-deep-green/70 dark:text-straw/80">
-            Tournament Partners
-          </span>
-          <div className="flex flex-wrap items-center gap-3">
-            <SponsorSlot name="Vidya Sagar" label="Match Sponsor" />
-            <SponsorSlot name="Satish" label="Powered By" />
-          </div>
-        </section>
+        <PartnerShowcase title="Tournament Partners" />
 
         {nextMatch && <NextMatchCountdown match={nextMatch} />}
 
@@ -476,16 +468,8 @@ export function LivePage() {
       {/* Broadcast Scoreboard Hero */}
       <Scoreboard match={liveMatch} innings={activeInnings} flash={flash} />
 
-      {/* Match Sponsors Strip */}
-      <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-deep-green/15 bg-white px-4 py-3 shadow-sm dark:border-straw/20 dark:bg-[#0B2D22]">
-        <span className="text-xs font-bold uppercase tracking-widest text-deep-green/70 dark:text-straw/80">
-          Match Sponsors
-        </span>
-        <div className="flex flex-wrap items-center gap-3">
-          <SponsorSlot name="Vidya Sagar" label="Match Sponsor" />
-          <SponsorSlot name="Satish" label="Powered By" />
-        </div>
-      </section>
+      {/* Tournament Partners & Moving Ad Showcase */}
+      <PartnerShowcase title="Tournament Partners" />
 
       {/* Live / Full Scorecard Switcher */}
       <div

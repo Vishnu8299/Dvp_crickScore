@@ -53,6 +53,7 @@ import {
   type TournamentStats,
 } from '../engine/stats';
 import { auth } from '../lib/firebase';
+import { DEFAULT_SPONSORS, sortSponsors } from '../config/sponsors';
 import type {
   BallEvent,
   BallInput,
@@ -69,6 +70,7 @@ import type {
   PlayerRole,
   Season,
   SeasonStatus,
+  SponsorAd,
   Team,
   TeamStanding,
   WicketType,
@@ -82,6 +84,7 @@ export {
   computeProjectedScore,
   computeRunsNeeded,
   DEFAULT_SEASON_ID,
+  DEFAULT_SPONSORS,
   filterMatchesBySeason,
   formatNeedBannerText,
   formatNrr,
@@ -104,6 +107,7 @@ export {
   resolveMatchSeasonId,
   shiftHexColor,
   sortSeasons,
+  sortSponsors,
 };
 export type {
   BallEvent,
@@ -132,6 +136,7 @@ export type {
   SeasonHeroes,
   SeasonMilestoneHero,
   SeasonStatus,
+  SponsorAd,
   Team,
   TeamBattingComparison,
   TeamStanding,
@@ -171,6 +176,7 @@ type Listener = () => void;
 const matchesListeners = new Set<Listener>();
 const teamsListeners = new Set<Listener>();
 const seasonsListeners = new Set<Listener>();
+const sponsorsListeners = new Set<Listener>();
 const statusListeners = new Set<Listener>();
 const viewsListeners = new Set<Listener>();
 
@@ -206,6 +212,14 @@ let seasonsStarted = false;
 let seasonsRetryAttempt = 0;
 let seasonsRetryTimer: ReturnType<typeof setTimeout> | null = null;
 let seasonsFetching = false;
+
+let sponsorsCache: SponsorAd[] = sortSponsors(DEFAULT_SPONSORS);
+let sponsorsLoading = true;
+let sponsorsError: string | null = null;
+let sponsorsStarted = false;
+let sponsorsRetryAttempt = 0;
+let sponsorsRetryTimer: ReturnType<typeof setTimeout> | null = null;
+let sponsorsFetching = false;
 
 let reconnecting = false;
 let matchesSse: EventSource | null = null;
@@ -254,6 +268,10 @@ function notifyTeams() {
 
 function notifySeasons() {
   seasonsListeners.forEach((l) => l());
+}
+
+function notifySponsors() {
+  sponsorsListeners.forEach((l) => l());
 }
 
 function notifyStatus() {
@@ -380,6 +398,9 @@ function connectMatchesListSse() {
     if (seasonsError) {
       void fetchInitialSeasons();
     }
+    if (sponsorsError) {
+      void fetchInitialSponsors();
+    }
     void flushOfflineQueue();
   };
 
@@ -449,6 +470,20 @@ function connectMatchesListSse() {
         seasonsLoading = false;
         seasonsError = null;
         notifySeasons();
+      }
+    } catch {
+      // Ignore malformed SSE payload
+    }
+  });
+
+  es.addEventListener('sponsors_update', (evt) => {
+    try {
+      const payload = JSON.parse((evt as MessageEvent).data) as SponsorAd[];
+      if (Array.isArray(payload) && payload.length > 0) {
+        sponsorsCache = sortSponsors(payload);
+        sponsorsLoading = false;
+        sponsorsError = null;
+        notifySponsors();
       }
     } catch {
       // Ignore malformed SSE payload
@@ -623,6 +658,57 @@ function ensureSeasonsSubscription() {
   }
   seasonsStarted = true;
   void fetchInitialSeasons();
+}
+
+async function fetchInitialSponsors() {
+  if (sponsorsFetching) return;
+  sponsorsFetching = true;
+  try {
+    const res = await fetch(`${API_URL}/api/sponsors`);
+    if (!res.ok) {
+      throw new Error(`Server error (${res.status}) loading sponsors.`);
+    }
+    const fetched = (await res.json()) as SponsorAd[];
+    if (Array.isArray(fetched) && fetched.length > 0) {
+      sponsorsCache = sortSponsors(fetched);
+    }
+    sponsorsLoading = false;
+    sponsorsError = null;
+    sponsorsRetryAttempt = 0;
+    if (sponsorsRetryTimer) {
+      clearTimeout(sponsorsRetryTimer);
+      sponsorsRetryTimer = null;
+    }
+    notifySponsors();
+  } catch (err) {
+    sponsorsLoading = false;
+    sponsorsError =
+      err instanceof Error
+        ? err.message
+        : 'Could not reach the DVPPL API server.';
+    notifySponsors();
+    if (sponsorsListeners.size > 0 && typeof setTimeout !== 'undefined') {
+      const delay = Math.min(30000, 1500 * 2 ** sponsorsRetryAttempt);
+      sponsorsRetryAttempt += 1;
+      if (sponsorsRetryTimer) clearTimeout(sponsorsRetryTimer);
+      sponsorsRetryTimer = setTimeout(() => {
+        void fetchInitialSponsors();
+      }, delay);
+    }
+  } finally {
+    sponsorsFetching = false;
+  }
+}
+
+function ensureSponsorsSubscription() {
+  if (sponsorsStarted) {
+    if (sponsorsError) {
+      void fetchInitialSponsors();
+    }
+    return;
+  }
+  sponsorsStarted = true;
+  void fetchInitialSponsors();
 }
 
 async function getAuthHeaders(): Promise<Record<string, string>> {
@@ -1154,6 +1240,55 @@ export async function removeMatch(matchId: string): Promise<void> {
   notifyMatches();
 }
 
+export async function addSponsor(input: {
+  name: string;
+  label?: string;
+  tagline?: string;
+  imageUrl?: string;
+  linkUrl?: string;
+  handle?: string;
+  order?: number;
+}): Promise<SponsorAd> {
+  const created = await apiRequest<SponsorAd>('/api/sponsors', {
+    method: 'POST',
+    body: input,
+  });
+  await fetchInitialSponsors();
+  return created;
+}
+
+export async function updateSponsor(
+  sponsorId: string,
+  input: {
+    name: string;
+    label?: string;
+    tagline?: string;
+    imageUrl?: string;
+    linkUrl?: string;
+    handle?: string;
+    order?: number;
+  },
+): Promise<SponsorAd> {
+  const updated = await apiRequest<SponsorAd>(`/api/sponsors/${sponsorId}`, {
+    method: 'PUT',
+    body: input,
+  });
+  await fetchInitialSponsors();
+  return updated;
+}
+
+export async function removeSponsor(sponsorId: string): Promise<void> {
+  await apiRequest<{ deleted: boolean }>(`/api/sponsors/${sponsorId}`, {
+    method: 'DELETE',
+  });
+  sponsorsCache = sponsorsCache.filter((sp) => sp.id !== sponsorId);
+  notifySponsors();
+  if (sponsorsCache.length === 0) {
+    sponsorsCache = sortSponsors(DEFAULT_SPONSORS);
+    notifySponsors();
+  }
+}
+
 // ============================================================================
 // SEED SAMPLE DATA (Admin only when teams collection is empty)
 // ============================================================================
@@ -1293,6 +1428,27 @@ export function useSeasons() {
     activeSeason,
     loading: seasonsLoading,
     error: seasonsError,
+  };
+}
+
+export function useSponsors() {
+  const [, setVersion] = useState(0);
+
+  useEffect(() => {
+    const listener = () => setVersion((v) => v + 1);
+    sponsorsListeners.add(listener);
+    ensureSponsorsSubscription();
+    ensureMatchesSubscription();
+    setVersion((v) => v + 1);
+    return () => {
+      sponsorsListeners.delete(listener);
+    };
+  }, []);
+
+  return {
+    sponsors: sponsorsCache,
+    loading: sponsorsLoading,
+    error: sponsorsError,
   };
 }
 

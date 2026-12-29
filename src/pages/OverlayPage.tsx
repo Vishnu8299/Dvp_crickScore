@@ -18,6 +18,7 @@ import {
   isFreeHitDelivery,
   shiftHexColor,
   useOverlayMatch,
+  useSponsors,
   type BallEvent,
   type Match,
   type Team,
@@ -29,11 +30,6 @@ interface QueuedMoment {
   id: string;
   label: MomentKind;
 }
-
-const SPONSORS = [
-  { name: 'Vidya Sagar', role: 'Match Sponsor' },
-  { name: 'Satish', role: 'Powered By' },
-] as const;
 
 function getPreviewBackgroundStyle(bgParam: string | null): CSSProperties {
   if (bgParam === 'green') {
@@ -173,6 +169,11 @@ export function OverlayPage() {
   const canvasBgStyle = getPreviewBackgroundStyle(bgParam);
 
   const { match, nextMatch, teams, notFound } = useOverlayMatch(matchId);
+  const { sponsors } = useSponsors();
+  const overlaySponsors =
+    sponsors.length > 0
+      ? sponsors.map((sp) => ({ name: sp.name, role: sp.label }))
+      : [{ name: 'Vidya Sagar', role: 'Match Sponsor' }];
 
   const [scale, setScale] = useState(() =>
     typeof window !== 'undefined'
@@ -240,12 +241,12 @@ export function OverlayPage() {
 
   // Rotate sponsor every 8 seconds
   useEffect(() => {
-    if (!showSponsor) return;
+    if (!showSponsor || overlaySponsors.length <= 1) return;
     const timer = setInterval(() => {
-      setSponsorIdx((prev) => (prev + 1) % SPONSORS.length);
+      setSponsorIdx((prev) => (prev + 1) % overlaySponsors.length);
     }, 8000);
     return () => clearInterval(timer);
-  }, [showSponsor]);
+  }, [showSponsor, overlaySponsors.length]);
 
   // Queue moments (FOUR, SIX, WICKET, RUN OUT, FREE HIT) sequentially — no animation on first load
   const activeInnings = match
@@ -341,7 +342,8 @@ export function OverlayPage() {
   const sponsorNameColor = isDarkTheme ? 'text-straw' : 'text-ball-red';
   const strikerStatColor = isDarkTheme ? 'text-straw' : 'text-ball-red';
 
-  const currentSponsor = SPONSORS[sponsorIdx];
+  const currentSponsor =
+    overlaySponsors[sponsorIdx % overlaySponsors.length] ?? overlaySponsors[0];
 
   // Auto-live idle state: "NEXT: A vs B, time"
   if (!match && nextMatch) {

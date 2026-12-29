@@ -1,7 +1,7 @@
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useConnectionStatus } from '../data/api';
-import { SponsorSlot } from './SponsorSlot';
+import { PartnerShowcase } from './PartnerShowcase';
 
 const NAV_ITEMS = [
   { to: '/', label: 'Live', end: true },
@@ -152,15 +152,10 @@ export function Layout() {
             </nav>
           </div>
 
-          <div className="space-y-2">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-deep-green/60 dark:text-straw/75">
-              Official Tournament Partners
-            </p>
-            <div className="flex flex-wrap items-center gap-3">
-              <SponsorSlot name="Vidya Sagar" label="Tournament Sponsor" />
-              <SponsorSlot name="Satish" label="Tournament Sponsor" />
-            </div>
-          </div>
+          <PartnerShowcase
+            variant="compact"
+            title="Official Tournament Partners"
+          />
         </div>
       </footer>
     </div>

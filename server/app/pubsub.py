@@ -151,6 +151,16 @@ class MatchBroker:
                     pass
             q.put_nowait(msg)
 
+    def publish_sponsors(self, sponsors: list[dict[str, Any]]) -> None:
+        msg = self.format_sse("sponsors_update", sponsors)
+        for q in list(self._list_subscribers):
+            if q.full():
+                try:
+                    q.get_nowait()
+                except asyncio.QueueEmpty:
+                    pass
+            q.put_nowait(msg)
+
     def active_viewer_count(self, match_id: str) -> int:
         return len(self._list_subscribers) + len(
             self._match_subscribers.get(match_id, ())

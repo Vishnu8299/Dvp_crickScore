@@ -108,6 +108,36 @@
   }
 }
 
+@keyframes partner-marquee {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.partner-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: partner-marquee 24s linear infinite;
+  will-change: transform;
+}
+
+.partner-marquee-shell:hover .partner-marquee-track,
+.partner-marquee-shell:focus-within .partner-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .partner-marquee-track {
+    animation: none;
+    width: auto;
+    flex-wrap: wrap;
+  }
+}
+
 .home-stadium-backdrop {
   background-color: #e9efe5;
   background-image:

@@ -121,6 +121,7 @@ class FakeDB:
     def __init__(self):
         self.collections = {
             "seasons": FakeCollection(),
+            "sponsors": FakeCollection(),
             "teams": FakeCollection(),
             "matches": FakeCollection(),
             "player_history": FakeCollection(),
@@ -1005,6 +1006,7 @@ def test_dedupe_player_history_keeps_newest_and_survives_startup_index_error(cap
             super().__init__()
             self.collections = {
                 "seasons": IndexAwareCollection("seasons"),
+                "sponsors": IndexAwareCollection("sponsors"),
                 "teams": IndexAwareCollection("teams"),
                 "matches": IndexAwareCollection("matches"),
                 "player_history": IndexAwareCollection(
@@ -1290,6 +1292,84 @@ def test_seasons_crud_match_assignment_and_sse_broadcast(client: TestClient):
     assert len(remaining) == 1
     assert remaining[0]["id"] == "season-5"
     assert remaining[0]["status"] == "active"
+
+
+def test_sponsors_crud_validation_and_sse_broadcast(client: TestClient):
+    from app.pubsub import broker
+
+    # Default partners (including Sathish Mobiles banner) bootstrap automatically
+    initial = client.get("/api/sponsors")
+    assert initial.status_code == 200
+    defaults = initial.json()
+    assert len(defaults) == 3
+    assert defaults[0]["name"] == "Sathish Mobiles"
+    assert defaults[0]["imageUrl"] == "/sponsors/sathish-mobiles.jpg"
+
+    # Unauthenticated create rejected
+    assert (
+        client.post(
+            "/api/sponsors",
+            json={"name": "Ad 4", "label": "Associate"},
+        ).status_code
+        == 401
+    )
+
+    headers = {"Authorization": "Bearer valid-allowed"}
+
+    # Invalid javascript: URL rejected
+    bad_img = client.post(
+        "/api/sponsors",
+        headers=headers,
+        json={"name": "Bad Ad", "imageUrl": "javascript:alert(1)"},
+    )
+    assert bad_img.status_code == 400
+
+    # Valid partner ad creation + SSE broadcast
+    q = broker.subscribe_list()
+    try:
+        created = client.post(
+            "/api/sponsors",
+            headers=headers,
+            json={
+                "name": "Sri Sai Electronics",
+                "label": "Co-Sponsor",
+                "tagline": "TVs & Appliances",
+                "imageUrl": "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+                "handle": "@srisaivgr",
+            },
+        )
+        assert created.status_code == 200
+        ad4 = created.json()
+        assert ad4["name"] == "Sri Sai Electronics"
+        assert ad4["order"] == 4
+
+        sse_msg = q.get_nowait()
+        assert "event: sponsors_update" in sse_msg
+        assert "Sri Sai Electronics" in sse_msg
+    finally:
+        broker.unsubscribe_list(q)
+
+    # Update order & clear imageUrl cleanly
+    upd = client.put(
+        f"/api/sponsors/{ad4['id']}",
+        headers=headers,
+        json={
+            "name": "Sri Sai Electronics",
+            "label": "Gold Sponsor",
+            "tagline": "Updated Tag",
+            "imageUrl": "",
+            "order": 2,
+        },
+    )
+    assert upd.status_code == 200
+    assert upd.json()["label"] == "Gold Sponsor"
+    assert "imageUrl" not in upd.json()
+
+    # Delete added ad cleanly
+    assert client.delete(f"/api/sponsors/{ad4['id']}", headers=headers).status_code == 200
+    after_del = client.get("/api/sponsors").json()
+    assert len(after_del) == 3
+
 
 
 

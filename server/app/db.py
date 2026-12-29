@@ -11,6 +11,8 @@ _db_override: Any | None = None
 INDEX_SPECS: list[tuple[str, str, dict[str, Any]]] = [
     ("seasons", "id", {"unique": True}),
     ("seasons", "year", {}),
+    ("sponsors", "id", {"unique": True}),
+    ("sponsors", "order", {}),
     ("teams", "id", {"unique": True}),
     ("matches", "id", {"unique": True}),
     ("matches", "seasonId", {}),

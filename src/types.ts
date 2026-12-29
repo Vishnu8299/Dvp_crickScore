@@ -165,6 +165,18 @@ export interface Season {
   createdAt?: string;
 }
 
+export interface SponsorAd {
+  id: string;
+  name: string;
+  label: string;
+  tagline?: string;
+  imageUrl?: string;
+  linkUrl?: string;
+  handle?: string;
+  order?: number;
+  createdAt?: string;
+}
+
 export interface Match {
   id: string;
   seasonId?: string;

@@ -6,8 +6,8 @@ import { ErrorState } from '../components/ErrorState';
 import { LoadingSkeleton } from '../components/LoadingSkeleton';
 import { MatchCard } from '../components/MatchCard';
 import { AwardsSpotlight } from '../components/MatchAwardsCard';
+import { PartnerShowcase } from '../components/PartnerShowcase';
 import { PointsTable } from '../components/PointsTable';
-import { SponsorSlot } from '../components/SponsorSlot';
 import { TeamBadge } from '../components/TeamBadge';
 import { TournamentStatsSection } from '../components/TournamentStatsSection';
 import {
@@ -1336,16 +1336,8 @@ export function TournamentPage() {
         </div>
       )}
 
-      {/* Sponsors */}
-      <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-deep-green/15 bg-white px-4 py-3 shadow-sm dark:border-straw/20 dark:bg-[#0B2D22]">
-        <span className="text-xs font-bold uppercase tracking-widest text-deep-green/70 dark:text-straw/80">
-          Tournament Sponsors
-        </span>
-        <div className="flex flex-wrap items-center gap-3">
-          <SponsorSlot name="Vidya Sagar" label="Match Sponsor" />
-          <SponsorSlot name="Satish" label="Powered By" />
-        </div>
-      </section>
+      {/* Tournament Partners */}
+      <PartnerShowcase title="Tournament Partners" />
     </div>
   );
 }

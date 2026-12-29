@@ -128,6 +128,26 @@ class SeasonUpdate(BaseModel):
     teamIds: list[str] = Field(default_factory=list)
 
 
+class SponsorCreate(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    label: str = Field(default="Tournament Partner", max_length=80)
+    tagline: str | None = Field(default=None, max_length=200)
+    imageUrl: str | None = None
+    linkUrl: str | None = None
+    handle: str | None = Field(default=None, max_length=80)
+    order: int | None = None
+
+
+class SponsorUpdate(BaseModel):
+    name: str = Field(min_length=1, max_length=120)
+    label: str = Field(default="Tournament Partner", max_length=80)
+    tagline: str | None = Field(default=None, max_length=200)
+    imageUrl: str | None = None
+    linkUrl: str | None = None
+    handle: str | None = Field(default=None, max_length=80)
+    order: int | None = None
+
+
 class StartMatchPayload(BaseModel):
     tossWinner: str
     tossDecision: Literal["bat", "bowl"]
@@ -239,6 +259,99 @@ async def _get_active_or_default_season_id(db: Any) -> str:
     return str(seasons[0]["id"]) if seasons else DEFAULT_SEASON_ID
 
 
+DEFAULT_SPONSORS: list[dict[str, Any]] = [
+    {
+        "id": "sponsor-sathish-mobiles",
+        "name": "Sathish Mobiles",
+        "label": "Powered By",
+        "tagline": "Your Ultimate Mobile Destination! Smartphones • Deals • Accessories",
+        "imageUrl": "/sponsors/sathish-mobiles.jpg",
+        "handle": "@sathishmobilesvgr",
+        "order": 1,
+    },
+    {
+        "id": "sponsor-vidya-sagar",
+        "name": "Vidya Sagar",
+        "label": "Match Sponsor",
+        "tagline": "Official DVPPL Tournament Partner",
+        "order": 2,
+    },
+    {
+        "id": "sponsor-satish",
+        "name": "Satish",
+        "label": "Tournament Sponsor",
+        "tagline": "Supporting Village Cricket",
+        "order": 3,
+    },
+]
+
+
+def _sort_sponsors(sponsors: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    return sorted(
+        sponsors,
+        key=lambda sp: (int(sp.get("order", 999)), str(sp.get("createdAt", "")), str(sp.get("name", ""))),
+    )
+
+
+async def _ensure_default_sponsors(db: Any) -> list[dict[str, Any]]:
+    existing = await db["sponsors"].find({}).to_list(length=100)
+    if existing:
+        return _sort_sponsors([_sanitize_team(sp) for sp in existing])
+
+    now_iso = datetime.now(timezone.utc).isoformat()
+    for base in DEFAULT_SPONSORS:
+        doc = {**base, "createdAt": now_iso}
+        try:
+            await db["sponsors"].update_one(
+                {"id": doc["id"]},
+                {"$setOnInsert": doc},
+                upsert=True,
+            )
+        except Exception:
+            if await db["sponsors"].count_documents({"id": doc["id"]}) == 0:
+                await db["sponsors"].update_one(
+                    {"id": doc["id"]},
+                    {"$set": doc},
+                    upsert=True,
+                )
+    refreshed = await db["sponsors"].find({}).to_list(length=100)
+    return _sort_sponsors([_sanitize_team(sp) for sp in refreshed])
+
+
+def _validate_sponsor_image_url(raw: str | None) -> str | None:
+    cleaned = (raw or "").strip()
+    if not cleaned:
+        return None
+    if cleaned.startswith(("/sponsors/", "/assets/", "https://", "http://")):
+        return cleaned
+    if re.match(
+        r"^data:image/(png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$",
+        cleaned,
+    ):
+        if len(cleaned) > 1_600_000:
+            raise HTTPException(
+                status_code=400,
+                detail="Ad image is too large (max ~1.2 MB). Please use a smaller or compressed image.",
+            )
+        return cleaned
+    raise HTTPException(
+        status_code=400,
+        detail="Sponsor imageUrl must be a valid https/http URL, /sponsors/ path, or base64 image.",
+    )
+
+
+def _validate_sponsor_link_url(raw: str | None) -> str | None:
+    cleaned = (raw or "").strip()
+    if not cleaned:
+        return None
+    if cleaned.startswith(("https://", "http://")):
+        return cleaned
+    raise HTTPException(
+        status_code=400,
+        detail="Sponsor linkUrl must start with http:// or https://.",
+    )
+
+
 async def _run_startup_tasks() -> None:
     try:
         await ensure_indexes()
@@ -247,6 +360,7 @@ async def _run_startup_tasks() -> None:
     try:
         db = get_database()
         await _ensure_default_season(db)
+        await _ensure_default_sponsors(db)
         await sync_player_history(db)
         await sync_match_summaries(db)
     except Exception as exc:
@@ -318,6 +432,13 @@ async def list_seasons(if_none_match: str | None = Header(default=None)) -> Resp
     db = get_database()
     seasons = await _ensure_default_season(db)
     return _etag_response(seasons, if_none_match)
+
+
+@app.get("/api/sponsors")
+async def list_sponsors(if_none_match: str | None = Header(default=None)) -> Response:
+    db = get_database()
+    sponsors = await _ensure_default_sponsors(db)
+    return _etag_response(sponsors, if_none_match)
 
 
 @app.get("/api/teams")
@@ -724,6 +845,108 @@ async def delete_season(season_id: str) -> dict[str, bool]:
         )
         remaining = await _ensure_default_season(db)
     broker.publish_seasons(remaining)
+    return {"deleted": True}
+
+
+@app.post("/api/sponsors", dependencies=[Depends(require_allowed_scorer)])
+async def create_sponsor(payload: SponsorCreate) -> dict[str, Any]:
+    db = get_database()
+    name = payload.name.strip()
+    if not name:
+        raise HTTPException(status_code=400, detail="Partner name is required.")
+
+    existing = await _ensure_default_sponsors(db)
+    max_order = max((int(s.get("order", 0)) for s in existing), default=0)
+    sponsor_id = f"sponsor-{int(time.time() * 1000)}-{uuid.uuid4().hex[:4]}"
+    doc: dict[str, Any] = {
+        "id": sponsor_id,
+        "name": name,
+        "label": (payload.label or "Tournament Partner").strip(),
+        "order": int(payload.order) if payload.order is not None else max_order + 1,
+        "createdAt": datetime.now(timezone.utc).isoformat(),
+    }
+    if payload.tagline and payload.tagline.strip():
+        doc["tagline"] = payload.tagline.strip()
+    if payload.handle and payload.handle.strip():
+        doc["handle"] = payload.handle.strip()
+    image_url = _validate_sponsor_image_url(payload.imageUrl)
+    if image_url:
+        doc["imageUrl"] = image_url
+    link_url = _validate_sponsor_link_url(payload.linkUrl)
+    if link_url:
+        doc["linkUrl"] = link_url
+
+    await db["sponsors"].insert_one(copy.deepcopy(doc))
+    updated = await _ensure_default_sponsors(db)
+    broker.publish_sponsors(updated)
+    return doc
+
+
+@app.put("/api/sponsors/{sponsor_id}", dependencies=[Depends(require_allowed_scorer)])
+async def update_sponsor(sponsor_id: str, payload: SponsorUpdate) -> dict[str, Any]:
+    db = get_database()
+    existing = await db["sponsors"].find_one({"id": sponsor_id})
+    if not existing:
+        raise HTTPException(status_code=404, detail="Sponsor not found.")
+
+    name = payload.name.strip()
+    if not name:
+        raise HTTPException(status_code=400, detail="Partner name is required.")
+
+    patch: dict[str, Any] = {
+        "name": name,
+        "label": (payload.label or "Tournament Partner").strip(),
+        "order": int(payload.order)
+        if payload.order is not None
+        else int(existing.get("order", 1)),
+    }
+    unset_fields: dict[str, str] = {}
+
+    if payload.tagline and payload.tagline.strip():
+        patch["tagline"] = payload.tagline.strip()
+    else:
+        unset_fields["tagline"] = ""
+
+    if payload.handle and payload.handle.strip():
+        patch["handle"] = payload.handle.strip()
+    else:
+        unset_fields["handle"] = ""
+
+    image_url = _validate_sponsor_image_url(payload.imageUrl)
+    if image_url:
+        patch["imageUrl"] = image_url
+    else:
+        unset_fields["imageUrl"] = ""
+
+    link_url = _validate_sponsor_link_url(payload.linkUrl)
+    if link_url:
+        patch["linkUrl"] = link_url
+    else:
+        unset_fields["linkUrl"] = ""
+
+    update_op: dict[str, Any] = {"$set": patch}
+    if unset_fields:
+        update_op["$unset"] = unset_fields
+
+    updated_doc = await db["sponsors"].find_one_and_update(
+        {"id": sponsor_id},
+        update_op,
+        return_document=ReturnDocument.AFTER,
+    )
+    updated_list = await _ensure_default_sponsors(db)
+    broker.publish_sponsors(updated_list)
+    return _sanitize_team(updated_doc)
+
+
+@app.delete("/api/sponsors/{sponsor_id}", dependencies=[Depends(require_allowed_scorer)])
+async def delete_sponsor(sponsor_id: str) -> dict[str, bool]:
+    db = get_database()
+    res = await db["sponsors"].delete_one({"id": sponsor_id})
+    if getattr(res, "deleted_count", 1) == 0:
+        raise HTTPException(status_code=404, detail="Sponsor not found.")
+    remaining = await db["sponsors"].find({}).to_list(length=100)
+    sorted_remaining = _sort_sponsors([_sanitize_team(sp) for sp in remaining])
+    broker.publish_sponsors(sorted_remaining)
     return {"deleted": True}
 
 
