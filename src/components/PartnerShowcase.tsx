@@ -112,10 +112,6 @@ export function PartnerShowcase({
   }
 
   const currentAd = sponsors[activeIndex % sponsors.length];
-  const loopChips =
-    sponsors.length > 1
-      ? [...sponsors, ...sponsors]
-      : sponsors;
 
   const stepSlide = (delta: number) => {
     setDirection(delta >= 0 ? 1 : -1);
@@ -236,55 +232,6 @@ export function PartnerShowcase({
             )}
           </motion.div>
         </AnimatePresence>
-      </div>
-
-      {/* Continuous Perimeter Marquee Strip */}
-      <div className="partner-marquee-shell overflow-hidden border-t border-deep-green/10 bg-chalk/80 px-3 py-2.5 dark:border-straw/15 dark:bg-[#061812]">
-        <div className="partner-marquee-track items-center gap-3">
-          {loopChips.map((sp, idx) => {
-            const isSelected = sp.id === currentAd.id;
-            return (
-              <button
-                key={`${sp.id}-chip-${idx}`}
-                type="button"
-                aria-hidden={idx >= sponsors.length}
-                tabIndex={idx >= sponsors.length ? -1 : 0}
-                onClick={() => {
-                  const targetIdx = sponsors.findIndex((s) => s.id === sp.id);
-                  if (targetIdx !== -1) {
-                    setDirection(targetIdx >= activeIndex ? 1 : -1);
-                    setActiveIndex(targetIdx);
-                  }
-                }}
-                className={`inline-flex shrink-0 items-center gap-2.5 rounded-xl border px-3 py-1.5 text-left transition-all ${
-                  isSelected
-                    ? 'border-straw bg-straw/20 shadow-sm dark:border-straw dark:bg-straw/15'
-                    : 'border-deep-green/15 bg-white/90 hover:border-straw/60 dark:border-straw/20 dark:bg-[#0B2D22]'
-                }`}
-              >
-                {sp.imageUrl ? (
-                  <img
-                    src={sp.imageUrl}
-                    alt=""
-                    className="h-7 w-12 shrink-0 rounded-md border border-straw/30 bg-[#06131F] object-cover"
-                  />
-                ) : (
-                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-deep-green font-display text-[11px] font-extrabold uppercase text-straw dark:bg-straw dark:text-deep-green">
-                    {sp.name.slice(0, 2).toUpperCase()}
-                  </span>
-                )}
-                <div className="leading-tight">
-                  <span className="block text-[9px] font-bold uppercase tracking-widest text-deep-green/60 dark:text-straw/80">
-                    {sp.label}
-                  </span>
-                  <span className="block font-display text-sm font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
-                    {sp.name}
-                  </span>
-                </div>
-              </button>
-            );
-          })}
-        </div>
       </div>
     </section>
   );
