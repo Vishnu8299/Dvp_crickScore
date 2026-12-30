@@ -9,32 +9,33 @@ interface PartnerShowcaseProps {
   className?: string;
 }
 
-const SLIDE_INTERVAL_MS = 4500;
+const SLIDE_INTERVAL_MS = 2400;
+const TRANSITION_DURATION_S = 0.22;
 
 function PartnerTextSlide({ ad }: { ad: SponsorAd }) {
   return (
-    <div className="stadium-hero-bg pitch-stripes shimmer-sweep flex min-h-[140px] w-full flex-col justify-between px-5 py-5 text-chalk sm:min-h-[220px] sm:flex-row sm:items-center sm:px-8 md:min-h-[280px] lg:min-h-[360px]">
-      <div className="space-y-1.5">
+    <div className="stadium-hero-bg pitch-stripes shimmer-sweep flex h-full w-full flex-col justify-between px-5 py-4 text-chalk sm:flex-row sm:items-center sm:px-8 sm:py-6">
+      <div className="min-w-0 space-y-1.5">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-straw px-3 py-0.5 font-display text-xs font-extrabold uppercase tracking-widest text-deep-green shadow-sm">
           ★ {ad.label}
         </span>
-        <h3 className="font-display text-3xl font-extrabold uppercase tracking-wide text-chalk sm:text-5xl">
+        <h3 className="truncate font-display text-3xl font-extrabold uppercase tracking-wide text-chalk sm:text-5xl">
           {ad.name}
         </h3>
         {ad.tagline && (
-          <p className="max-w-xl text-xs font-medium text-chalk/80 sm:text-sm">
+          <p className="line-clamp-2 max-w-xl text-xs font-medium text-chalk/80 sm:text-sm">
             {ad.tagline}
           </p>
         )}
       </div>
 
-      <div className="mt-4 flex items-center gap-3 sm:mt-0">
+      <div className="mt-3 flex shrink-0 items-center gap-3 sm:mt-0">
         {ad.handle && (
           <span className="rounded-xl border border-straw/40 bg-black/30 px-3 py-1.5 font-scoreboard text-xs font-bold text-straw">
             {ad.handle}
           </span>
         )}
-        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl border border-straw/50 bg-straw/15 font-display text-2xl font-extrabold uppercase text-straw shadow-inner">
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-straw/50 bg-straw/15 font-display text-xl font-extrabold uppercase text-straw shadow-inner sm:h-14 sm:w-14 sm:text-2xl">
           {ad.name.slice(0, 2).toUpperCase()}
         </span>
       </div>
@@ -52,7 +53,6 @@ export function PartnerShowcase({
   const [activeIndex, setActiveIndex] = useState(0);
   const [direction, setDirection] = useState(1);
   const [paused, setPaused] = useState(false);
-  const [tallAdIds, setTallAdIds] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     if (sponsors.length === 0) return;
@@ -114,50 +114,20 @@ export function PartnerShowcase({
 
   const currentAd = sponsors[activeIndex % sponsors.length];
 
-  const stepSlide = (delta: number) => {
-    setDirection(delta >= 0 ? 1 : -1);
-    setActiveIndex(
-      (prev) => (prev + delta + sponsors.length) % sponsors.length,
-    );
-  };
-
-  const isTallAd = Boolean(tallAdIds[currentAd.id]);
-
-  const handleImageLoad = (
-    adId: string,
-    img: HTMLImageElement,
-  ) => {
-    if (!img.naturalWidth || !img.naturalHeight) return;
-    const isTall = img.naturalHeight / img.naturalWidth > 0.85;
-    setTallAdIds((prev) =>
-      prev[adId] === isTall ? prev : { ...prev, [adId]: isTall },
-    );
-  };
-
   const slideContent = currentAd.imageUrl ? (
-    isTallAd ? (
-      <div className="relative w-full overflow-hidden">
-        <img
-          src={currentAd.imageUrl}
-          alt=""
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-55 blur-2xl"
-        />
-        <img
-          src={currentAd.imageUrl}
-          alt={currentAd.name}
-          onLoad={(e) => handleImageLoad(currentAd.id, e.currentTarget)}
-          className="relative z-10 mx-auto block max-h-[75vh] w-auto max-w-full object-contain"
-        />
-      </div>
-    ) : (
+    <div className="relative h-full w-full overflow-hidden bg-[#04150f]">
+      <img
+        src={currentAd.imageUrl}
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-50 blur-2xl"
+      />
       <img
         src={currentAd.imageUrl}
         alt={currentAd.name}
-        onLoad={(e) => handleImageLoad(currentAd.id, e.currentTarget)}
-        className="block h-auto w-full"
+        className="relative z-10 h-full w-full object-contain"
       />
-    )
+    </div>
   ) : (
     <PartnerTextSlide ad={currentAd} />
   );
@@ -188,51 +158,26 @@ export function PartnerShowcase({
           )}
         </div>
 
-        <div className="flex items-center gap-2">
-          {sponsors.length > 1 && (
-            <>
-              <span className="font-scoreboard text-xs font-bold text-deep-green/65 dark:text-chalk/70">
-                {(activeIndex % sponsors.length) + 1} / {sponsors.length}
-              </span>
-              <div className="flex items-center gap-1">
-                {sponsors.map((sp, idx) => (
-                  <button
-                    key={sp.id}
-                    type="button"
-                    aria-label={`Show partner ${sp.name}`}
-                    onClick={() => {
-                      setDirection(idx >= activeIndex ? 1 : -1);
-                      setActiveIndex(idx);
-                    }}
-                    className={`h-2 rounded-full transition-all ${
-                      idx === activeIndex % sponsors.length
-                        ? 'w-5 bg-ball-red dark:bg-straw'
-                        : 'w-2 bg-deep-green/20 hover:bg-deep-green/40 dark:bg-white/20 dark:hover:bg-white/40'
-                    }`}
-                  />
-                ))}
-              </div>
-              <div className="flex items-center gap-1 pl-1">
-                <button
-                  type="button"
-                  aria-label="Previous partner ad"
-                  onClick={() => stepSlide(-1)}
-                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-deep-green/15 bg-chalk text-sm font-bold text-deep-green hover:border-straw dark:border-straw/25 dark:bg-[#071F17] dark:text-straw"
-                >
-                  ‹
-                </button>
-                <button
-                  type="button"
-                  aria-label="Next partner ad"
-                  onClick={() => stepSlide(1)}
-                  className="flex h-7 w-7 items-center justify-center rounded-lg border border-deep-green/15 bg-chalk text-sm font-bold text-deep-green hover:border-straw dark:border-straw/25 dark:bg-[#071F17] dark:text-straw"
-                >
-                  ›
-                </button>
-              </div>
-            </>
-          )}
-        </div>
+        {sponsors.length > 1 && (
+          <div className="flex items-center gap-1">
+            {sponsors.map((sp, idx) => (
+              <button
+                key={sp.id}
+                type="button"
+                aria-label={`Show partner ${sp.name}`}
+                onClick={() => {
+                  setDirection(idx >= activeIndex ? 1 : -1);
+                  setActiveIndex(idx);
+                }}
+                className={`h-2 rounded-full transition-all ${
+                  idx === activeIndex % sponsors.length
+                    ? 'w-5 bg-ball-red dark:bg-straw'
+                    : 'w-2 bg-deep-green/20 hover:bg-deep-green/40 dark:bg-white/20 dark:hover:bg-white/40'
+                }`}
+              />
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Subtle Slide Progress Bar */}
@@ -249,32 +194,32 @@ export function PartnerShowcase({
         </div>
       )}
 
-      {/* Auto-Sliding Ad Banner Stage */}
-      <div className="relative w-full overflow-hidden bg-deep-green/10 dark:bg-[#071E16]">
-        <AnimatePresence mode="wait" initial={false} custom={direction}>
+      {/* Fixed-Height Auto-Sliding Ad Banner Stage (zero layout shift across any image dimensions) */}
+      <div className="relative h-[190px] w-full overflow-hidden bg-[#04150f] sm:h-[260px] md:h-[310px] lg:h-[350px]">
+        <AnimatePresence initial={false} custom={direction}>
           <motion.div
             key={currentAd.id}
             custom={direction}
             initial={
               prefersReducedMotion
                 ? { opacity: 0 }
-                : { opacity: 0, x: direction * 56 }
+                : { opacity: 0, x: direction * 96 }
             }
             animate={{ opacity: 1, x: 0 }}
             exit={
               prefersReducedMotion
                 ? { opacity: 0 }
-                : { opacity: 0, x: direction * -56 }
+                : { opacity: 0, x: direction * -96 }
             }
-            transition={{ duration: 0.38, ease: 'easeOut' }}
-            className="w-full"
+            transition={{ duration: TRANSITION_DURATION_S, ease: [0.22, 1, 0.36, 1] }}
+            className="absolute inset-0 h-full w-full"
           >
             {currentAd.linkUrl ? (
               <a
                 href={currentAd.linkUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="block w-full"
+                className="block h-full w-full"
               >
                 {slideContent}
               </a>
