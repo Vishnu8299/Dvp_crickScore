@@ -1879,21 +1879,41 @@ export function usePlayerHistory(playerId: string | undefined) {
 }
 
 export function useMatchSummary(matchId: string | undefined) {
-  const { matches } = useMatches();
+  const { matches, loading: matchesLoading } = useMatches();
   const [summary, setSummary] = useState<MatchSummary | null>(null);
   const [notFound, setNotFound] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
+  const fallbackMatch = useMemo(
+    () => (matchId ? matches.find((m) => m.id === matchId) ?? null : null),
+    [matches, matchId],
+  );
+
+  const fallbackId = fallbackMatch?.id;
+  const fallbackStatus = fallbackMatch?.status;
+  const fallbackResult = fallbackMatch?.result;
+
   useEffect(() => {
     if (!matchId) {
       setSummary(null);
       setNotFound(true);
+      setError(null);
       setLoading(false);
       return;
     }
+
+    if (fallbackMatch && fallbackMatch.status !== 'completed') {
+      setSummary(null);
+      setNotFound(false);
+      setError(null);
+      setLoading(false);
+      return;
+    }
+
     let cancelled = false;
     setNotFound(false);
+    setLoading(true);
 
     void (async () => {
       try {
@@ -1901,9 +1921,9 @@ export function useMatchSummary(matchId: string | undefined) {
         if (cancelled) return;
         if (res.status === 404) {
           setSummary(null);
-          setNotFound(true);
+          setNotFound(!matchesLoading && !fallbackMatch);
           setError(null);
-          setLoading(false);
+          setLoading(matchesLoading && !fallbackMatch);
           return;
         }
         if (!res.ok) {
@@ -1931,14 +1951,27 @@ export function useMatchSummary(matchId: string | undefined) {
     return () => {
       cancelled = true;
     };
-  }, [matchId, matches]);
+  }, [
+    matchId,
+    fallbackId,
+    fallbackStatus,
+    fallbackResult,
+    matchesLoading,
+    fallbackMatch,
+  ]);
 
-  const fallbackMatch = useMemo(
-    () => (matchId ? matches.find((m) => m.id === matchId) ?? null : null),
-    [matches, matchId],
-  );
+  const resolvedNotFound =
+    !summary && !fallbackMatch && !matchesLoading && notFound;
+  const resolvedLoading =
+    !summary && !fallbackMatch && (loading || matchesLoading);
 
-  return { summary, fallbackMatch, notFound, loading, error };
+  return {
+    summary,
+    fallbackMatch,
+    notFound: resolvedNotFound,
+    loading: resolvedLoading,
+    error,
+  };
 }
 
 export function getPlayerRoleTags(playerId: string, teams: Team[]): string {

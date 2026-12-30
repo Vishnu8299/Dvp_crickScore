@@ -194,27 +194,32 @@ export function MatchCard({ match, seasonLabel }: MatchCardProps) {
           </div>
         </div>
 
-        {/* Footer Strip: Upcoming Time & Venue / Live CTA / Completed Result + Awards */}
+        {/* Footer Strip: Upcoming Time, Venue & CTA / Live CTA / Completed Result + Awards */}
         {!isCompleted && !isLive && (
-          <div className="mt-3 flex items-center justify-between gap-2.5 rounded-xl border border-deep-green/10 bg-deep-green/[0.04] px-3 py-2 text-xs dark:border-straw/20 dark:bg-black/25">
-            <div className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-deep-green/10 px-2 py-0.5 font-scoreboard text-sm font-extrabold text-deep-green dark:bg-straw/15 dark:text-straw">
-              <svg
-                className="h-3.5 w-3.5 shrink-0 opacity-85"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="2.2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <circle cx="12" cy="12" r="9" />
-                <path d="M12 7v5l3 2" />
-              </svg>
-              <span>{formatTime(match.startTime)}</span>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-deep-green/10 bg-deep-green/[0.04] px-3 py-2 text-xs dark:border-straw/20 dark:bg-black/25">
+            <div className="flex min-w-0 items-center gap-2">
+              <div className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-deep-green/10 px-2 py-0.5 font-scoreboard text-sm font-extrabold text-deep-green dark:bg-straw/15 dark:text-straw">
+                <svg
+                  className="h-3.5 w-3.5 shrink-0 opacity-85"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2.2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 7v5l3 2" />
+                </svg>
+                <span>{formatTime(match.startTime)}</span>
+              </div>
+              <span className="min-w-0 truncate text-[11px] font-semibold text-deep-green/70 dark:text-chalk/75">
+                {match.venue}
+              </span>
             </div>
-            <span className="min-w-0 truncate text-right text-[11px] font-semibold text-deep-green/70 dark:text-chalk/75">
-              {match.venue}
+            <span className="shrink-0 rounded-lg bg-deep-green/10 px-2.5 py-1 font-display text-[11px] font-extrabold uppercase tracking-wider text-deep-green transition-transform group-hover:translate-x-0.5 dark:bg-straw/15 dark:text-straw">
+              Info &amp; Squads →
             </span>
           </div>
         )}
@@ -272,16 +277,12 @@ export function MatchCard({ match, seasonLabel }: MatchCardProps) {
     );
   }
 
-  if (isCompleted) {
-    return (
-      <Link
-        to={`/matches/${match.id}`}
-        className="block rounded-2xl focus:outline-none focus:ring-2 focus:ring-deep-green dark:focus:ring-straw"
-      >
-        {cardInner}
-      </Link>
-    );
-  }
-
-  return cardInner;
+  return (
+    <Link
+      to={`/matches/${match.id}`}
+      className="block rounded-2xl focus:outline-none focus:ring-2 focus:ring-deep-green dark:focus:ring-straw"
+    >
+      {cardInner}
+    </Link>
+  );
 }

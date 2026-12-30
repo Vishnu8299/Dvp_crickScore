@@ -6,6 +6,7 @@ import { LoadingSkeleton } from '../components/LoadingSkeleton';
 import { AwardsSpotlight } from '../components/MatchAwardsCard';
 import { MatchCard } from '../components/MatchCard';
 import { MatchScorecard } from '../components/MatchScorecard';
+import { MatchSquadsSection } from '../components/MatchSquadsSection';
 import { OversBreakdown } from '../components/OversBreakdown';
 import { PartnerShowcase } from '../components/PartnerShowcase';
 import { Scoreboard, type FlashEvent } from '../components/Scoreboard';
@@ -20,6 +21,7 @@ import {
   resolveMatchSeasonId,
   useLiveMatch,
   useMatches,
+  usePlayerHistories,
   useSeasonData,
   useSeasons,
   useTeams,
@@ -194,16 +196,22 @@ function NextMatchCountdown({
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Link
-              to="/schedule"
+              to={`/matches/${match.id}`}
               className="inline-flex min-h-[38px] items-center rounded-xl bg-straw px-3.5 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider text-deep-green shadow-sm transition-opacity hover:opacity-90"
             >
-              Full Schedule →
+              Match Info &amp; Squads →
+            </Link>
+            <Link
+              to="/schedule"
+              className="inline-flex min-h-[38px] items-center rounded-xl border border-straw/40 bg-black/35 px-3.5 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider text-straw backdrop-blur-sm transition-colors hover:bg-straw/15"
+            >
+              Schedule
             </Link>
             <Link
               to="/tournament"
-              className="inline-flex min-h-[38px] items-center rounded-xl border border-straw/40 bg-black/35 px-3.5 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider text-straw backdrop-blur-sm transition-colors hover:bg-straw/15"
+              className="inline-flex min-h-[38px] items-center rounded-xl border border-white/20 bg-black/30 px-3.5 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider text-chalk backdrop-blur-sm transition-colors hover:border-straw/40"
             >
-              Tournament Hub
+              Tournament
             </Link>
           </div>
         </div>
@@ -382,12 +390,15 @@ export function LivePage() {
   const { matches } = useMatches();
   const { teams } = useTeams();
   const { seasons } = useSeasons();
+  const { histories } = usePlayerHistories();
   const prefersReducedMotion = useReducedMotion();
   const { liveMatch, lastCompletedMatch, nextMatch, loading, error } =
     useLiveMatch();
   const { season: activeSeason, stats: tournamentStats } = useSeasonData();
   const [flash, setFlash] = useState<FlashEvent | null>(null);
-  const [liveTab, setLiveTab] = useState<'live' | 'scorecard' | 'overs'>('live');
+  const [liveTab, setLiveTab] = useState<
+    'live' | 'scorecard' | 'overs' | 'squads'
+  >('live');
   const [selectedCompletedId, setSelectedCompletedId] = useState<string | null>(
     null,
   );
@@ -697,9 +708,9 @@ export function LivePage() {
       {/* Tournament Partners & Moving Ad Showcase */}
       <PartnerShowcase title="Tournament Partners" />
 
-      {/* Live / Full Scorecard Switcher */}
+      {/* Live / Full Scorecard / Overs / Squads & Info Switcher */}
       <div
-        className="flex items-center gap-1 rounded-2xl border border-deep-green/15 bg-white p-1 shadow-sm dark:border-straw/20 dark:bg-[#0B2D22]"
+        className="grid grid-cols-2 gap-1 rounded-2xl border border-deep-green/15 bg-white p-1 shadow-sm dark:border-straw/20 dark:bg-[#0B2D22] sm:flex sm:items-center"
         role="tablist"
         aria-label="Live match view mode"
       >
@@ -708,7 +719,7 @@ export function LivePage() {
           role="tab"
           aria-selected={liveTab === 'live'}
           onClick={() => setLiveTab('live')}
-          className={`flex-1 rounded-xl px-4 py-2 font-display text-sm font-extrabold uppercase tracking-wider transition-colors ${
+          className={`flex-1 rounded-xl px-3 py-2 font-display text-xs font-extrabold uppercase tracking-wider transition-colors sm:px-4 sm:text-sm ${
             liveTab === 'live'
               ? 'bg-deep-green text-straw shadow-sm dark:bg-straw dark:text-deep-green'
               : 'text-deep-green/75 hover:text-deep-green dark:text-chalk/75 dark:hover:text-straw'
@@ -721,7 +732,7 @@ export function LivePage() {
           role="tab"
           aria-selected={liveTab === 'scorecard'}
           onClick={() => setLiveTab('scorecard')}
-          className={`flex-1 rounded-xl px-4 py-2 font-display text-sm font-extrabold uppercase tracking-wider transition-colors ${
+          className={`flex-1 rounded-xl px-3 py-2 font-display text-xs font-extrabold uppercase tracking-wider transition-colors sm:px-4 sm:text-sm ${
             liveTab === 'scorecard'
               ? 'bg-deep-green text-straw shadow-sm dark:bg-straw dark:text-deep-green'
               : 'text-deep-green/75 hover:text-deep-green dark:text-chalk/75 dark:hover:text-straw'
@@ -734,13 +745,26 @@ export function LivePage() {
           role="tab"
           aria-selected={liveTab === 'overs'}
           onClick={() => setLiveTab('overs')}
-          className={`flex-1 rounded-xl px-4 py-2 font-display text-sm font-extrabold uppercase tracking-wider transition-colors ${
+          className={`flex-1 rounded-xl px-3 py-2 font-display text-xs font-extrabold uppercase tracking-wider transition-colors sm:px-4 sm:text-sm ${
             liveTab === 'overs'
               ? 'bg-deep-green text-straw shadow-sm dark:bg-straw dark:text-deep-green'
               : 'text-deep-green/75 hover:text-deep-green dark:text-chalk/75 dark:hover:text-straw'
           }`}
         >
           Overs
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={liveTab === 'squads'}
+          onClick={() => setLiveTab('squads')}
+          className={`flex-1 rounded-xl px-3 py-2 font-display text-xs font-extrabold uppercase tracking-wider transition-colors sm:px-4 sm:text-sm ${
+            liveTab === 'squads'
+              ? 'bg-deep-green text-straw shadow-sm dark:bg-straw dark:text-deep-green'
+              : 'text-deep-green/75 hover:text-deep-green dark:text-chalk/75 dark:hover:text-straw'
+          }`}
+        >
+          Squads &amp; Info
         </button>
       </div>
 
@@ -754,6 +778,13 @@ export function LivePage() {
               ? `${activeInnings.battingTeamName} need ${Math.max(0, activeInnings.target - activeInnings.runs)} runs from ${Math.max(0, activeInnings.maxOvers * 6 - activeInnings.balls)} balls`
               : `${activeInnings.battingTeamName} batting — ${activeInnings.runs}/${activeInnings.wickets} (${formatOvers(activeInnings.balls)} ov)`
           }
+        />
+      ) : liveTab === 'squads' ? (
+        <MatchSquadsSection
+          match={liveMatch}
+          teams={teams}
+          seasons={seasons}
+          histories={histories}
         />
       ) : (
         /* Batters, Bowlers & Ball-by-Ball Commentary */

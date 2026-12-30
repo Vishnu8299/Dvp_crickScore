@@ -113,7 +113,10 @@ export function getDefaultActiveSeason(seasons: Season[]): Season | null {
   return ordered[ordered.length - 1] ?? null;
 }
 
-export function resolveMatchSeasonId(match: Match, seasons: Season[]): string {
+export function resolveMatchSeasonId(
+  match: { seasonId?: string },
+  seasons: Season[],
+): string {
   const ordered = sortSeasons(seasons);
   if (
     match.seasonId &&
