@@ -102,11 +102,21 @@ export function TournamentPage() {
   const [leaderboardCategory, setLeaderboardCategory] =
     useState<LeaderboardCategory>('batsmen');
   const [matchFilter, setMatchFilter] = useState<MatchFilter>('all');
+  const [groupFilter, setGroupFilter] = useState<string>('all');
   const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
     setMatchFilter('all');
+    setGroupFilter('all');
   }, [season?.id]);
+
+  const availableGroups = useMemo(
+    () =>
+      (['A', 'B', 'C', 'D'] as const).filter((g) =>
+        matches.some((m) => m.group === g),
+      ),
+    [matches],
+  );
 
   const matchCounts = useMemo(
     () => ({
@@ -119,10 +129,14 @@ export function TournamentPage() {
   );
 
   const groupedMatches = useMemo(() => {
-    const filtered =
+    const statusFiltered =
       matchFilter === 'all'
         ? matches
         : matches.filter((m) => m.status === matchFilter);
+    const filtered =
+      groupFilter === 'all'
+        ? statusFiltered
+        : statusFiltered.filter((m) => m.group === groupFilter);
     const sorted = [...filtered].sort(
       (a, b) =>
         new Date(a.startTime).getTime() - new Date(b.startTime).getTime() ||
@@ -143,7 +157,7 @@ export function TournamentPage() {
       group.matches.push(match);
     }
     return groups;
-  }, [matches, matchFilter]);
+  }, [matches, matchFilter, groupFilter]);
 
   if (loading) {
     return <LoadingSkeleton lines={5} />;
@@ -382,6 +396,43 @@ export function TournamentPage() {
               })}
             </div>
           </div>
+
+          {availableGroups.length > 0 && (
+            <div
+              className="flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap"
+              role="group"
+              aria-label="Filter season matches by group"
+            >
+              <button
+                type="button"
+                onClick={() => setGroupFilter('all')}
+                className={`min-h-[36px] shrink-0 rounded-xl px-3.5 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
+                  groupFilter === 'all'
+                    ? 'bg-deep-green text-straw shadow-sm dark:bg-straw dark:text-deep-green'
+                    : 'border border-deep-green/15 bg-white/90 text-deep-green/75 hover:border-deep-green/35 dark:border-straw/25 dark:bg-[#072017]/90 dark:text-chalk/80'
+                }`}
+              >
+                All Groups
+              </button>
+              {availableGroups.map((g) => {
+                const active = groupFilter === g;
+                return (
+                  <button
+                    key={g}
+                    type="button"
+                    onClick={() => setGroupFilter(g)}
+                    className={`min-h-[36px] shrink-0 rounded-xl px-3.5 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
+                      active
+                        ? 'bg-deep-green text-straw shadow-sm dark:bg-straw dark:text-deep-green'
+                        : 'border border-deep-green/15 bg-white/90 text-deep-green/75 hover:border-deep-green/35 dark:border-straw/25 dark:bg-[#072017]/90 dark:text-chalk/80'
+                    }`}
+                  >
+                    Group {g}
+                  </button>
+                );
+              })}
+            </div>
+          )}
 
           {groupedMatches.length === 0 ? (
             <EmptyState

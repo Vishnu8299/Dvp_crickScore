@@ -1586,6 +1586,80 @@ def test_revert_live_match_to_upcoming_clears_state_and_broadcasts(client: TestC
     assert restart_res.json()["status"] == "live"
 
 
+def test_fixture_group_abcd_create_update_and_clear(client: TestClient):
+    headers = {"Authorization": "Bearer valid-allowed"}
+
+    t1 = client.post(
+        "/api/teams",
+        headers=headers,
+        json={"name": "Team One", "shortName": "T1", "village": "V1"},
+    ).json()
+    t2 = client.post(
+        "/api/teams",
+        headers=headers,
+        json={"name": "Team Two", "shortName": "T2", "village": "V2"},
+    ).json()
+
+    # Reject invalid group
+    bad = client.post(
+        "/api/matches",
+        headers=headers,
+        json={
+            "teamAId": t1["id"],
+            "teamBId": t2["id"],
+            "startTime": "2027-01-12T09:00:00+05:30",
+            "stage": "League",
+            "group": "Z",
+        },
+    )
+    assert bad.status_code == 400
+
+    # Accepts A/B/C/D (and normalizes "Group B" -> "B")
+    created = client.post(
+        "/api/matches",
+        headers=headers,
+        json={
+            "teamAId": t1["id"],
+            "teamBId": t2["id"],
+            "startTime": "2027-01-12T09:00:00+05:30",
+            "stage": "League",
+            "group": "Group B",
+        },
+    )
+    assert created.status_code == 200
+    m = created.json()
+    assert m["group"] == "B"
+
+    # Update to C, then clear back to None via ""
+    upd = client.put(
+        f"/api/matches/{m['id']}",
+        headers=headers,
+        json={
+            "teamAId": t1["id"],
+            "teamBId": t2["id"],
+            "startTime": "2027-01-12T09:00:00+05:30",
+            "stage": "Round 2",
+            "group": "C",
+        },
+    )
+    assert upd.status_code == 200
+    assert upd.json()["group"] == "C"
+
+    cleared = client.put(
+        f"/api/matches/{m['id']}",
+        headers=headers,
+        json={
+            "teamAId": t1["id"],
+            "teamBId": t2["id"],
+            "startTime": "2027-01-12T09:00:00+05:30",
+            "stage": "Final",
+            "group": "",
+        },
+    )
+    assert cleared.status_code == 200
+    assert "group" not in cleared.json()
+
+
 
 
 

@@ -1231,6 +1231,7 @@ export async function addMatch(input: {
   seasonId?: string;
   venue?: string;
   stage?: string;
+  group?: string;
 }): Promise<Match | null> {
   const created = await apiRequest<ServerMatchDoc>('/api/matches', {
     method: 'POST',
@@ -1250,6 +1251,7 @@ export async function updateMatch(
     seasonId?: string;
     venue?: string;
     stage?: string;
+    group?: string;
   },
 ): Promise<void> {
   const updated = await apiRequest<ServerMatchDoc>(`/api/matches/${matchId}`, {

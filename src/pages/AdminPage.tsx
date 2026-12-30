@@ -53,6 +53,8 @@ const ROLES: { value: PlayerRole; label: string }[] = [
   { value: 'BOWL', label: 'Bowler (BOWL)' },
 ];
 
+const MATCH_GROUPS: readonly string[] = ['A', 'B', 'C', 'D'];
+
 const MATCH_STAGES: readonly string[] = [
   'League',
   'Round 2',
@@ -169,7 +171,10 @@ export function AdminPage() {
   const [editingMatchId, setEditingMatchId] = useState<string | null>(null);
   const [fixtureSeasonId, setFixtureSeasonId] = useState<string>('');
   const [fixtureStage, setFixtureStage] = useState<string>('League');
+  const [fixtureGroup, setFixtureGroup] = useState<string>('');
   const [fixtureListSeasonFilter, setFixtureListSeasonFilter] =
+    useState<string>('all');
+  const [fixtureListGroupFilter, setFixtureListGroupFilter] =
     useState<string>('all');
   const [teamAId, setTeamAId] = useState<string>(teams[0]?.id ?? '');
   const [teamBId, setTeamBId] = useState<string>(teams[1]?.id ?? '');
@@ -512,6 +517,7 @@ export function AdminPage() {
           teamBId,
           startTime,
           stage: resolvedStage,
+          group: fixtureGroup,
           ...(resolvedSeasonId ? { seasonId: resolvedSeasonId } : {}),
         });
         showToast('Fixture updated', 'success');
@@ -521,12 +527,14 @@ export function AdminPage() {
           teamBId,
           startTime,
           stage: resolvedStage,
+          ...(fixtureGroup ? { group: fixtureGroup } : {}),
           ...(resolvedSeasonId ? { seasonId: resolvedSeasonId } : {}),
         });
         showToast('Fixture scheduled', 'success');
       }
       setEditingMatchId(null);
       setFixtureStage('League');
+      setFixtureGroup('');
     } catch (err) {
       const msg =
         err instanceof Error ? err.message : 'Failed to save fixture.';
@@ -540,6 +548,7 @@ export function AdminPage() {
     setEditingMatchId(match.id);
     setFixtureSeasonId(resolveMatchSeasonId(match, seasons));
     setFixtureStage(match.stage || 'League');
+    setFixtureGroup(match.group ?? '');
     setTeamAId(match.teamAId);
     setTeamBId(match.teamBId);
     setFixtureDate(date);
@@ -756,6 +765,10 @@ export function AdminPage() {
           (m) => resolveMatchSeasonId(m, seasons) === fixtureListSeasonFilter,
         )
   )
+    .filter(
+      (m) =>
+        fixtureListGroupFilter === 'all' || m.group === fixtureListGroupFilter,
+    )
     .slice()
     .sort(
       (a, b) =>
@@ -1666,6 +1679,46 @@ export function AdminPage() {
             </div>
 
             <div>
+              <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+                Group (Optional)
+              </span>
+              <div
+                className="grid grid-cols-5 gap-1.5"
+                role="group"
+                aria-label="Select match group"
+              >
+                <button
+                  type="button"
+                  onClick={() => setFixtureGroup('')}
+                  className={`min-h-[40px] rounded-xl border px-1.5 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
+                    fixtureGroup === ''
+                      ? 'border-straw bg-deep-green text-straw shadow-sm dark:bg-straw dark:text-deep-green'
+                      : 'border-deep-green/20 bg-chalk text-deep-green/75 hover:border-deep-green/40 dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk/80'
+                  }`}
+                >
+                  None
+                </button>
+                {MATCH_GROUPS.map((g) => {
+                  const active = fixtureGroup === g;
+                  return (
+                    <button
+                      key={g}
+                      type="button"
+                      onClick={() => setFixtureGroup(g)}
+                      className={`min-h-[40px] rounded-xl border px-1.5 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
+                        active
+                          ? 'border-straw bg-deep-green text-straw shadow-sm dark:bg-straw dark:text-deep-green'
+                          : 'border-deep-green/20 bg-chalk text-deep-green/75 hover:border-deep-green/40 dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk/80'
+                      }`}
+                    >
+                      Grp {g}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div>
               <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
                 Team A
               </label>
@@ -1753,6 +1806,7 @@ export function AdminPage() {
                   onClick={() => {
                     setEditingMatchId(null);
                     setFixtureStage('League');
+                    setFixtureGroup('');
                     setFixtureError('');
                   }}
                   className="min-h-[44px] rounded-xl border border-deep-green/20 px-4 font-display text-sm font-bold uppercase tracking-wider dark:border-straw/25"
@@ -1774,21 +1828,37 @@ export function AdminPage() {
                 </span>
               </div>
 
-              {seasons.length > 1 && (
+              <div className="flex flex-wrap items-center gap-2">
                 <select
-                  aria-label="Filter fixtures by season"
-                  value={fixtureListSeasonFilter}
-                  onChange={(e) => setFixtureListSeasonFilter(e.target.value)}
+                  aria-label="Filter fixtures by group"
+                  value={fixtureListGroupFilter}
+                  onChange={(e) => setFixtureListGroupFilter(e.target.value)}
                   className="rounded-xl border border-deep-green/20 bg-chalk px-2.5 py-1.5 text-xs font-bold text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-straw"
                 >
-                  <option value="all">All Seasons</option>
-                  {seasons.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.name} ({s.year})
+                  <option value="all">All Groups</option>
+                  {MATCH_GROUPS.map((g) => (
+                    <option key={g} value={g}>
+                      Group {g}
                     </option>
                   ))}
                 </select>
-              )}
+
+                {seasons.length > 1 && (
+                  <select
+                    aria-label="Filter fixtures by season"
+                    value={fixtureListSeasonFilter}
+                    onChange={(e) => setFixtureListSeasonFilter(e.target.value)}
+                    className="rounded-xl border border-deep-green/20 bg-chalk px-2.5 py-1.5 text-xs font-bold text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-straw"
+                  >
+                    <option value="all">All Seasons</option>
+                    {seasons.map((s) => (
+                      <option key={s.id} value={s.id}>
+                        {s.name} ({s.year})
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
             </div>
 
             {visibleFixtures.length === 0 ? (
@@ -1828,6 +1898,11 @@ export function AdminPage() {
                           <span className="rounded-md bg-deep-green px-2 py-0.5 font-display text-xs font-extrabold uppercase tracking-wider text-straw dark:bg-straw dark:text-deep-green">
                             Match {m.matchNumber}
                           </span>
+                          {m.group && (
+                            <span className="rounded-md border border-straw/50 bg-straw/20 px-2 py-0.5 font-display text-xs font-extrabold uppercase tracking-wider text-deep-green dark:bg-straw/15 dark:text-straw">
+                              Group {m.group}
+                            </span>
+                          )}
                           <StatusBadge status={m.status} />
                         </div>
                         <p className="mt-1.5 font-display text-xl font-extrabold uppercase tracking-wide text-deep-green break-words dark:text-chalk">

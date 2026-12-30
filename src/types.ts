@@ -182,6 +182,7 @@ export interface Match {
   seasonId?: string;
   matchNumber: number;
   stage: string;
+  group?: string;
   status: MatchStatus;
   teamAId: string;
   teamAName: string;
@@ -315,6 +316,7 @@ export interface MatchSummary {
   teamBId: string;
   teamBName: string;
   teamBShort: string;
+  group?: string;
   tossWinner?: string;
   tossDecision?: 'bat' | 'bowl';
   result?: string;

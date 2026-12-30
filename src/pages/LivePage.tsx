@@ -88,7 +88,8 @@ function NextMatchCountdown({
           {season ? `${season.name} (${season.year})` : 'DVPPL Cricket'} • Up Next
         </span>
         <span className="rounded-full bg-straw px-3 py-1 font-display text-xs font-extrabold uppercase tracking-wider text-deep-green shadow-sm">
-          Match {match.matchNumber} • {match.stage}
+          Match {match.matchNumber}
+          {match.group ? ` • Group ${match.group}` : ''} • {match.stage}
         </span>
       </div>
 
@@ -221,7 +222,8 @@ function MatchResultBlock({ match }: { match: Match }) {
           Match Result
         </span>
         <span className="text-xs font-semibold text-chalk/75">
-          Match {match.matchNumber} • {match.stage}
+          Match {match.matchNumber}
+          {match.group ? ` • Group ${match.group}` : ''} • {match.stage}
         </span>
       </div>
 

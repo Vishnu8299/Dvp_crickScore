@@ -69,6 +69,11 @@ export function MatchCard({ match, seasonLabel }: MatchCardProps) {
             <span className="inline-flex items-center rounded-lg bg-deep-green px-2 py-0.5 font-display text-xs font-extrabold uppercase tracking-wider text-straw shadow-sm dark:bg-straw dark:text-deep-green">
               Match {match.matchNumber}
             </span>
+            {match.group && (
+              <span className="rounded-lg border border-straw/50 bg-straw/25 px-2 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-wider text-deep-green dark:border-straw/35 dark:bg-straw/15 dark:text-straw">
+                Group {match.group}
+              </span>
+            )}
             {seasonLabel && (
               <span className="rounded-lg border border-straw/40 bg-straw/20 px-2 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-wider text-deep-green dark:border-straw/30 dark:bg-straw/10 dark:text-straw">
                 {seasonLabel}

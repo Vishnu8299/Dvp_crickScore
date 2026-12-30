@@ -185,6 +185,11 @@ export function Scoreboard({ match, innings, flash }: ScoreboardProps) {
             <span className="rounded-md bg-straw px-2.5 py-0.5 font-display text-xs font-extrabold uppercase tracking-wider text-deep-green shadow-sm">
               Match {match.matchNumber}
             </span>
+            {match.group && (
+              <span className="rounded-md border border-straw/50 bg-straw/20 px-2 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-wider text-straw">
+                Group {match.group}
+              </span>
+            )}
             <span className="rounded-md border border-chalk/20 bg-white/10 px-2 py-0.5 font-display text-[11px] font-bold uppercase tracking-wider text-straw">
               {match.stage}
             </span>

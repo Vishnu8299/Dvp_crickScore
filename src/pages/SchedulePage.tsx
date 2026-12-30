@@ -44,6 +44,7 @@ export function SchedulePage() {
   const prefersReducedMotion = useReducedMotion();
   const [filter, setFilter] = useState<FilterOption>('all');
   const [seasonFilter, setSeasonFilter] = useState<string>('all');
+  const [groupFilter, setGroupFilter] = useState<string>('all');
 
   const seasonMatches = useMemo(() => {
     if (seasonFilter === 'all' || seasons.length === 0) return matches;
@@ -51,6 +52,14 @@ export function SchedulePage() {
       (m) => resolveMatchSeasonId(m, seasons) === seasonFilter,
     );
   }, [matches, seasonFilter, seasons]);
+
+  const availableGroups = useMemo(
+    () =>
+      (['A', 'B', 'C', 'D'] as const).filter((g) =>
+        seasonMatches.some((m) => m.group === g),
+      ),
+    [seasonMatches],
+  );
 
   const counts = useMemo(
     () => ({
@@ -63,10 +72,14 @@ export function SchedulePage() {
   );
 
   const groupedByDate = useMemo(() => {
-    const filtered =
+    const statusFiltered =
       filter === 'all'
         ? seasonMatches
         : seasonMatches.filter((m) => m.status === filter);
+    const filtered =
+      groupFilter === 'all'
+        ? statusFiltered
+        : statusFiltered.filter((m) => m.group === groupFilter);
 
     const sorted = [...filtered].sort(
       (a, b) =>
@@ -88,7 +101,7 @@ export function SchedulePage() {
       group.matches.push(match);
     }
     return groups;
-  }, [seasonMatches, filter]);
+  }, [seasonMatches, filter, groupFilter]);
 
   if (loading) {
     return <LoadingSkeleton lines={4} />;
@@ -236,6 +249,43 @@ export function SchedulePage() {
                   }`}
                 >
                   {s.name} ({s.year})
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {availableGroups.length > 0 && (
+          <div
+            className="flex items-center gap-2 overflow-x-auto pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden sm:flex-wrap"
+            role="group"
+            aria-label="Filter schedule by group"
+          >
+            <button
+              type="button"
+              onClick={() => setGroupFilter('all')}
+              className={`min-h-[36px] shrink-0 rounded-xl px-3.5 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
+                groupFilter === 'all'
+                  ? 'bg-deep-green text-straw shadow-sm dark:bg-straw dark:text-deep-green'
+                  : 'border border-deep-green/15 bg-white/90 text-deep-green/75 hover:border-deep-green/35 dark:border-straw/25 dark:bg-[#072017]/90 dark:text-chalk/80'
+              }`}
+            >
+              All Groups
+            </button>
+            {availableGroups.map((g) => {
+              const active = groupFilter === g;
+              return (
+                <button
+                  key={g}
+                  type="button"
+                  onClick={() => setGroupFilter(g)}
+                  className={`min-h-[36px] shrink-0 rounded-xl px-3.5 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
+                    active
+                      ? 'bg-deep-green text-straw shadow-sm dark:bg-straw dark:text-deep-green'
+                      : 'border border-deep-green/15 bg-white/90 text-deep-green/75 hover:border-deep-green/35 dark:border-straw/25 dark:bg-[#072017]/90 dark:text-chalk/80'
+                  }`}
+                >
+                  Group {g}
                 </button>
               );
             })}

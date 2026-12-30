@@ -184,7 +184,8 @@ function StartMatchForm({
       <div className="flex items-start justify-between gap-2 border-b border-deep-green/10 pb-3 dark:border-straw/15">
         <div className="min-w-0">
           <span className="inline-flex rounded-md bg-deep-green px-2 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-wider text-straw dark:bg-straw dark:text-deep-green">
-            Match {match.matchNumber} • {match.stage}
+            Match {match.matchNumber}
+            {match.group ? ` • Group ${match.group}` : ''} • {match.stage}
           </span>
           <h2 className="mt-1.5 font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
             Pre-Match Setup &amp; Toss
@@ -1263,7 +1264,9 @@ export function ScorerPage() {
             return (
               <option key={m.id} value={m.id}>
                 [{m.status.toUpperCase()}]{sName ? ` ${sName} •` : ''} Match{' '}
-                {m.matchNumber}: {m.teamAShort} vs {m.teamBShort}
+                {m.matchNumber}
+                {m.group ? ` (Grp ${m.group})` : ''}: {m.teamAShort} vs{' '}
+                {m.teamBShort}
               </option>
             );
           })}

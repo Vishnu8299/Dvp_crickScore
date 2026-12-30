@@ -101,6 +101,7 @@ class MatchCreate(BaseModel):
     seasonId: str | None = None
     venue: str | None = None
     stage: str | None = None
+    group: str | None = None
 
 
 class MatchUpdate(BaseModel):
@@ -110,6 +111,7 @@ class MatchUpdate(BaseModel):
     seasonId: str | None = None
     venue: str | None = None
     stage: str | None = None
+    group: str | None = None
 
 
 class SeasonCreate(BaseModel):
@@ -301,6 +303,18 @@ def _parse_starts_at_or_400(start_time: str) -> datetime:
         return parse_starts_at(cleaned)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail="Invalid startTime format.") from exc
+
+
+def _normalize_match_group(raw: str | None) -> str | None:
+    cleaned = (raw or "").strip()
+    if not cleaned or cleaned.lower() == "none":
+        return None
+    upper = cleaned.upper()
+    if upper.startswith("GROUP "):
+        upper = upper[6:].strip()
+    if upper in ("A", "B", "C", "D"):
+        return upper
+    raise HTTPException(status_code=400, detail="Group must be A, B, C, or D.")
 
 
 def _match_sort_key(match_doc: dict[str, Any]) -> tuple[datetime, int, str]:
@@ -1358,6 +1372,7 @@ async def create_match(payload: MatchCreate) -> dict[str, Any]:
     max_num = max((int(m.get("matchNumber", 0)) for m in season_matches), default=0)
 
     starts_at = _parse_starts_at_or_400(payload.startTime)
+    group_val = _normalize_match_group(payload.group)
 
     match_id = f"match-{int(time.time() * 1000)}-{uuid.uuid4().hex[:4]}"
     match_doc: dict[str, Any] = {
@@ -1381,6 +1396,8 @@ async def create_match(payload: MatchCreate) -> dict[str, Any]:
         "inningsSnapshots": {},
         "version": 1,
     }
+    if group_val:
+        match_doc["group"] = group_val
     await db["matches"].insert_one(copy.deepcopy(match_doc))
     renumbered = await _renumber_season_matches(db, [season_id], broadcast=True)
     final_doc = next((d for d in renumbered if d["id"] == match_id), None)
@@ -1433,9 +1450,21 @@ async def update_match(match_id: str, payload: MatchUpdate) -> dict[str, Any]:
     if payload.stage and payload.stage.strip():
         patch["stage"] = payload.stage.strip()
 
+    unset_fields: dict[str, Any] = {}
+    if payload.group is not None:
+        group_val = _normalize_match_group(payload.group)
+        if group_val:
+            patch["group"] = group_val
+        else:
+            unset_fields["group"] = ""
+
+    update_ops: dict[str, Any] = {"$set": patch, "$inc": {"version": 1}}
+    if unset_fields:
+        update_ops["$unset"] = unset_fields
+
     updated = await db["matches"].find_one_and_update(
         {"id": match_id},
-        {"$set": patch, "$inc": {"version": 1}},
+        update_ops,
         return_document=ReturnDocument.AFTER,
     )
     new_season_id = updated.get("seasonId") or DEFAULT_SEASON_ID

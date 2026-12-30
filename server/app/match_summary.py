@@ -293,6 +293,7 @@ def compute_match_summary_doc(match: dict[str, Any]) -> dict[str, Any]:
         "seasonId": str(match.get("seasonId") or "season-5"),
         "matchNumber": int(match.get("matchNumber", 0)),
         "stage": str(match.get("stage", "Group Stage")),
+        **({"group": match["group"]} if match.get("group") else {}),
         "venue": str(match.get("venue", "")),
         "startTime": str(match.get("startTime", "")),
         "status": str(match.get("status", "completed")),
