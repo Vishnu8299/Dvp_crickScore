@@ -120,6 +120,7 @@ class SeasonCreate(BaseModel):
     status: Literal["active", "upcoming", "completed"] = "upcoming"
     description: str | None = None
     teamIds: list[str] = Field(default_factory=list)
+    teamGroups: dict[str, str] = Field(default_factory=dict)
 
 
 class SeasonUpdate(BaseModel):
@@ -128,6 +129,7 @@ class SeasonUpdate(BaseModel):
     status: Literal["active", "upcoming", "completed"] = "upcoming"
     description: str | None = None
     teamIds: list[str] = Field(default_factory=list)
+    teamGroups: dict[str, str] = Field(default_factory=dict)
 
 
 class SponsorCreate(BaseModel):
@@ -315,6 +317,23 @@ def _normalize_match_group(raw: str | None) -> str | None:
     if upper in ("A", "B", "C", "D"):
         return upper
     raise HTTPException(status_code=400, detail="Group must be A, B, C, or D.")
+
+
+def _normalize_team_groups(
+    raw: dict[str, str] | None,
+    allowed_team_ids: set[str] | None = None,
+) -> dict[str, str]:
+    normalized: dict[str, str] = {}
+    for team_id, grp in (raw or {}).items():
+        clean_tid = str(team_id or "").strip()
+        if not clean_tid:
+            continue
+        if allowed_team_ids is not None and clean_tid not in allowed_team_ids:
+            continue
+        grp_val = _normalize_match_group(grp)
+        if grp_val:
+            normalized[clean_tid] = grp_val
+    return normalized
 
 
 def _match_sort_key(match_doc: dict[str, Any]) -> tuple[datetime, int, str]:
@@ -835,13 +854,23 @@ async def create_season(payload: SeasonCreate) -> dict[str, Any]:
                     {"$set": {"status": "completed"}},
                 )
 
+    clean_team_ids = list(dict.fromkeys([tid for tid in payload.teamIds if tid]))
+    clean_team_groups = _normalize_team_groups(
+        payload.teamGroups,
+        set(clean_team_ids) if clean_team_ids else None,
+    )
+    for tid in clean_team_groups:
+        if tid not in clean_team_ids:
+            clean_team_ids.append(tid)
+
     season_doc = {
         "id": candidate_id,
         "name": name,
         "year": int(payload.year),
         "status": payload.status,
         "description": (payload.description or "").strip(),
-        "teamIds": list(dict.fromkeys([tid for tid in payload.teamIds if tid])),
+        "teamIds": clean_team_ids,
+        "teamGroups": clean_team_groups,
         "createdAt": datetime.now(timezone.utc).isoformat(),
     }
     await db["seasons"].insert_one(copy.deepcopy(season_doc))
@@ -879,12 +908,22 @@ async def update_season(season_id: str, payload: SeasonUpdate) -> dict[str, Any]
                     {"$set": {"status": "completed"}},
                 )
 
+    clean_team_ids = list(dict.fromkeys([tid for tid in payload.teamIds if tid]))
+    clean_team_groups = _normalize_team_groups(
+        payload.teamGroups,
+        set(clean_team_ids) if clean_team_ids else None,
+    )
+    for tid in clean_team_groups:
+        if tid not in clean_team_ids:
+            clean_team_ids.append(tid)
+
     patch = {
         "name": name,
         "year": int(payload.year),
         "status": payload.status,
         "description": (payload.description or "").strip(),
-        "teamIds": list(dict.fromkeys([tid for tid in payload.teamIds if tid])),
+        "teamIds": clean_team_ids,
+        "teamGroups": clean_team_groups,
     }
     updated = await db["seasons"].find_one_and_update(
         {"id": season_id},

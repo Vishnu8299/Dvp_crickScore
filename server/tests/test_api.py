@@ -1660,6 +1660,70 @@ def test_fixture_group_abcd_create_update_and_clear(client: TestClient):
     assert "group" not in cleared.json()
 
 
+def test_per_season_team_groups_persistence_and_isolation(client: TestClient):
+    headers = {"Authorization": "Bearer valid-allowed"}
+
+    t1 = client.post(
+        "/api/teams",
+        headers=headers,
+        json={"name": "Club Alpha", "shortName": "ALP", "village": "V1"},
+    ).json()
+    t2 = client.post(
+        "/api/teams",
+        headers=headers,
+        json={"name": "Club Bravo", "shortName": "BRV", "village": "V2"},
+    ).json()
+
+    # Season 5 default updates teamGroups cleanly (normalizes "Group A" -> "A")
+    upd_s5 = client.put(
+        "/api/seasons/season-5",
+        headers=headers,
+        json={
+            "name": "Season 5",
+            "year": 2026,
+            "status": "active",
+            "teamIds": [t1["id"], t2["id"]],
+            "teamGroups": {t1["id"]: "Group A", t2["id"]: "B"},
+        },
+    )
+    assert upd_s5.status_code == 200
+    assert upd_s5.json()["teamGroups"] == {t1["id"]: "A", t2["id"]: "B"}
+
+    # Season 6 assigns different groups independently
+    s6 = client.post(
+        "/api/seasons",
+        headers=headers,
+        json={
+            "name": "Season 6",
+            "year": 2027,
+            "status": "upcoming",
+            "teamIds": [t1["id"], t2["id"]],
+            "teamGroups": {t1["id"]: "D", t2["id"]: "C"},
+        },
+    )
+    assert s6.status_code == 200
+    assert s6.json()["teamGroups"] == {t1["id"]: "D", t2["id"]: "C"}
+
+    # Invalid group inside teamGroups rejected with 400
+    bad_s6 = client.put(
+        f"/api/seasons/{s6.json()['id']}",
+        headers=headers,
+        json={
+            "name": "Season 6",
+            "year": 2027,
+            "status": "upcoming",
+            "teamIds": [t1["id"]],
+            "teamGroups": {t1["id"]: "Group X"},
+        },
+    )
+    assert bad_s6.status_code == 400
+
+    # Season 5 remains intact
+    all_seasons = {s["id"]: s for s in client.get("/api/seasons").json()}
+    assert all_seasons["season-5"]["teamGroups"] == {t1["id"]: "A", t2["id"]: "B"}
+    assert all_seasons[s6.json()["id"]]["teamGroups"] == {t1["id"]: "D", t2["id"]: "C"}
+
+
 
 
 

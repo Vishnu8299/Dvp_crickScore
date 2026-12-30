@@ -74,7 +74,7 @@ export function PointsTable({ standings }: PointsTableProps) {
                   </td>
 
                   <td
-                    className={`sticky left-0 z-10 max-w-[125px] px-2 py-3 shadow-[2px_0_8px_-2px_rgba(0,0,0,0.08)] dark:shadow-[2px_0_8px_-2px_rgba(0,0,0,0.35)] sm:max-w-none sm:px-4 sm:py-3.5 ${stickyBg}`}
+                    className={`sticky left-0 z-10 max-w-[138px] px-2 py-3 shadow-[2px_0_8px_-2px_rgba(0,0,0,0.08)] dark:shadow-[2px_0_8px_-2px_rgba(0,0,0,0.35)] sm:max-w-none sm:px-4 sm:py-3.5 ${stickyBg}`}
                   >
                     <Link
                       to={`/teams/${row.teamId}`}
@@ -88,7 +88,7 @@ export function PointsTable({ standings }: PointsTableProps) {
                         className="hidden sm:inline-flex"
                       />
                       <div className="min-w-0">
-                        <span className="block truncate font-display text-base font-extrabold uppercase tracking-wide text-deep-green transition-colors group-hover:text-ball-red dark:text-chalk dark:group-hover:text-straw sm:text-lg">
+                        <span className="block font-display text-base font-extrabold uppercase leading-tight tracking-wide text-deep-green break-words transition-colors group-hover:text-ball-red dark:text-chalk dark:group-hover:text-straw sm:text-lg">
                           {row.teamName}
                         </span>
                         {isQualifyingTopTwo && (

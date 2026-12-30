@@ -28,6 +28,7 @@ import {
 } from '../engine/scoring';
 import { computeStandings, formatNrr } from '../engine/standings';
 import {
+  buildSeasonGroupSections,
   DEFAULT_SEASON_ID,
   filterMatchesBySeason,
   getDefaultActiveSeason,
@@ -1190,6 +1191,7 @@ export async function addSeason(input: {
   status: SeasonStatus;
   description?: string;
   teamIds?: string[];
+  teamGroups?: Record<string, string>;
 }): Promise<Season> {
   const created = await apiRequest<Season>('/api/seasons', {
     method: 'POST',
@@ -1207,6 +1209,7 @@ export async function updateSeason(
     status: SeasonStatus;
     description?: string;
     teamIds?: string[];
+    teamGroups?: Record<string, string>;
   },
 ): Promise<Season> {
   const updated = await apiRequest<Season>(`/api/seasons/${seasonId}`, {
@@ -1517,6 +1520,11 @@ export function useSeasonData(seasonId?: string) {
     [seasonTeams, seasonMatches],
   );
 
+  const groupSections = useMemo(
+    () => buildSeasonGroupSections(selectedSeason, seasonTeams, seasonMatches),
+    [selectedSeason, seasonTeams, seasonMatches],
+  );
+
   const stats = useMemo(
     () => computeTournamentStats(seasonTeams, seasonMatches),
     [seasonTeams, seasonMatches],
@@ -1529,6 +1537,7 @@ export function useSeasonData(seasonId?: string) {
     teams: seasonTeams,
     allTeams: teams,
     standings,
+    groupSections,
     stats,
     loading: seasonsLoadingState || matchesLoading || teamsLoading,
     error: seasonsErrorState ?? matchesError ?? teamsError,

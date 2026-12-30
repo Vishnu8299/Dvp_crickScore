@@ -19,15 +19,16 @@ import {
   type SeasonStatus,
 } from '../data/api';
 
-type SeasonTab = 'matches' | 'leaderboard' | 'heroes' | 'points';
+type SeasonTab = 'matches' | 'groups' | 'leaderboard' | 'heroes' | 'points';
 type LeaderboardCategory = 'batsmen' | 'bowlers' | 'mvp';
 type MatchFilter = 'all' | MatchStatus;
 
 const SEASON_TABS: { id: SeasonTab; label: string }[] = [
   { id: 'matches', label: 'Matches' },
+  { id: 'groups', label: 'Groups' },
+  { id: 'points', label: 'Points Table' },
   { id: 'leaderboard', label: 'Leaderboard' },
   { id: 'heroes', label: 'Heroes' },
-  { id: 'points', label: 'Points Table' },
 ];
 
 const LEADERBOARD_CATEGORIES: { id: LeaderboardCategory; label: string }[] = [
@@ -93,6 +94,7 @@ export function TournamentPage() {
     matches,
     teams,
     standings,
+    groupSections,
     stats,
     loading,
     error,
@@ -103,11 +105,15 @@ export function TournamentPage() {
     useState<LeaderboardCategory>('batsmen');
   const [matchFilter, setMatchFilter] = useState<MatchFilter>('all');
   const [groupFilter, setGroupFilter] = useState<string>('all');
+  const [pointsGroupFilter, setPointsGroupFilter] = useState<string>('all');
+  const [selectedGroupView, setSelectedGroupView] = useState<string>('all');
   const prefersReducedMotion = useReducedMotion();
 
   useEffect(() => {
     setMatchFilter('all');
     setGroupFilter('all');
+    setPointsGroupFilter('all');
+    setSelectedGroupView('all');
   }, [season?.id]);
 
   const availableGroups = useMemo(
@@ -308,11 +314,11 @@ export function TournamentPage() {
         </div>
       </section>
 
-      {/* Mobile-First 4-Column Season Section Dock */}
+      {/* Mobile-First Scrollable 5-Tab Season Dock */}
       <div
         role="tablist"
         aria-label="Season views"
-        className="grid w-full grid-cols-4 gap-1 rounded-2xl border border-deep-green/15 bg-white/95 p-1 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/95 sm:inline-grid sm:w-auto sm:gap-1.5"
+        className="flex items-center gap-1 overflow-x-auto rounded-2xl border border-deep-green/15 bg-white/95 p-1 shadow-sm backdrop-blur-md [scrollbar-width:none] [&::-webkit-scrollbar]:hidden dark:border-straw/25 dark:bg-[#072017]/95 sm:inline-flex"
       >
         {SEASON_TABS.map((tab) => {
           const active = activeTab === tab.id;
@@ -323,7 +329,7 @@ export function TournamentPage() {
               role="tab"
               aria-selected={active}
               onClick={() => setActiveTab(tab.id)}
-              className={`relative flex min-h-[44px] items-center justify-center rounded-xl px-1.5 py-2 text-center font-display text-[11px] font-extrabold uppercase leading-tight tracking-wide transition-colors sm:px-5 sm:text-sm sm:tracking-wider ${
+              className={`relative flex min-h-[42px] shrink-0 items-center justify-center rounded-xl px-3.5 py-2 text-center font-display text-xs font-extrabold uppercase tracking-wider transition-colors sm:px-5 sm:text-sm ${
                 active
                   ? 'text-straw dark:text-deep-green'
                   : 'text-deep-green/75 hover:text-deep-green dark:text-chalk/80 dark:hover:text-chalk'
@@ -340,7 +346,7 @@ export function TournamentPage() {
                   }
                 />
               )}
-              <span className="relative z-10">{tab.label}</span>
+              <span className="relative z-10 whitespace-nowrap">{tab.label}</span>
             </button>
           );
         })}
@@ -520,6 +526,226 @@ export function TournamentPage() {
           )}
 
           {stats.matchesPlayed > 0 && <TournamentStatsSection stats={stats} />}
+        </div>
+      )}
+
+      {/* ================================================================= */}
+      {/* TAB 2: GROUPS (Per-Season Groups & Teams Directory)               */}
+      {/* ================================================================= */}
+      {activeTab === 'groups' && (
+        <div className="space-y-5">
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+            <div>
+              <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk sm:text-3xl">
+                {season.name} Groups &amp; Teams
+              </h2>
+              <p className="text-xs font-medium text-deep-green/70 dark:text-chalk/70">
+                Participating teams organized by group for {season.name} ({season.year})
+              </p>
+            </div>
+
+            {groupSections.length > 0 && (
+              <div
+                className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                role="group"
+                aria-label="Filter groups view"
+              >
+                <button
+                  type="button"
+                  onClick={() => setSelectedGroupView('all')}
+                  className={`min-h-[38px] shrink-0 rounded-xl px-3.5 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
+                    selectedGroupView === 'all'
+                      ? 'bg-deep-green text-straw shadow-sm dark:bg-straw dark:text-deep-green'
+                      : 'border border-deep-green/15 bg-white/90 text-deep-green/80 dark:border-straw/25 dark:bg-[#072017]/90 dark:text-chalk/80'
+                  }`}
+                >
+                  All Groups ({groupSections.length})
+                </button>
+                {groupSections.map((sec) => (
+                  <button
+                    key={sec.group}
+                    type="button"
+                    onClick={() => setSelectedGroupView(sec.group)}
+                    className={`min-h-[38px] shrink-0 rounded-xl px-3.5 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
+                      selectedGroupView === sec.group
+                        ? 'bg-deep-green text-straw shadow-sm dark:bg-straw dark:text-deep-green'
+                        : 'border border-deep-green/15 bg-white/90 text-deep-green/80 dark:border-straw/25 dark:bg-[#072017]/90 dark:text-chalk/80'
+                    }`}
+                  >
+                    {sec.label} ({sec.teams.length})
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {groupSections.length === 0 ? (
+            teams.length === 0 ? (
+              <EmptyState
+                title={`No Groups or Teams in ${season.name}`}
+                description="Assign teams to Groups A, B, C, or D in Admin -> Seasons to view grouped teams and separated standings."
+              />
+            ) : (
+              <div className="space-y-4">
+                <div className="rounded-2xl border border-straw/40 bg-straw/15 px-4 py-3 text-xs font-semibold text-deep-green dark:border-straw/30 dark:bg-straw/10 dark:text-straw">
+                  Groups (A / B / C / D) are not configured for {season.name} yet. Set each team&apos;s group in <strong>Admin → Seasons</strong> to group teams and split the Points Table.
+                </div>
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {teams.map((t) => (
+                    <Link
+                      key={t.id}
+                      to={`/teams/${t.id}`}
+                      className="group flex items-center justify-between gap-3 rounded-2xl border border-deep-green/15 bg-white/95 p-3.5 shadow-sm backdrop-blur-md transition-colors hover:border-straw/60 dark:border-straw/25 dark:bg-[#072017]/95"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <TeamBadge shortName={t.shortName} name={t.name} size="sm" />
+                        <div className="min-w-0">
+                          <p className="font-display text-xl font-extrabold uppercase leading-tight text-deep-green break-words group-hover:text-ball-red dark:text-chalk dark:group-hover:text-straw">
+                            {t.name}
+                          </p>
+                          <p className="text-xs font-semibold text-deep-green/65 dark:text-chalk/65">
+                            {t.village} • {t.players.length} Players
+                          </p>
+                        </div>
+                      </div>
+                      <span className="shrink-0 text-xs font-extrabold uppercase text-ball-red dark:text-straw">
+                        Squad →
+                      </span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            )
+          ) : (
+            <div className="grid gap-5 md:grid-cols-2">
+              {groupSections
+                .filter(
+                  (sec) =>
+                    selectedGroupView === 'all' ||
+                    sec.group === selectedGroupView,
+                )
+                .map((sec) => {
+                  const standingByTeamId = new Map(
+                    sec.standings.map((row) => [row.teamId, row]),
+                  );
+                  return (
+                    <section
+                      key={sec.group}
+                      className="overflow-hidden rounded-2xl border border-deep-green/15 bg-white/95 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/95"
+                    >
+                      <div className="flex items-center justify-between gap-2 border-b border-deep-green/10 bg-gradient-to-r from-deep-green to-[#0F4D3A] px-4 py-3 text-chalk dark:border-straw/20">
+                        <div className="flex items-center gap-2.5">
+                          <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-straw font-display text-lg font-extrabold text-deep-green shadow-sm">
+                            {sec.group}
+                          </span>
+                          <div>
+                            <h3 className="font-display text-2xl font-extrabold uppercase tracking-wide text-chalk leading-none">
+                              {sec.label}
+                            </h3>
+                            <p className="mt-0.5 text-[11px] font-semibold text-straw/90">
+                              {sec.teams.length} Team
+                              {sec.teams.length === 1 ? '' : 's'} •{' '}
+                              {sec.matches.length} Match
+                              {sec.matches.length === 1 ? '' : 'es'}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPointsGroupFilter(sec.group);
+                              setActiveTab('points');
+                            }}
+                            className="rounded-lg border border-straw/40 bg-black/25 px-2.5 py-1 font-display text-[11px] font-extrabold uppercase tracking-wider text-straw transition-colors hover:bg-straw hover:text-deep-green"
+                          >
+                            Table →
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setGroupFilter(sec.group);
+                              setActiveTab('matches');
+                            }}
+                            className="rounded-lg bg-straw px-2.5 py-1 font-display text-[11px] font-extrabold uppercase tracking-wider text-deep-green transition-opacity hover:opacity-90"
+                          >
+                            Matches →
+                          </button>
+                        </div>
+                      </div>
+
+                      {sec.teams.length === 0 ? (
+                        <div className="p-4 text-xs font-medium text-deep-green/70 dark:text-chalk/70">
+                          No teams assigned to {sec.label} in {season.name} yet.
+                        </div>
+                      ) : (
+                        <ul className="divide-y divide-deep-green/10 dark:divide-straw/10">
+                          {sec.teams.map((team, tIdx) => {
+                            const row = standingByTeamId.get(team.id);
+                            const captain = team.players.find(
+                              (p) => p.isCaptain,
+                            );
+                            return (
+                              <li key={team.id}>
+                                <Link
+                                  to={`/teams/${team.id}`}
+                                  className="group flex items-center justify-between gap-3 px-4 py-3 transition-colors hover:bg-deep-green/[0.04] dark:hover:bg-white/[0.04]"
+                                >
+                                  <div className="flex min-w-0 items-center gap-3">
+                                    <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-deep-green/10 font-scoreboard text-xs font-extrabold text-deep-green/75 dark:bg-black/35 dark:text-straw">
+                                      {row?.rank ?? tIdx + 1}
+                                    </span>
+                                    <TeamBadge
+                                      shortName={team.shortName}
+                                      name={team.name}
+                                      size="sm"
+                                      tone={
+                                        row && row.rank <= 2 && row.played > 0
+                                          ? 'gold'
+                                          : 'green'
+                                      }
+                                    />
+                                    <div className="min-w-0">
+                                      <p className="font-display text-lg font-extrabold uppercase leading-tight tracking-wide text-deep-green break-words group-hover:text-ball-red dark:text-chalk dark:group-hover:text-straw sm:text-xl">
+                                        {team.name}
+                                      </p>
+                                      <p className="truncate text-[11px] font-semibold text-deep-green/65 dark:text-chalk/65">
+                                        {team.village}
+                                        {captain
+                                          ? ` • C: ${captain.name}`
+                                          : ''}
+                                      </p>
+                                    </div>
+                                  </div>
+
+                                  <div className="shrink-0 text-right">
+                                    {row && row.played > 0 ? (
+                                      <>
+                                        <span className="block font-scoreboard text-base font-extrabold text-deep-green dark:text-straw">
+                                          {row.points} pts
+                                        </span>
+                                        <span className="block font-scoreboard text-[11px] font-semibold text-deep-green/65 dark:text-chalk/70">
+                                          {row.won}W-{row.lost}L
+                                        </span>
+                                      </>
+                                    ) : (
+                                      <span className="rounded-lg bg-deep-green/10 px-2 py-0.5 font-scoreboard text-xs font-bold text-deep-green dark:bg-black/30 dark:text-straw">
+                                        {team.players.length}P
+                                      </span>
+                                    )}
+                                  </div>
+                                </Link>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+                    </section>
+                  );
+                })}
+            </div>
+          )}
         </div>
       )}
 
@@ -1701,25 +1927,132 @@ export function TournamentPage() {
       )}
 
       {/* ================================================================= */}
-      {/* TAB 4: POINTS TABLE                                               */}
+      {/* TAB 4: POINTS TABLE (Separated by Group A/B/C/D when configured)  */}
       {/* ================================================================= */}
       {activeTab === 'points' && (
         <div className="space-y-6">
-          <div>
-            <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk sm:text-3xl">
-              {season.name} Points Table
-            </h2>
-            <p className="text-xs font-medium text-deep-green/70 dark:text-chalk/70">
-              Standings computed from {season.name} completed matches • T10 Net
-              Run Rate rules
-            </p>
+          <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
+            <div>
+              <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk sm:text-3xl">
+                {season.name} Points Table
+              </h2>
+              <p className="text-xs font-medium text-deep-green/70 dark:text-chalk/70">
+                {groupSections.length > 0
+                  ? `Separated group standings for ${season.name} • Top 2 per group qualify`
+                  : `Standings computed from ${season.name} completed matches • T10 Net Run Rate rules`}
+              </p>
+            </div>
+
+            {groupSections.length > 0 && (
+              <div
+                className="flex items-center gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+                role="group"
+                aria-label="Filter points table by group"
+              >
+                <button
+                  type="button"
+                  onClick={() => setPointsGroupFilter('all')}
+                  className={`min-h-[38px] shrink-0 rounded-xl px-3.5 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
+                    pointsGroupFilter === 'all'
+                      ? 'bg-deep-green text-straw shadow-sm dark:bg-straw dark:text-deep-green'
+                      : 'border border-deep-green/15 bg-white/90 text-deep-green/80 dark:border-straw/25 dark:bg-[#072017]/90 dark:text-chalk/80'
+                  }`}
+                >
+                  All Groups
+                </button>
+                {groupSections.map((sec) => (
+                  <button
+                    key={sec.group}
+                    type="button"
+                    onClick={() => setPointsGroupFilter(sec.group)}
+                    className={`min-h-[38px] shrink-0 rounded-xl px-3.5 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
+                      pointsGroupFilter === sec.group
+                        ? 'bg-deep-green text-straw shadow-sm dark:bg-straw dark:text-deep-green'
+                        : 'border border-deep-green/15 bg-white/90 text-deep-green/80 dark:border-straw/25 dark:bg-[#072017]/90 dark:text-chalk/80'
+                    }`}
+                  >
+                    {sec.label}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => setPointsGroupFilter('overall')}
+                  className={`min-h-[38px] shrink-0 rounded-xl px-3.5 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
+                    pointsGroupFilter === 'overall'
+                      ? 'bg-deep-green text-straw shadow-sm dark:bg-straw dark:text-deep-green'
+                      : 'border border-deep-green/15 bg-white/90 text-deep-green/80 dark:border-straw/25 dark:bg-[#072017]/90 dark:text-chalk/80'
+                  }`}
+                >
+                  Overall
+                </button>
+              </div>
+            )}
           </div>
 
-          {standings.length === 0 ? (
+          {standings.length === 0 && groupSections.length === 0 ? (
             <EmptyState
               title={`No Standings in ${season.name} Yet`}
               description="Assign teams or schedule matches in this season via Admin to populate its Points Table."
             />
+          ) : groupSections.length > 0 && pointsGroupFilter !== 'overall' ? (
+            <div className="space-y-6">
+              {groupSections
+                .filter(
+                  (sec) =>
+                    pointsGroupFilter === 'all' ||
+                    sec.group === pointsGroupFilter,
+                )
+                .map((sec) => {
+                  const grpLeader = sec.standings[0];
+                  return (
+                    <section key={sec.group} className="space-y-3">
+                      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-deep-green/15 bg-white/95 px-4 py-3 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/95">
+                        <div className="flex items-center gap-3">
+                          <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-deep-green font-display text-lg font-extrabold text-straw dark:bg-straw dark:text-deep-green">
+                            {sec.group}
+                          </span>
+                          <div>
+                            <h3 className="font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk leading-none">
+                              {sec.label} Points Table
+                            </h3>
+                            <p className="mt-0.5 text-xs font-semibold text-deep-green/65 dark:text-chalk/70">
+                              {sec.teams.length} Team
+                              {sec.teams.length === 1 ? '' : 's'}
+                              {grpLeader && grpLeader.played > 0
+                                ? ` • Leader: ${grpLeader.teamName} (${grpLeader.points} pts)`
+                                : ''}
+                            </p>
+                          </div>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedGroupView(sec.group);
+                            setActiveTab('groups');
+                          }}
+                          className="rounded-xl border border-deep-green/15 bg-deep-green/5 px-3 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider text-deep-green transition-colors hover:border-straw dark:border-straw/25 dark:bg-black/30 dark:text-straw"
+                        >
+                          View {sec.label} Teams →
+                        </button>
+                      </div>
+
+                      {sec.standings.length === 0 ? (
+                        <EmptyState
+                          title={`No Teams in ${sec.label} Yet`}
+                          description={`Assign teams to ${sec.label} in Admin -> Seasons for ${season.name}.`}
+                        />
+                      ) : (
+                        <PointsTable standings={sec.standings} />
+                      )}
+                    </section>
+                  );
+                })}
+
+              {stats.matchesPlayed > 0 && (
+                <TournamentStatsSection stats={stats} />
+              )}
+            </div>
           ) : (
             <>
               <div className="grid grid-cols-3 gap-2 sm:gap-3">

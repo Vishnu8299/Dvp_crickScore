@@ -162,6 +162,7 @@ export interface Season {
   status: SeasonStatus;
   description?: string;
   teamIds?: string[];
+  teamGroups?: Record<string, string>;
   createdAt?: string;
 }
 

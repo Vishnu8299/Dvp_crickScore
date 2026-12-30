@@ -1,6 +1,99 @@
-import type { Match, Season, Team } from '../types';
+import type { Match, Season, Team, TeamStanding } from '../types';
+import { computeStandings } from './standings';
 
 export const DEFAULT_SEASON_ID = 'season-5';
+export const TOURNAMENT_GROUPS = ['A', 'B', 'C', 'D'] as const;
+export type TournamentGroup = (typeof TOURNAMENT_GROUPS)[number];
+
+export interface SeasonGroupSection {
+  group: TournamentGroup;
+  label: string;
+  teams: Team[];
+  standings: TeamStanding[];
+  matches: Match[];
+}
+
+export function normalizeGroupCode(raw: string | null | undefined): TournamentGroup | null {
+  const cleaned = (raw ?? '').trim().toUpperCase();
+  const code = cleaned.startsWith('GROUP ') ? cleaned.slice(6).trim() : cleaned;
+  if (code === 'A' || code === 'B' || code === 'C' || code === 'D') {
+    return code;
+  }
+  return null;
+}
+
+export function isKnockoutStage(stage: string | undefined): boolean {
+  const s = (stage ?? '').trim().toLowerCase();
+  if (!s) return false;
+  return (
+    s.includes('quarter') ||
+    s.includes('semi') ||
+    s === 'final' ||
+    s.endsWith(' final')
+  );
+}
+
+export function resolveSeasonTeamGroups(
+  season: Season | null | undefined,
+  seasonMatches: Match[],
+): Record<string, TournamentGroup> {
+  const resolved: Record<string, TournamentGroup> = {};
+  if (season?.teamGroups) {
+    for (const [teamId, rawGrp] of Object.entries(season.teamGroups)) {
+      const grp = normalizeGroupCode(rawGrp);
+      if (grp) {
+        resolved[teamId] = grp;
+      }
+    }
+  }
+  // Fallback: infer group from grouped fixtures if a team wasn't mapped explicitly on the season
+  for (const m of seasonMatches) {
+    const grp = normalizeGroupCode(m.group);
+    if (!grp) continue;
+    if (m.teamAId && !resolved[m.teamAId]) resolved[m.teamAId] = grp;
+    if (m.teamBId && !resolved[m.teamBId]) resolved[m.teamBId] = grp;
+  }
+  return resolved;
+}
+
+export function buildSeasonGroupSections(
+  season: Season | null | undefined,
+  seasonTeams: Team[],
+  seasonMatches: Match[],
+): SeasonGroupSection[] {
+  const teamGroupMap = resolveSeasonTeamGroups(season, seasonMatches);
+
+  const sections: SeasonGroupSection[] = [];
+  for (const grp of TOURNAMENT_GROUPS) {
+    const groupTeams = seasonTeams.filter((t) => teamGroupMap[t.id] === grp);
+    const groupMatches = seasonMatches.filter((m) => {
+      const explicitGrp = normalizeGroupCode(m.group);
+      if (explicitGrp) {
+        return explicitGrp === grp;
+      }
+      if (isKnockoutStage(m.stage)) {
+        return false;
+      }
+      return (
+        teamGroupMap[m.teamAId] === grp && teamGroupMap[m.teamBId] === grp
+      );
+    });
+
+    if (groupTeams.length === 0 && groupMatches.length === 0) {
+      continue;
+    }
+
+    sections.push({
+      group: grp,
+      label: `Group ${grp}`,
+      teams: groupTeams,
+      matches: groupMatches,
+      standings: computeStandings(groupTeams, groupMatches),
+    });
+  }
+
+  return sections;
+}
 
 export function sortSeasons(seasons: Season[]): Season[] {
   return [...seasons].sort((a, b) => {

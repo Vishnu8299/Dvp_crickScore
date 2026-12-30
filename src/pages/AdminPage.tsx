@@ -132,6 +132,9 @@ export function AdminPage() {
   const [seasonStatus, setSeasonStatus] = useState<SeasonStatus>('upcoming');
   const [seasonDescription, setSeasonDescription] = useState('');
   const [seasonTeamIds, setSeasonTeamIds] = useState<string[]>([]);
+  const [seasonTeamGroups, setSeasonTeamGroups] = useState<
+    Record<string, string>
+  >({});
   const [seasonTeamInitDone, setSeasonTeamInitDone] = useState(false);
   const [seasonError, setSeasonError] = useState('');
   const [deleteSeasonTarget, setDeleteSeasonTarget] = useState<Season | null>(
@@ -228,9 +231,32 @@ export function AdminPage() {
   ]);
 
   const toggleSeasonTeam = (tid: string) => {
-    setSeasonTeamIds((prev) =>
-      prev.includes(tid) ? prev.filter((id) => id !== tid) : [...prev, tid],
-    );
+    setSeasonTeamIds((prev) => {
+      if (prev.includes(tid)) {
+        setSeasonTeamGroups((grpMap) => {
+          if (!(tid in grpMap)) return grpMap;
+          const next = { ...grpMap };
+          delete next[tid];
+          return next;
+        });
+        return prev.filter((id) => id !== tid);
+      }
+      return [...prev, tid];
+    });
+  };
+
+  const setTeamGroupInSeason = (tid: string, grp: string) => {
+    setSeasonTeamGroups((prev) => {
+      if (!grp || prev[tid] === grp) {
+        const next = { ...prev };
+        delete next[tid];
+        return next;
+      }
+      return { ...prev, [tid]: grp };
+    });
+    if (grp) {
+      setSeasonTeamIds((prev) => (prev.includes(tid) ? prev : [...prev, tid]));
+    }
   };
 
   const resetSeasonForm = () => {
@@ -244,6 +270,7 @@ export function AdminPage() {
     setSeasonStatus('upcoming');
     setSeasonDescription('');
     setSeasonTeamIds(teams.map((t) => t.id));
+    setSeasonTeamGroups({});
     setSeasonError('');
   };
 
@@ -259,12 +286,20 @@ export function AdminPage() {
     }
     setSeasonError('');
     try {
+      const cleanedGroups: Record<string, string> = {};
+      for (const tid of seasonTeamIds) {
+        const g = seasonTeamGroups[tid];
+        if (g && MATCH_GROUPS.includes(g)) {
+          cleanedGroups[tid] = g;
+        }
+      }
       const payload = {
         name: seasonName.trim(),
         year: Number(seasonYear),
         status: seasonStatus,
         description: seasonDescription.trim(),
         teamIds: seasonTeamIds,
+        teamGroups: cleanedGroups,
       };
       if (editingSeasonId) {
         await updateSeason(editingSeasonId, payload);
@@ -289,6 +324,7 @@ export function AdminPage() {
     setSeasonStatus(season.status);
     setSeasonDescription(season.description ?? '');
     setSeasonTeamIds(season.teamIds ?? []);
+    setSeasonTeamGroups({ ...(season.teamGroups ?? {}) });
     setSeasonError('');
     focusEditForm();
   };
@@ -301,6 +337,7 @@ export function AdminPage() {
         status: 'active',
         description: season.description ?? '',
         teamIds: season.teamIds ?? [],
+        teamGroups: season.teamGroups ?? {},
       });
       showToast(`${season.name} is now the active season`, 'success');
     } catch (err) {
@@ -992,9 +1029,9 @@ export function AdminPage() {
             </div>
 
             <div>
-              <div className="mb-1.5 flex items-center justify-between gap-2">
+              <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
                 <span className="text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
-                  Participating Teams ({seasonTeamIds.length}/{teams.length})
+                  Teams &amp; Groups ({seasonTeamIds.length}/{teams.length})
                 </span>
                 <div className="flex items-center gap-2 text-[11px] font-bold uppercase">
                   <button
@@ -1006,7 +1043,10 @@ export function AdminPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setSeasonTeamIds([])}
+                    onClick={() => {
+                      setSeasonTeamIds([]);
+                      setSeasonTeamGroups({});
+                    }}
                     className="text-ball-red hover:underline"
                   >
                     Clear
@@ -1018,24 +1058,67 @@ export function AdminPage() {
                   Add teams in the Teams tab first, or assign teams anytime later.
                 </p>
               ) : (
-                <div className="grid max-h-48 grid-cols-1 gap-1.5 overflow-y-auto rounded-xl border border-deep-green/15 bg-chalk/60 p-2.5 dark:border-straw/20 dark:bg-[#071F17] sm:grid-cols-2">
-                  {teams.map((t) => {
-                    const checked = seasonTeamIds.includes(t.id);
-                    return (
-                      <label
-                        key={t.id}
-                        className="flex cursor-pointer items-center gap-2 rounded-lg px-2 py-1 text-xs font-semibold text-deep-green hover:bg-white/80 dark:text-chalk dark:hover:bg-white/5"
-                      >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => toggleSeasonTeam(t.id)}
-                          className="h-4 w-4 accent-[#0B3D2E] dark:accent-[#E9C46A]"
-                        />
-                        <span className="truncate">{t.name}</span>
-                      </label>
-                    );
-                  })}
+                <div className="space-y-2">
+                  <div className="flex flex-wrap gap-1.5 text-[10px] font-extrabold uppercase tracking-wider">
+                    {MATCH_GROUPS.map((g) => {
+                      const count = seasonTeamIds.filter(
+                        (tid) => seasonTeamGroups[tid] === g,
+                      ).length;
+                      return (
+                        <span
+                          key={g}
+                          className="rounded-lg border border-deep-green/15 bg-deep-green/5 px-2 py-0.5 text-deep-green dark:border-straw/25 dark:bg-black/30 dark:text-straw"
+                        >
+                          Grp {g}: {count}
+                        </span>
+                      );
+                    })}
+                  </div>
+                  <div className="max-h-64 space-y-1.5 overflow-y-auto rounded-xl border border-deep-green/15 bg-chalk/60 p-2.5 dark:border-straw/20 dark:bg-[#071F17]">
+                    {teams.map((t) => {
+                      const checked = seasonTeamIds.includes(t.id);
+                      const assignedGroup = seasonTeamGroups[t.id] ?? '';
+                      return (
+                        <div
+                          key={t.id}
+                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/75 px-2.5 py-1.5 text-xs font-semibold text-deep-green dark:bg-black/25 dark:text-chalk"
+                        >
+                          <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
+                            <input
+                              type="checkbox"
+                              checked={checked}
+                              onChange={() => toggleSeasonTeam(t.id)}
+                              className="h-4 w-4 shrink-0 accent-[#0B3D2E] dark:accent-[#E9C46A]"
+                            />
+                            <span className="truncate font-bold">{t.name}</span>
+                          </label>
+                          <div
+                            className="flex shrink-0 items-center gap-1"
+                            role="group"
+                            aria-label={`Assign group for ${t.name}`}
+                          >
+                            {MATCH_GROUPS.map((g) => {
+                              const active = assignedGroup === g;
+                              return (
+                                <button
+                                  key={g}
+                                  type="button"
+                                  onClick={() => setTeamGroupInSeason(t.id, g)}
+                                  className={`min-h-[28px] min-w-[28px] rounded-lg px-1.5 font-display text-xs font-extrabold uppercase transition-colors ${
+                                    active
+                                      ? 'bg-deep-green text-straw shadow-sm dark:bg-straw dark:text-deep-green'
+                                      : 'border border-deep-green/15 bg-chalk text-deep-green/70 hover:border-straw dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk/70'
+                                  }`}
+                                >
+                                  {g}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               )}
             </div>
@@ -1122,6 +1205,24 @@ export function AdminPage() {
                           match{sMatches.length === 1 ? '' : 'es'}
                           {s.description ? ` • ${s.description}` : ''}
                         </p>
+                        {s.teamGroups && Object.keys(s.teamGroups).length > 0 && (
+                          <div className="mt-1.5 flex flex-wrap gap-1.5">
+                            {MATCH_GROUPS.map((g) => {
+                              const cnt = Object.values(
+                                s.teamGroups ?? {},
+                              ).filter((v) => v === g).length;
+                              if (cnt === 0) return null;
+                              return (
+                                <span
+                                  key={g}
+                                  className="rounded-md border border-straw/40 bg-straw/15 px-1.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-deep-green dark:border-straw/30 dark:text-straw"
+                                >
+                                  Grp {g}: {cnt}
+                                </span>
+                              );
+                            })}
+                          </div>
+                        )}
                       </div>
 
                       <div className="flex shrink-0 flex-wrap items-center gap-2">
@@ -1724,14 +1825,34 @@ export function AdminPage() {
               </label>
               <select
                 value={teamAId}
-                onChange={(e) => setTeamAId(e.target.value)}
+                onChange={(e) => {
+                  const nextA = e.target.value;
+                  setTeamAId(nextA);
+                  if (!editingMatchId) {
+                    const targetSeason = seasons.find(
+                      (s) => s.id === (fixtureSeasonId || activeSeason?.id),
+                    );
+                    const gA = targetSeason?.teamGroups?.[nextA];
+                    const gB = targetSeason?.teamGroups?.[teamBId];
+                    if (gA && (!gB || gA === gB)) {
+                      setFixtureGroup(gA);
+                    }
+                  }
+                }}
                 className="w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2.5 text-sm font-semibold text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
               >
-                {teams.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                  </option>
-                ))}
+                {teams.map((t) => {
+                  const targetSeason = seasons.find(
+                    (s) => s.id === (fixtureSeasonId || activeSeason?.id),
+                  );
+                  const grp = targetSeason?.teamGroups?.[t.id];
+                  return (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                      {grp ? ` (Grp ${grp})` : ''}
+                    </option>
+                  );
+                })}
               </select>
             </div>
 
@@ -1741,14 +1862,38 @@ export function AdminPage() {
               </label>
               <select
                 value={teamBId}
-                onChange={(e) => setTeamBId(e.target.value)}
+                onChange={(e) => {
+                  const nextB = e.target.value;
+                  setTeamBId(nextB);
+                  if (!editingMatchId) {
+                    const targetSeason = seasons.find(
+                      (s) => s.id === (fixtureSeasonId || activeSeason?.id),
+                    );
+                    const gA = targetSeason?.teamGroups?.[teamAId];
+                    const gB = targetSeason?.teamGroups?.[nextB];
+                    if (gA && gB && gA === gB) {
+                      setFixtureGroup(gA);
+                    } else if (gA && !gB) {
+                      setFixtureGroup(gA);
+                    } else if (gB && !gA) {
+                      setFixtureGroup(gB);
+                    }
+                  }
+                }}
                 className="w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2.5 text-sm font-semibold text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
               >
-                {teams.map((t) => (
-                  <option key={t.id} value={t.id}>
-                    {t.name}
-                  </option>
-                ))}
+                {teams.map((t) => {
+                  const targetSeason = seasons.find(
+                    (s) => s.id === (fixtureSeasonId || activeSeason?.id),
+                  );
+                  const grp = targetSeason?.teamGroups?.[t.id];
+                  return (
+                    <option key={t.id} value={t.id}>
+                      {t.name}
+                      {grp ? ` (Grp ${grp})` : ''}
+                    </option>
+                  );
+                })}
               </select>
             </div>
 
