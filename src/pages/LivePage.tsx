@@ -554,6 +554,8 @@ export function LivePage() {
           </section>
         )}
 
+        <PartnerShowcase title="Tournament Partners" />
+
         {idleSelectedCompleted && nextMatch && (
           <NextMatchCountdown
             match={nextMatch}
@@ -608,8 +610,6 @@ export function LivePage() {
             </div>
           </section>
         )}
-
-        <PartnerShowcase title="Tournament Partners" />
 
         {teams.length > 0 && (
           <section className="space-y-3">
