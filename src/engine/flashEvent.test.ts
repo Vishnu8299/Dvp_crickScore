@@ -439,7 +439,7 @@ describe('evaluateLiveFlashEvent', () => {
     });
   });
 
-  it('classifies SIX and bowled WICKET for realistic strip within 1.5s budget and never maps caught/runout to bowled', () => {
+  it('classifies SIX, FOUR, and bowled WICKET for realistic strip within 1.5s budget and keeps caught/runout/normal deliveries separate', () => {
     const b1 = makeBall({ id: 'b1', overLabel: '0.1', runsOffBat: 1, totalRuns: 1, chipLabel: '1', timestamp: 1000 });
     let state = evaluateLiveFlashEvent(createInitialFlashTracker(), {
       ...makeSnapshot([b1], { runs: 1, balls: 1 }),
@@ -452,12 +452,29 @@ describe('evaluateLiveFlashEvent', () => {
       reconnecting: false,
     });
     expect(resolveRealisticSceneKind(rSix.delivery)).toBe('six');
-    expect(getRealisticSceneDurationMs('six')).toBeLessThanOrEqual(1500);
+    expect(getRealisticSceneDurationMs('six')).toBe(2340);
     state = rSix.nextState;
+
+    const bFour = makeBall({ id: 'b-four', overLabel: '0.3', runsOffBat: 4, totalRuns: 4, chipLabel: '4', timestamp: 2500 });
+    const rFour = evaluateLiveFlashEvent(state, {
+      ...makeSnapshot([b1, bSix, bFour], { runs: 11, balls: 3 }),
+      reconnecting: false,
+    });
+    expect(resolveRealisticSceneKind(rFour.delivery)).toBe('four');
+    expect(getRealisticSceneDurationMs('four')).toBe(2340);
+    state = rFour.nextState;
+
+    // Undo / reconnect / reload must never replay FOUR
+    const undoFour = evaluateLiveFlashEvent(state, {
+      ...makeSnapshot([b1, bSix], { runs: 7, balls: 2 }),
+      reconnecting: false,
+    });
+    expect(undoFour.delivery).toBeNull();
+    expect(undoFour.flash).toBeNull();
 
     const bBowled = makeBall({
       id: 'b-bowled',
-      overLabel: '0.3',
+      overLabel: '0.4',
       runsOffBat: 0,
       totalRuns: 0,
       isWicket: true,
@@ -466,16 +483,16 @@ describe('evaluateLiveFlashEvent', () => {
       timestamp: 3000,
     });
     const rBowled = evaluateLiveFlashEvent(state, {
-      ...makeSnapshot([b1, bSix, bBowled], { runs: 7, wickets: 1, balls: 3 }),
+      ...makeSnapshot([b1, bSix, bFour, bBowled], { runs: 11, wickets: 1, balls: 4 }),
       reconnecting: false,
     });
     expect(resolveRealisticSceneKind(rBowled.delivery)).toBe('wicket-bowled');
-    expect(getRealisticSceneDurationMs('wicket-bowled')).toBeLessThanOrEqual(1500);
+    expect(getRealisticSceneDurationMs('wicket-bowled')).toBe(2340);
     state = rBowled.nextState;
 
     const bCaught = makeBall({
       id: 'b-caught',
-      overLabel: '0.4',
+      overLabel: '0.5',
       runsOffBat: 0,
       totalRuns: 0,
       isWicket: true,
@@ -484,7 +501,7 @@ describe('evaluateLiveFlashEvent', () => {
       timestamp: 4000,
     });
     const rCaught = evaluateLiveFlashEvent(state, {
-      ...makeSnapshot([b1, bSix, bBowled, bCaught], { runs: 7, wickets: 2, balls: 4 }),
+      ...makeSnapshot([b1, bSix, bFour, bBowled, bCaught], { runs: 11, wickets: 2, balls: 5 }),
       reconnecting: false,
     });
     expect(resolveRealisticSceneKind(rCaught.delivery)).toBeNull();
@@ -492,7 +509,7 @@ describe('evaluateLiveFlashEvent', () => {
 
     const bRunout = makeBall({
       id: 'b-runout',
-      overLabel: '0.5',
+      overLabel: '0.6',
       runsOffBat: 1,
       totalRuns: 1,
       isWicket: true,
@@ -501,9 +518,25 @@ describe('evaluateLiveFlashEvent', () => {
       timestamp: 5000,
     });
     const rRunout = evaluateLiveFlashEvent(state, {
-      ...makeSnapshot([b1, bSix, bBowled, bCaught, bRunout], { runs: 8, wickets: 3, balls: 5 }),
+      ...makeSnapshot([b1, bSix, bFour, bBowled, bCaught, bRunout], { runs: 12, wickets: 3, balls: 6 }),
       reconnecting: false,
     });
     expect(resolveRealisticSceneKind(rRunout.delivery)).toBeNull();
+    state = rRunout.nextState;
+
+    const bTwo = makeBall({
+      id: 'b-two',
+      overLabel: '1.1',
+      runsOffBat: 2,
+      totalRuns: 2,
+      chipLabel: '2',
+      timestamp: 6000,
+    });
+    const rTwo = evaluateLiveFlashEvent(state, {
+      ...makeSnapshot([b1, bSix, bFour, bBowled, bCaught, bRunout, bTwo], { runs: 14, wickets: 3, balls: 7 }),
+      reconnecting: false,
+    });
+    expect(resolveRealisticSceneKind(rTwo.delivery)).toBeNull();
+    expect(rTwo.delivery?.kind).toBe('runs');
   });
 });

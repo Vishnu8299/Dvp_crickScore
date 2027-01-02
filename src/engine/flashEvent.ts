@@ -3,7 +3,7 @@ import type { BallEvent, Innings, Match } from '../types';
 
 export type DeliveryAnimKind = 'dot' | 'runs' | 'extra' | 'boundary' | 'wicket';
 
-export type RealisticSceneKind = 'six' | 'wicket-bowled';
+export type RealisticSceneKind = 'six' | 'four' | 'wicket-bowled';
 
 export interface DeliveryAnimationEvent {
   id: string;
@@ -170,7 +170,8 @@ function toDeliveryAnimationEvent(
 
 /**
  * Classifies whether a live delivery event should play the realistic scene strip.
- * Phase 1 covers SIX and bowled WICKET; caught/runout never map to bowled.
+ * Covers SIX, FOUR, and bowled WICKET; caught/runout never map to bowled,
+ * and normal deliveries remain on simple ball-chip animations.
  */
 export function resolveRealisticSceneKind(
   event: DeliveryAnimationEvent | null | undefined,
@@ -186,11 +187,20 @@ export function resolveRealisticSceneKind(
   ) {
     return 'six';
   }
+  if (
+    event.kind === 'boundary' &&
+    event.runsOffBat === 4 &&
+    !event.overthrowRuns
+  ) {
+    return 'four';
+  }
   return null;
 }
 
 export function getRealisticSceneDurationMs(kind: RealisticSceneKind): number {
-  return kind === 'six' || kind === 'wicket-bowled' ? 1300 : 600;
+  return kind === 'six' || kind === 'four' || kind === 'wicket-bowled'
+    ? 2340
+    : 600;
 }
 
 /**

@@ -5,9 +5,10 @@ import {
   stepGravityBody,
   type PhysicsBody,
 } from '../engine/deliveryPhysics';
-import type {
-  DeliveryAnimationEvent,
-  RealisticSceneKind,
+import {
+  getRealisticSceneDurationMs,
+  type DeliveryAnimationEvent,
+  type RealisticSceneKind,
 } from '../engine/flashEvent';
 
 interface DeliverySceneStripProps {
@@ -217,8 +218,9 @@ function drawBatterLoftShot(
   x: number,
   groundY: number,
   swingProgress: number,
+  style: 'loft' | 'drive' = 'loft',
 ) {
-  // Athletic cricketer silhouette with proper willow bat loft follow-through
+  // Athletic cricketer silhouette with proper willow bat follow-through
   const s = 0.92;
   ctx.save();
   ctx.translate(x, groundY);
@@ -246,13 +248,13 @@ function drawBatterLoftShot(
   ctx.moveTo(-2, -16);
   ctx.lineTo(-5, -1);
   ctx.moveTo(2, -16);
-  ctx.lineTo(7, -1);
+  ctx.lineTo(style === 'drive' ? 9 : 7, -1);
   ctx.stroke();
 
-  // Torso (team jersey silhouette leaning slightly into the loft)
+  // Torso (team jersey silhouette leaning slightly into the shot)
   ctx.fillStyle = '#1E3A6E';
   ctx.beginPath();
-  ctx.ellipse(1, -24, 5.2, 9.5, 0.18, 0, Math.PI * 2);
+  ctx.ellipse(1, -24, 5.2, 9.5, style === 'drive' ? 0.28 : 0.18, 0, Math.PI * 2);
   ctx.fill();
 
   // Helmet + peak facing bowler/shot
@@ -263,9 +265,10 @@ function drawBatterLoftShot(
   ctx.fillStyle = '#FFC233';
   ctx.fillRect(4.5, -36.5, 3.8, 1.4);
 
-  // Lofted bat arc: sweeps from low back-lift through horizontal drive into overhead follow-through
+  // Bat arc: loft (+0.85 -> -2.10 high finish) vs ground cover drive (+0.65 -> -1.10 extension)
   const eased = 1 - Math.pow(1 - Math.max(0, Math.min(1, swingProgress)), 2.2);
-  const batAngle = 0.85 - eased * 2.95; // +0.85 rad -> -2.10 rad high follow-through
+  const batAngle =
+    style === 'drive' ? 0.65 - eased * 1.75 : 0.85 - eased * 2.95;
 
   ctx.save();
   ctx.translate(4, -27);
@@ -282,6 +285,82 @@ function drawBatterLoftShot(
   ctx.fillRect(0.2, 8, 1.8, 16);
   ctx.restore();
 
+  ctx.restore();
+}
+
+function drawRipplingBoundaryRope(
+  ctx: CanvasRenderingContext2D,
+  x0: number,
+  y0: number,
+  x1: number,
+  y1: number,
+  impactU: number,
+  dtSinceHit: number | null,
+) {
+  const segments = 28;
+  const pts: { x: number; y: number }[] = [];
+
+  for (let i = 0; i <= segments; i++) {
+    const u = i / segments;
+    const bx = x0 + (x1 - x0) * u;
+    const by = y0 + (y1 - y0) * u;
+
+    let pushX = 0;
+    let pushY = 0;
+    if (dtSinceHit !== null && dtSinceHit >= 0) {
+      const dist = Math.abs(u - impactU);
+      const waveRadius = Math.max(0.08, dtSinceHit * 3.4);
+      const envelope = Math.max(0, 1 - dist / waveRadius);
+      const spatialDecay = Math.exp(-dist * 3.6);
+      const timeDecay = Math.exp(-dtSinceHit * 3.1);
+      // Initial bow outward + oscillating traveling transverse ripple along the rope
+      const impulseBow = 7.5 * Math.exp(-dtSinceHit * 5.2) * Math.exp(-dist * 5.0);
+      const wave =
+        9.5 * Math.cos(dist * 24 - dtSinceHit * 26) * envelope * spatialDecay * timeDecay;
+      const disp = impulseBow + wave;
+      // Endpoints stay anchored to the turf pegs while interior flexes cleanly
+      const anchor = Math.sin(u * Math.PI);
+      pushX = disp * anchor;
+      pushY = -disp * 0.14 * anchor;
+    }
+
+    pts.push({ x: bx + pushX, y: by + pushY });
+  }
+
+  // Rope ground shadow on grass
+  ctx.save();
+  ctx.strokeStyle = 'rgba(3, 8, 18, 0.44)';
+  ctx.lineWidth = 5.5;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  pts.forEach((p, idx) => {
+    if (idx === 0) ctx.moveTo(p.x + 2.5, p.y + 2);
+    else ctx.lineTo(p.x + 2.5, p.y + 2);
+  });
+  ctx.stroke();
+
+  // Primary Boundary Gold braided rope
+  ctx.strokeStyle = '#FFC233';
+  ctx.lineWidth = 4.6;
+  ctx.beginPath();
+  pts.forEach((p, idx) => {
+    if (idx === 0) ctx.moveTo(p.x, p.y);
+    else ctx.lineTo(p.x, p.y);
+  });
+  ctx.stroke();
+
+  // White spiral rope twist markings
+  ctx.strokeStyle = '#F7F9FF';
+  ctx.lineWidth = 2.0;
+  ctx.setLineDash([6, 6]);
+  ctx.beginPath();
+  pts.forEach((p, idx) => {
+    if (idx === 0) ctx.moveTo(p.x, p.y);
+    else ctx.lineTo(p.x, p.y);
+  });
+  ctx.stroke();
+  ctx.setLineDash([]);
   ctx.restore();
 }
 
@@ -313,10 +392,15 @@ function buildStaticStadiumBackdrop(
           { x: width * 0.58, y: 12, targetX: width * 0.44 },
           { x: width * 0.87, y: 10, targetX: width * 0.68 },
         ]
-      : [
-          { x: width * 0.18, y: 10, targetX: width * 0.44 },
-          { x: width * 0.86, y: 10, targetX: width * 0.72 },
-        ];
+      : sceneKind === 'four'
+        ? [
+            { x: width * 0.22, y: 10, targetX: width * 0.46 },
+            { x: width * 0.84, y: 10, targetX: width * 0.66 },
+          ]
+        : [
+            { x: width * 0.18, y: 10, targetX: width * 0.44 },
+            { x: width * 0.86, y: 10, targetX: width * 0.72 },
+          ];
 
   for (const t of towers) {
     // Pole & light bank
@@ -405,6 +489,29 @@ function buildStaticStadiumBackdrop(
     ctx.quadraticCurveTo(width * 0.52, ropeY - 14, width, ropeY + 10);
     ctx.stroke();
     ctx.setLineDash([]);
+  } else if (sceneKind === 'four') {
+    // Left crease pitch edge + subtle LED ad skirt beyond right boundary rope
+    const pitch = ctx.createLinearGradient(0, horizonY, 0, height);
+    pitch.addColorStop(0, 'rgba(156, 132, 92, 0.42)');
+    pitch.addColorStop(1, 'rgba(176, 148, 102, 0.62)');
+    ctx.fillStyle = pitch;
+    ctx.beginPath();
+    ctx.moveTo(width * 0.08, horizonY + 8);
+    ctx.lineTo(width * 0.25, horizonY + 8);
+    ctx.lineTo(width * 0.34, height);
+    ctx.lineTo(width * 0.02, height);
+    ctx.closePath();
+    ctx.fill();
+
+    // Subtle dark-navy stadium boundary skirt beyond the right rope
+    ctx.fillStyle = 'rgba(11, 27, 58, 0.55)';
+    ctx.beginPath();
+    ctx.moveTo(width * 0.81, horizonY);
+    ctx.lineTo(width, horizonY);
+    ctx.lineTo(width, height);
+    ctx.lineTo(width * 0.91, height);
+    ctx.closePath();
+    ctx.fill();
   } else {
     // Crease side-view pitch strip + white popping/bowling crease lines
     const pitchTop = height * 0.72;
@@ -577,6 +684,9 @@ export default function DeliverySceneStrip({
       state: {
         sixHitTriggered: boolean;
         sixBall: PhysicsBody;
+        fourHitTriggered: boolean;
+        fourRopeHitTime: number | null;
+        fourBall: PhysicsBody;
         bowledBall: PhysicsBody;
         offStump: PhysicsBody;
         bailLeft: PhysicsBody;
@@ -604,7 +714,166 @@ export default function DeliverySceneStrip({
         ctx.drawImage(backdropRef.current, 0, 0, width, height);
       }
 
-      if (sceneKind === 'six') {
+      if (sceneKind === 'four') {
+        const batterX = width * 0.15;
+        const groundPlaneY = height * 0.77;
+        const ropeX0 = width * 0.7;
+        const ropeY0 = height * 0.4 + 4;
+        const ropeX1 = width * 0.82;
+        const ropeY1 = height - 2;
+        const impactU = (groundPlaneY - ropeY0) / (ropeY1 - ropeY0);
+        const ropeHitX = ropeX0 + (ropeX1 - ropeX0) * impactU;
+
+        if (!state.fourHitTriggered && elapsedSec >= 0.12) {
+          state.fourHitTriggered = true;
+          state.trail = [];
+          state.fourBall = createPhysicsBody({
+            x: width * 0.17,
+            y: 10,
+            vx: width * 0.94,
+            vy: 30,
+            angle: state.fourBall.angle,
+            omega: 28,
+            squash: 0.58,
+            bounceCount: state.fourBall.bounceCount,
+          });
+        }
+
+        const prevBounces = state.fourBall.bounceCount;
+        state.fourBall = stepGravityBody(state.fourBall, dt, {
+          gravity: GRAVITY,
+          restitution: state.fourRopeHitTime !== null ? 0.36 : 0.46,
+          horizontalFriction: 0.95,
+          squashImpactSpeed: 220,
+          squashDecayRate: 10,
+          groundY: 0,
+          rollOmegaFactor: 0.14,
+        });
+
+        // Kick up dew/grass spray particles when ball skids/bounces on turf
+        if (state.fourHitTriggered && state.fourBall.bounceCount > prevBounces && dt > 0) {
+          for (let p = 0; p < 5; p++) {
+            state.dust.push({
+              x: state.fourBall.x - 2 + (p - 2) * 2.5,
+              y: groundPlaneY - 1,
+              r: 1.8 + (p % 2),
+              alpha: 0.65,
+              vx: -24 - p * 12,
+              vy: -14 - (p % 3) * 10,
+            });
+          }
+        }
+
+        // Check collision with the boundary rope
+        if (
+          state.fourHitTriggered &&
+          state.fourRopeHitTime === null &&
+          state.fourBall.x >= ropeHitX - 5
+        ) {
+          state.fourRopeHitTime = elapsedSec;
+          state.fourBall = {
+            ...state.fourBall,
+            x: ropeHitX - 5,
+            vx: -width * 0.12,
+            vy: 48,
+            omega: -9,
+            squash: 0.78,
+          };
+          for (let p = 0; p < 6; p++) {
+            state.dust.push({
+              x: ropeHitX,
+              y: groundPlaneY - 3,
+              r: 2.2,
+              alpha: 0.75,
+              vx: -18 - p * 8,
+              vy: -24 + p * 8,
+            });
+          }
+        }
+
+        // Update turf/dew spray particles
+        for (let i = state.dust.length - 1; i >= 0; i--) {
+          const d = state.dust[i];
+          d.x += d.vx * dt;
+          d.y += d.vy * dt;
+          d.r += 3.2 * dt;
+          d.alpha -= 1.8 * dt;
+          if (d.alpha <= 0) state.dust.splice(i, 1);
+        }
+
+        // Batsman cover-drive follow-through at left crease
+        const swingProgress = Math.max(0, Math.min(1, (elapsedSec - 0.03) / 0.22));
+        drawBatterLoftShot(ctx, batterX, groundPlaneY + 3, swingProgress, 'drive');
+
+        // Crisp bat-ball contact ring
+        if (elapsedSec >= 0.11 && elapsedSec <= 0.29) {
+          const ringFrac = (elapsedSec - 0.11) / 0.18;
+          ctx.save();
+          ctx.strokeStyle = `rgba(255, 194, 51, ${(0.88 * (1 - ringFrac)).toFixed(3)})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(width * 0.18, groundPlaneY - 9, 3 + ringFrac * 15, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Rippling braided boundary rope
+        const dtSinceHit =
+          state.fourRopeHitTime !== null ? elapsedSec - state.fourRopeHitTime : null;
+        drawRipplingBoundaryRope(
+          ctx,
+          ropeX0,
+          ropeY0,
+          ropeX1,
+          ropeY1,
+          impactU,
+          dtSinceHit,
+        );
+
+        // Golden rope-impact pulse ring
+        if (dtSinceHit !== null && dtSinceHit <= 0.36) {
+          const hitFrac = dtSinceHit / 0.36;
+          ctx.save();
+          ctx.strokeStyle = `rgba(255, 194, 51, ${(0.92 * (1 - hitFrac)).toFixed(3)})`;
+          ctx.lineWidth = 2.2;
+          ctx.beginPath();
+          ctx.arc(ropeHitX, groundPlaneY - 3, 4 + hitFrac * 22, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Dew/grass spray particles
+        for (const d of state.dust) {
+          ctx.fillStyle = `rgba(174, 232, 165, ${d.alpha.toFixed(3)})`;
+          ctx.beginPath();
+          ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        const ballScreenY = groundPlaneY - 6.8 - state.fourBall.y;
+        if (dt > 0) {
+          state.trail.push({
+            x: state.fourBall.x,
+            y: ballScreenY,
+            r: 7.2,
+            angle: state.fourBall.angle,
+            alpha: 0.9,
+          });
+          if (state.trail.length > 7) state.trail.shift();
+        }
+
+        drawCricketBall(ctx, {
+          x: state.fourBall.x,
+          y: ballScreenY,
+          radius: 7.2,
+          angle: state.fourBall.angle,
+          squash: state.fourBall.squash,
+          shadowX: state.fourBall.x,
+          shadowY: groundPlaneY + 2,
+          heightAboveGround: state.fourBall.y,
+          trail: state.trail,
+        });
+      } else if (sceneKind === 'six') {
         const batterX = width * 0.19;
         const groundFarY = height * 0.66;
         const groundNearY = height * 0.96;
@@ -971,6 +1240,16 @@ export default function DeliverySceneStrip({
         angle: 0,
         omega: -10,
       }),
+      fourHitTriggered: false,
+      fourRopeHitTime: null as number | null,
+      fourBall: createPhysicsBody({
+        x: width * 0.3,
+        y: 18,
+        vx: -width * 0.95,
+        vy: -155,
+        angle: 0,
+        omega: -10,
+      }),
       bowledBall: createPhysicsBody({
         x: width * 0.08,
         y: 44,
@@ -989,7 +1268,8 @@ export default function DeliverySceneStrip({
 
     if (prefersReducedMotion) {
       // Advance deterministically to iconic keyframe without multi-frame motion
-      const targetSec = sceneKind === 'six' ? 0.72 : 0.68;
+      const targetSec =
+        sceneKind === 'six' ? 0.72 : sceneKind === 'four' ? 0.82 : 0.68;
       const step = 1 / 60;
       for (let t = 0; t < targetSec; t += step) {
         drawFrameAtProgress(t, simState, step);
@@ -1000,19 +1280,22 @@ export default function DeliverySceneStrip({
     let rafId = 0;
     let startTs = 0;
     let lastTs = 0;
+    const durationSec = getRealisticSceneDurationMs(sceneKind) / 1000;
+    const simTargetSec = 1.42;
+    const timeScale = simTargetSec / durationSec;
 
     const tick = (now: number) => {
       if (!startTs) {
         startTs = now;
         lastTs = now;
       }
-      const elapsedSec = (now - startTs) / 1000;
-      const dt = Math.min(0.032, Math.max(0.001, (now - lastTs) / 1000));
+      const realElapsedSec = (now - startTs) / 1000;
+      const rawDt = Math.min(0.032, Math.max(0.001, (now - lastTs) / 1000));
       lastTs = now;
 
-      drawFrameAtProgress(elapsedSec, simState, dt);
+      drawFrameAtProgress(realElapsedSec * timeScale, simState, rawDt * timeScale);
 
-      if (elapsedSec < 1.38) {
+      if (realElapsedSec < durationSec + 0.08) {
         rafId = window.requestAnimationFrame(tick);
       }
     };
@@ -1024,6 +1307,14 @@ export default function DeliverySceneStrip({
   }, [event?.id, prefersReducedMotion, sceneKind]);
 
   const isSix = sceneKind === 'six';
+  const isFour = sceneKind === 'four';
+  const isBoundary = isSix || isFour;
+  const badgeLabel = isSix ? 'SIX!' : isFour ? 'FOUR!' : 'BOWLED!';
+  const ariaLabel = isSix
+    ? 'Six hit animation. Tap to skip.'
+    : isFour
+      ? 'Four boundary animation. Tap to skip.'
+      : 'Bowled wicket animation. Tap to skip.';
 
   return (
     <AnimatePresence>
@@ -1034,11 +1325,7 @@ export default function DeliverySceneStrip({
           data-scene-kind={sceneKind}
           role="button"
           tabIndex={0}
-          aria-label={
-            isSix
-              ? 'Six hit animation. Tap to skip.'
-              : 'Bowled wicket animation. Tap to skip.'
-          }
+          aria-label={ariaLabel}
           onClick={onSkip}
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') {
@@ -1059,7 +1346,7 @@ export default function DeliverySceneStrip({
           }
           transition={{ duration: prefersReducedMotion ? 0.1 : 0.16, ease: 'easeOut' }}
           className={`pointer-events-auto relative mt-1.5 w-full cursor-pointer select-none overflow-hidden rounded-2xl border bg-[#060F22] shadow-[0_14px_30px_rgba(0,0,0,0.65)] focus:outline-none focus-visible:ring-2 focus-visible:ring-boundary-gold ${
-            isSix ? 'border-boundary-gold/70' : 'border-ball-red/75'
+            isBoundary ? 'border-boundary-gold/70' : 'border-ball-red/75'
           }`}
         >
           <canvas ref={canvasRef} className="block w-full" />
@@ -1068,12 +1355,12 @@ export default function DeliverySceneStrip({
           <div className="pointer-events-none absolute left-2.5 top-2 flex items-center gap-2">
             <span
               className={`rounded-lg px-2.5 py-0.5 font-display text-sm font-extrabold uppercase tracking-[0.14em] shadow-md ${
-                isSix
+                isBoundary
                   ? 'bg-[#FFC233] text-[#0B1B3A] ring-1 ring-white/50'
                   : 'bg-[#E5332A] text-[#F7F9FF] ring-1 ring-[#FFC233]/75'
               }`}
             >
-              {isSix ? 'SIX!' : 'BOWLED!'}
+              {badgeLabel}
             </span>
             {event.batterName && (
               <span className="max-w-[140px] truncate rounded-md bg-[#0B1B3A]/80 px-2 py-0.5 font-display text-[11px] font-bold uppercase tracking-wider text-flood-white/90 backdrop-blur-sm">
