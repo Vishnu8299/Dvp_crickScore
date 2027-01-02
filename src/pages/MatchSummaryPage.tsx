@@ -88,7 +88,7 @@ export function MatchSummaryPage() {
         action={
           <Link
             to="/schedule"
-            className="inline-flex min-h-[44px] items-center rounded-xl bg-deep-green px-4 py-2 font-display text-sm font-bold uppercase tracking-wider text-straw"
+            className="inline-flex min-h-[44px] items-center rounded-xl bg-[#FFC233] px-4 py-2 font-display text-sm font-bold uppercase tracking-wider text-[#0B1B3A]"
           >
             Back to Schedule
           </Link>
@@ -147,17 +147,17 @@ export function MatchSummaryPage() {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <Link
             to="/schedule"
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-deep-green/15 bg-white/90 px-3.5 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider text-deep-green shadow-sm backdrop-blur-md transition-colors hover:border-straw dark:border-straw/25 dark:bg-[#072017]/90 dark:text-straw"
+            className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/15 bg-[#132A55]/95 px-3.5 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider text-[#FFC233] shadow-sm transition-colors hover:border-[#FFC233]"
           >
             ← Back to Schedule
           </Link>
           <div className="flex flex-wrap items-center gap-2">
             {seasonLabel && (
-              <span className="rounded-lg border border-straw/40 bg-[#072017]/90 px-2.5 py-1 font-display text-xs font-extrabold uppercase tracking-wider text-straw">
+              <span className="rounded-lg border border-[#FFC233]/35 bg-[#132A55]/90 px-2.5 py-1 font-display text-xs font-extrabold uppercase tracking-wider text-[#FFC233]">
                 {seasonLabel}
               </span>
             )}
-            <span className="rounded-lg bg-deep-green px-2.5 py-1 font-display text-xs font-extrabold uppercase tracking-wider text-straw dark:bg-straw dark:text-deep-green">
+            <span className="rounded-lg bg-[#FFC233] px-2.5 py-1 font-display text-xs font-extrabold uppercase tracking-wider text-[#0B1B3A]">
               Match {matchNumber}
               {group ? ` • Group ${group}` : ''}
             </span>
@@ -165,23 +165,23 @@ export function MatchSummaryPage() {
         </div>
 
         {/* Upcoming Fixture Hero */}
-        <section className="stadium-hero-bg pitch-stripes shimmer-sweep relative overflow-hidden rounded-3xl border border-straw/40 p-4 text-chalk shadow-2xl sm:p-7">
+        <section className="stadium-hero-bg pitch-stripes shimmer-sweep relative overflow-hidden rounded-3xl border border-[#FFC233]/35 p-4 text-[#F7F9FF] shadow-2xl sm:p-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="inline-flex items-center gap-2 rounded-full border border-straw/40 bg-black/35 px-3 py-1 text-[11px] font-extrabold uppercase tracking-widest text-straw backdrop-blur-sm">
-              <span className="h-2 w-2 rounded-full bg-straw animate-pulse" />
+            <span className="inline-flex items-center gap-2 rounded-full border border-[#FFC233]/40 bg-[#0B1B3A]/80 px-3 py-1 text-[11px] font-extrabold uppercase tracking-widest text-[#FFC233] backdrop-blur-sm">
+              <span className="h-2 w-2 rounded-full bg-[#FFC233] animate-pulse" />
               Upcoming Fixture
             </span>
-            <span className="rounded-full bg-straw px-3 py-1 font-display text-xs font-extrabold uppercase tracking-wider text-deep-green shadow-sm">
+            <span className="rounded-full bg-[#FFC233] px-3 py-1 font-display text-xs font-extrabold uppercase tracking-wider text-[#0B1B3A] shadow-sm">
               {stage}
               {group ? ` • Group ${group}` : ''}
             </span>
           </div>
 
           {/* Head-to-Head Matchup Card */}
-          <div className="mt-4 grid items-center gap-3 rounded-2xl border border-straw/25 bg-black/35 p-3.5 backdrop-blur-md sm:grid-cols-[1fr_auto_1fr] sm:gap-5 sm:p-5">
+          <div className="mt-4 grid items-center gap-3 rounded-2xl border border-white/15 bg-[#132A55]/75 p-3.5 backdrop-blur-md sm:grid-cols-[1fr_auto_1fr] sm:gap-5 sm:p-5">
             <Link
               to={`/teams/${teamAId}`}
-              className="group flex items-center gap-3 rounded-xl p-1.5 transition-colors hover:bg-white/5"
+              className="group flex min-w-0 items-center gap-3 rounded-xl p-1.5 transition-colors hover:bg-white/5"
             >
               <TeamBadge
                 shortName={teamAShort}
@@ -190,10 +190,10 @@ export function MatchSummaryPage() {
                 tone="gold"
               />
               <div className="min-w-0 flex-1">
-                <p className="font-display text-xl font-extrabold uppercase leading-tight tracking-wide text-chalk break-words group-hover:text-straw sm:text-3xl">
+                <p className="font-display text-xl font-extrabold uppercase leading-tight tracking-wide text-[#F7F9FF] break-words group-hover:text-[#FFC233] sm:text-3xl">
                   {teamAName}
                 </p>
-                <p className="text-xs font-semibold text-chalk/70">
+                <p className="text-xs font-semibold text-[#F7F9FF]/70">
                   {teamAInfo?.village ?? 'Team A'} •{' '}
                   {teamAInfo ? `${teamAInfo.players.length} Players` : 'Squad'}
                 </p>
@@ -201,16 +201,16 @@ export function MatchSummaryPage() {
             </Link>
 
             <div className="flex items-center justify-center gap-2 sm:flex-col">
-              <span className="h-px flex-1 bg-straw/25 sm:hidden" />
-              <span className="rounded-full bg-gradient-to-br from-ball-red to-[#8f181d] px-3.5 py-1 font-display text-sm font-extrabold uppercase tracking-[0.2em] text-chalk ring-1 ring-straw/40 shadow-md">
+              <span className="h-px flex-1 bg-[#FFC233]/25 sm:hidden" />
+              <span className="rounded-full bg-[#E5332A] px-3.5 py-1 font-display text-sm font-extrabold uppercase tracking-[0.2em] text-[#F7F9FF] ring-1 ring-[#FFC233]/40 shadow-md">
                 VS
               </span>
-              <span className="h-px flex-1 bg-straw/25 sm:hidden" />
+              <span className="h-px flex-1 bg-[#FFC233]/25 sm:hidden" />
             </div>
 
             <Link
               to={`/teams/${teamBId}`}
-              className="group flex items-center gap-3 rounded-xl p-1.5 transition-colors hover:bg-white/5 sm:flex-row-reverse sm:text-right"
+              className="group flex min-w-0 items-center gap-3 rounded-xl p-1.5 transition-colors hover:bg-white/5 sm:flex-row-reverse sm:text-right"
             >
               <TeamBadge
                 shortName={teamBShort}
@@ -219,10 +219,10 @@ export function MatchSummaryPage() {
                 tone="green"
               />
               <div className="min-w-0 flex-1">
-                <p className="font-display text-xl font-extrabold uppercase leading-tight tracking-wide text-chalk break-words group-hover:text-straw sm:text-3xl">
+                <p className="font-display text-xl font-extrabold uppercase leading-tight tracking-wide text-[#F7F9FF] break-words group-hover:text-[#FFC233] sm:text-3xl">
                   {teamBName}
                 </p>
-                <p className="text-xs font-semibold text-chalk/70">
+                <p className="text-xs font-semibold text-[#F7F9FF]/70">
                   {teamBInfo?.village ?? 'Team B'} •{' '}
                   {teamBInfo ? `${teamBInfo.players.length} Players` : 'Squad'}
                 </p>
@@ -235,10 +235,10 @@ export function MatchSummaryPage() {
             <div className="flex-1">
               {countdown.isReady ? (
                 <div className="rounded-2xl border border-ball-red/50 bg-ball-red/20 px-4 py-3.5 backdrop-blur-sm">
-                  <p className="font-display text-lg font-extrabold uppercase tracking-wider text-straw">
+                  <p className="font-display text-lg font-extrabold uppercase tracking-wider text-[#FFC233]">
                     Starting Soon • Awaiting Toss
                   </p>
-                  <p className="text-xs text-chalk/80">
+                  <p className="text-xs text-[#F7F9FF]/80">
                     Scheduled start time reached. Live scoring starts right after the toss.
                   </p>
                 </div>
@@ -247,12 +247,12 @@ export function MatchSummaryPage() {
                   {countdownBlocks.map((block) => (
                     <div
                       key={block.label}
-                      className="flex flex-col items-center rounded-2xl border border-straw/30 bg-[#04140E]/85 py-3 shadow-inner backdrop-blur-sm"
+                      className="flex flex-col items-center rounded-2xl border border-[#FFC233]/30 bg-[#0B1B3A]/85 py-3 shadow-inner backdrop-blur-sm"
                     >
-                      <span className="font-scoreboard text-3xl font-extrabold leading-none text-straw sm:text-4xl">
+                      <span className="font-scoreboard text-3xl font-extrabold leading-none tabular-nums text-[#FFC233] sm:text-4xl">
                         {String(block.value).padStart(2, '0')}
                       </span>
-                      <span className="mt-1 text-[10px] font-bold uppercase tracking-widest text-chalk/65">
+                      <span className="mt-1 text-[10px] font-bold uppercase tracking-widest text-[#F7F9FF]/65">
                         {block.label}
                       </span>
                     </div>
@@ -261,12 +261,12 @@ export function MatchSummaryPage() {
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-chalk/85">
-              <span className="rounded-lg border border-white/15 bg-black/35 px-2.5 py-1.5 font-scoreboard text-straw">
+            <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-[#F7F9FF]/85">
+              <span className="rounded-lg border border-white/15 bg-[#0B1B3A]/80 px-2.5 py-1.5 font-scoreboard text-[#FFC233]">
                 {formattedDate}
                 {formattedTime ? ` • ${formattedTime}` : ''}
               </span>
-              <span className="rounded-lg border border-white/15 bg-black/35 px-2.5 py-1.5 text-chalk/85">
+              <span className="rounded-lg border border-white/15 bg-[#0B1B3A]/80 px-2.5 py-1.5 text-[#F7F9FF]/85">
                 {venue}
               </span>
             </div>
@@ -322,17 +322,17 @@ export function MatchSummaryPage() {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           to={isLive ? '/' : '/schedule'}
-          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-xl border border-deep-green/15 bg-white/90 px-3.5 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider text-deep-green shadow-sm backdrop-blur-md transition-colors hover:border-straw dark:border-straw/25 dark:bg-[#072017]/90 dark:text-straw"
+          className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/15 bg-[#132A55]/95 px-3.5 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider text-[#FFC233] shadow-sm transition-colors hover:border-[#FFC233]"
         >
           ← {isLive ? 'Back to Live Desk' : 'Back to Schedule'}
         </Link>
         <div className="flex flex-wrap items-center gap-2">
           {seasonLabel && (
-            <span className="rounded-lg border border-straw/40 bg-[#072017]/90 px-2.5 py-1 font-display text-xs font-extrabold uppercase tracking-wider text-straw">
+            <span className="rounded-lg border border-[#FFC233]/35 bg-[#132A55]/90 px-2.5 py-1 font-display text-xs font-extrabold uppercase tracking-wider text-[#FFC233]">
               {seasonLabel}
             </span>
           )}
-          <span className="rounded-lg bg-deep-green px-2.5 py-1 font-display text-xs font-extrabold uppercase tracking-wider text-straw dark:bg-straw dark:text-deep-green">
+          <span className="rounded-lg bg-[#FFC233] px-2.5 py-1 font-display text-xs font-extrabold uppercase tracking-wider text-[#0B1B3A]">
             Match {matchNumber}
             {group ? ` • Group ${group}` : ''}
           </span>
@@ -340,33 +340,33 @@ export function MatchSummaryPage() {
       </div>
 
       {/* Match Hero Header */}
-      <section className="stadium-hero-bg pitch-stripes overflow-hidden rounded-3xl border border-straw/40 p-5 text-chalk shadow-xl sm:p-6">
+      <section className="stadium-hero-bg pitch-stripes overflow-hidden rounded-3xl border border-[#FFC233]/35 p-5 text-[#F7F9FF] shadow-xl sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex flex-wrap items-center gap-2">
             {isLive ? (
-              <span className="inline-flex items-center gap-2 rounded-full bg-ball-red px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-chalk shadow-sm">
-                <span className="h-2 w-2 rounded-full bg-chalk animate-pulse" />
+              <span className="inline-flex items-center gap-2 rounded-full bg-[#E5332A] px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-[#F7F9FF] shadow-sm">
+                <span className="h-2 w-2 rounded-full bg-[#F7F9FF] animate-pulse" />
                 Live Match
               </span>
             ) : (
-              <span className="inline-flex items-center gap-2 rounded-full bg-straw px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-deep-green">
+              <span className="inline-flex items-center gap-2 rounded-full bg-[#FFC233] px-3 py-1 text-xs font-extrabold uppercase tracking-wider text-[#0B1B3A]">
                 Completed
               </span>
             )}
-            <span className="text-xs font-semibold text-chalk/80">
+            <span className="text-xs font-semibold text-[#F7F9FF]/80">
               Match {matchNumber}
               {group ? ` • Group ${group}` : ''} • {stage}
             </span>
           </div>
-          <span className="text-xs font-semibold text-chalk/75">{venue}</span>
+          <span className="text-xs font-semibold text-[#F7F9FF]/75">{venue}</span>
         </div>
 
-        <h1 className="mt-3 font-display text-2xl font-extrabold uppercase tracking-wide text-straw sm:text-4xl">
+        <h1 className="mt-3 font-display text-2xl font-extrabold uppercase tracking-wide text-[#FFC233] sm:text-4xl">
           {isLive
             ? `${teamAName} vs ${teamBName}`
             : (result ?? `${teamAName} vs ${teamBName}`)}
         </h1>
-        <p className="mt-1 text-xs font-semibold text-chalk/80">
+        <p className="mt-1 text-xs font-semibold text-[#F7F9FF]/80">
           {teamAName} vs {teamBName}
           {tossWinner
             ? ` • Toss: ${tossWinner} won & chose to ${
@@ -392,10 +392,10 @@ export function MatchSummaryPage() {
               return (
                 <div
                   key={inn.inningsNumber}
-                  className={`flex items-center justify-between rounded-2xl border px-4 py-3.5 ${
+                  className={`flex items-center justify-between gap-3 rounded-2xl border px-4 py-3.5 ${
                     isWinner
-                      ? 'border-straw/50 bg-straw/15'
-                      : 'border-chalk/15 bg-black/25'
+                      ? 'border-[#FFC233]/55 bg-[#FFC233]/15'
+                      : 'border-white/15 bg-[#0B1B3A]/75'
                   }`}
                 >
                   <div className="flex min-w-0 items-center gap-3">
@@ -406,20 +406,20 @@ export function MatchSummaryPage() {
                       tone={isWinner ? 'gold' : 'ghost'}
                     />
                     <div className="min-w-0">
-                      <p className="truncate font-display text-lg font-extrabold uppercase tracking-wide text-chalk">
+                      <p className="truncate font-display text-lg font-extrabold uppercase tracking-wide text-[#F7F9FF]">
                         {inn.battingTeamName}
                       </p>
-                      <p className="text-[11px] font-semibold uppercase tracking-wider text-chalk/70">
+                      <p className="text-[11px] font-semibold uppercase tracking-wider text-[#F7F9FF]/70">
                         {inn.inningsNumber === 1 ? '1st Innings' : '2nd Innings'}{' '}
                         • RR {rrDisplay}
                       </p>
                     </div>
                   </div>
                   <div className="shrink-0 text-right">
-                    <p className="font-scoreboard text-2xl font-extrabold text-chalk">
+                    <p className="font-scoreboard text-2xl font-extrabold tabular-nums text-[#F7F9FF]">
                       {inn.runs}/{inn.wickets}
                     </p>
-                    <p className="font-scoreboard text-xs font-semibold text-straw">
+                    <p className="font-scoreboard text-xs font-semibold tabular-nums text-[#FFC233]">
                       ({oversDisplay} ov)
                     </p>
                   </div>
@@ -458,7 +458,7 @@ export function MatchSummaryPage() {
           {isLive && (
             <Link
               to="/"
-              className="inline-flex min-h-[38px] items-center rounded-xl bg-straw px-4 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider text-deep-green shadow-sm transition-opacity hover:opacity-90"
+              className="inline-flex min-h-[44px] items-center rounded-xl bg-[#FFC233] px-4 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider text-[#0B1B3A] shadow-sm transition-opacity hover:opacity-90"
             >
               Open Live Scoreboard →
             </Link>
@@ -476,7 +476,7 @@ export function MatchSummaryPage() {
             key={tab.id}
             type="button"
             onClick={() => scrollToSection(tab.id)}
-            className="shrink-0 rounded-full border border-deep-green/15 bg-white/95 px-4 py-2 font-display text-xs font-extrabold uppercase tracking-wider text-deep-green shadow-sm backdrop-blur-md transition-colors hover:border-straw hover:bg-straw/15 dark:border-straw/25 dark:bg-[#072017]/95 dark:text-straw dark:hover:bg-straw/15"
+            className="min-h-[44px] shrink-0 rounded-full border border-white/15 bg-[#132A55]/95 px-4 py-2 font-display text-xs font-extrabold uppercase tracking-wider text-[#FFC233] shadow-sm transition-colors hover:border-[#FFC233]"
           >
             {tab.label}
           </button>
@@ -494,66 +494,66 @@ export function MatchSummaryPage() {
 
       {/* Overall Match Data Breakdown (Stored Completed Summary Totals) */}
       {summary && (
-        <section className="rounded-2xl border border-deep-green/15 bg-white/95 p-4 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/95 sm:p-5">
+        <section className="rounded-2xl border border-white/15 bg-[#132A55]/95 p-4 shadow-lg sm:p-5">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p className="font-display text-xs font-bold uppercase tracking-[0.2em] text-ball-red dark:text-straw">
+              <p className="font-display text-xs font-bold uppercase tracking-[0.2em] text-[#FFC233]">
                 Aggregate Match Figures
               </p>
-              <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
+              <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-[#F7F9FF]">
                 Overall Match Data
               </h2>
             </div>
-            <span className="rounded-full border border-deep-green/15 bg-deep-green/5 px-3 py-1 font-scoreboard text-xs font-bold uppercase tracking-wider text-deep-green/80 dark:border-straw/25 dark:bg-black/30 dark:text-straw">
+            <span className="rounded-full border border-[#FFC233]/30 bg-[#0B1B3A] px-3 py-1 font-scoreboard text-xs font-bold uppercase tracking-wider tabular-nums text-[#FFC233]">
               {summary.ballByBallCount} deliveries logged
             </span>
           </div>
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <div className="rounded-xl border border-deep-green/10 bg-chalk/70 p-3 dark:border-straw/15 dark:bg-black/25">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-deep-green/65 dark:text-chalk/65">
+            <div className="min-w-0 rounded-xl border border-white/12 bg-[#0B1B3A]/80 p-3">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#F7F9FF]/65">
                 Total Runs
               </p>
-              <p className="mt-1 font-scoreboard text-2xl font-extrabold text-deep-green dark:text-straw">
+              <p className="mt-1 font-scoreboard text-2xl font-extrabold tabular-nums text-[#FFC233]">
                 {summary.totals.totalRuns}
               </p>
-              <p className="text-[11px] text-deep-green/65 dark:text-chalk/65">
+              <p className="text-[11px] text-[#F7F9FF]/65">
                 Bat: {summary.totals.totalBatterRuns}
               </p>
             </div>
 
-            <div className="rounded-xl border border-deep-green/10 bg-chalk/70 p-3 dark:border-straw/15 dark:bg-black/25">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-deep-green/65 dark:text-chalk/65">
+            <div className="min-w-0 rounded-xl border border-white/12 bg-[#0B1B3A]/80 p-3">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#F7F9FF]/65">
                 Total Wickets
               </p>
-              <p className="mt-1 font-scoreboard text-2xl font-extrabold text-ball-red dark:text-straw">
+              <p className="mt-1 font-scoreboard text-2xl font-extrabold tabular-nums text-[#FCA5A5]">
                 {summary.totals.totalWickets}
               </p>
-              <p className="text-[11px] text-deep-green/65 dark:text-chalk/65">
+              <p className="text-[11px] text-[#F7F9FF]/65">
                 {formatOvers(summary.totals.totalBalls)} total ov
               </p>
             </div>
 
-            <div className="rounded-xl border border-deep-green/10 bg-chalk/70 p-3 dark:border-straw/15 dark:bg-black/25">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-deep-green/65 dark:text-chalk/65">
+            <div className="min-w-0 rounded-xl border border-white/12 bg-[#0B1B3A]/80 p-3">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#F7F9FF]/65">
                 Fours &amp; Sixes
               </p>
-              <p className="mt-1 font-scoreboard text-2xl font-extrabold text-deep-green dark:text-straw">
+              <p className="mt-1 font-scoreboard text-2xl font-extrabold tabular-nums text-[#FFC233]">
                 {summary.totals.totalFours} / {summary.totals.totalSixes}
               </p>
-              <p className="text-[11px] text-deep-green/65 dark:text-chalk/65">
+              <p className="text-[11px] text-[#F7F9FF]/65">
                 4s • 6s
               </p>
             </div>
 
-            <div className="rounded-xl border border-deep-green/10 bg-chalk/70 p-3 dark:border-straw/15 dark:bg-black/25">
-              <p className="text-[11px] font-bold uppercase tracking-wider text-deep-green/65 dark:text-chalk/65">
+            <div className="min-w-0 rounded-xl border border-white/12 bg-[#0B1B3A]/80 p-3">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#F7F9FF]/65">
                 Extras Breakdown
               </p>
-              <p className="mt-1 font-scoreboard text-2xl font-extrabold text-deep-green dark:text-straw">
+              <p className="mt-1 font-scoreboard text-2xl font-extrabold tabular-nums text-[#FFC233]">
                 {summary.totals.totalExtras}
               </p>
-              <p className="text-[11px] text-deep-green/65 dark:text-chalk/65">
+              <p className="text-[11px] text-[#F7F9FF]/65">
                 wd {summary.totals.extrasBreakdown.wides}, nb{' '}
                 {summary.totals.extrasBreakdown.noBalls}, b{' '}
                 {summary.totals.extrasBreakdown.byes}, lb{' '}

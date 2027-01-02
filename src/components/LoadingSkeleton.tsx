@@ -1,45 +1,102 @@
+import { useEffect, useState } from 'react';
+
 export function LoadingSkeleton({ lines = 4 }: { lines?: number }) {
+  const [wakingUp, setWakingUp] = useState(false);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setWakingUp(true), 2200);
+    return () => window.clearTimeout(timer);
+  }, []);
+
   return (
     <div
+      className="space-y-3"
       role="status"
-      aria-label="Loading tournament data"
-      className="space-y-5 animate-pulse"
+      aria-live="polite"
+      aria-label={
+        wakingUp ? 'Server is waking up, retrying' : 'Loading content'
+      }
     >
-      <div className="h-44 rounded-2xl bg-deep-green/15 dark:bg-straw/10" />
-      <div className="grid gap-3.5 sm:grid-cols-2">
-        {Array.from({ length: lines }).map((_, idx) => (
-          <div
-            key={idx}
-            className="h-24 rounded-2xl bg-deep-green/10 dark:bg-white/10"
+      {wakingUp && (
+        <div className="flex items-center gap-3 rounded-2xl border border-[#FFC233]/35 bg-[#132A55]/95 px-4 py-3 text-sm text-[#F7F9FF] shadow-lg">
+          <span
+            className="h-2.5 w-2.5 shrink-0 animate-pulse rounded-full bg-[#FFC233]"
+            aria-hidden="true"
           />
-        ))}
-      </div>
+          <div className="min-w-0">
+            <p className="font-display text-sm font-extrabold uppercase tracking-wider text-[#FFC233]">
+              Server is waking up, retrying…
+            </p>
+            <p className="text-xs text-[#F7F9FF]/75">
+              Cold start takes a few seconds. Data will load automatically.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {Array.from({ length: lines }).map((_, idx) => (
+        <div
+          key={idx}
+          className="animate-pulse rounded-2xl border border-white/10 bg-[#132A55]/85 p-4 shadow-md"
+        >
+          <div className="flex items-center justify-between gap-3">
+            <div className="h-3.5 w-28 rounded bg-white/15" />
+            <div className="h-3.5 w-16 rounded bg-[#FFC233]/25" />
+          </div>
+          <div className="mt-3 h-5 w-3/4 rounded bg-white/12" />
+          <div className="mt-2 h-3.5 w-1/2 rounded bg-white/10" />
+        </div>
+      ))}
+      <span className="sr-only">Loading...</span>
     </div>
   );
 }
 
-export function DataErrorBanner({ message }: { message: string }) {
+export function DataErrorBanner({
+  message,
+  onRetry,
+}: {
+  message: string;
+  onRetry?: () => void;
+}) {
+  const handleRetry = () => {
+    if (onRetry) {
+      onRetry();
+    } else {
+      window.location.reload();
+    }
+  };
+
   return (
     <div
       role="alert"
-      className="rounded-2xl border border-ball-red/40 bg-ball-red/10 p-5 text-deep-green shadow-sm dark:bg-ball-red/15 dark:text-chalk"
+      className="flex flex-col justify-between gap-3 rounded-2xl border border-[#E5332A]/45 bg-[#132A55]/95 p-4 text-sm text-[#F7F9FF] shadow-lg sm:flex-row sm:items-center"
     >
-      <div className="flex items-start gap-3">
-        <span
-          className="mt-0.5 inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-ball-red text-sm font-extrabold text-chalk"
-          aria-hidden="true"
-        >
-          !
-        </span>
-        <div>
-          <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-ball-red dark:text-straw">
-            Unable to Load Data
-          </h2>
-          <p className="mt-1 text-sm text-deep-green/85 dark:text-chalk/85">
-            {message}
+      <div className="min-w-0 space-y-1">
+        <div className="flex items-center gap-2">
+          <span
+            className="inline-flex h-2.5 w-2.5 shrink-0 rounded-full bg-[#E5332A]"
+            aria-hidden="true"
+          />
+          <p className="font-display text-base font-extrabold uppercase tracking-wider text-[#FFC233]">
+            Unable to load data
           </p>
         </div>
+        <p className="break-words text-xs font-medium text-[#F7F9FF]/85">
+          {message}
+        </p>
+        <p className="text-xs text-[#F7F9FF]/65">
+          Server is waking up, retrying automatically — or tap Retry below.
+        </p>
       </div>
+
+      <button
+        type="button"
+        onClick={handleRetry}
+        className="inline-flex min-h-[44px] shrink-0 items-center justify-center rounded-xl bg-[#FFC233] px-4 py-2 font-display text-sm font-extrabold uppercase tracking-wider text-[#0B1B3A] shadow transition-transform active:scale-95 hover:bg-[#FFD166]"
+      >
+        Retry
+      </button>
     </div>
   );
 }

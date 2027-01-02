@@ -114,17 +114,17 @@ export function SchedulePage() {
   return (
     <div className="space-y-5 sm:space-y-6">
       {/* Broadcast Fixture Hero Banner */}
-      <section className="stadium-hero-bg pitch-stripes relative overflow-hidden rounded-2xl border border-straw/30 p-4 text-chalk shadow-xl shadow-black/25 sm:p-6">
+      <section className="stadium-hero-bg pitch-stripes relative overflow-hidden rounded-2xl border border-[#FFC233]/30 p-4 text-[#F7F9FF] shadow-xl shadow-black/25 sm:p-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-straw/35 bg-black/30 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-[0.18em] text-straw backdrop-blur-sm">
-              <span className="h-1.5 w-1.5 rounded-full bg-straw" aria-hidden="true" />
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#FFC233]/35 bg-[#0B1B3A]/75 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#FFC233] backdrop-blur-sm">
+              <span className="h-1.5 w-1.5 rounded-full bg-[#FFC233]" aria-hidden="true" />
               Tournament Fixtures
             </div>
-            <h1 className="mt-2 font-display text-3xl font-extrabold uppercase tracking-wide text-chalk sm:text-5xl">
+            <h1 className="mt-2 font-display text-3xl font-extrabold uppercase tracking-wide text-[#F7F9FF] sm:text-5xl">
               Schedule
             </h1>
-            <p className="mt-0.5 text-xs text-chalk/80 sm:text-sm">
+            <p className="mt-0.5 text-xs text-[#F7F9FF]/80 sm:text-sm">
               DVPPL Cricket T10 matchdays, live clashes, and results
             </p>
           </div>
@@ -132,15 +132,15 @@ export function SchedulePage() {
           {/* Mobile & Desktop Quick Match Tally */}
           <div className="grid grid-cols-3 gap-2 sm:flex sm:items-center">
             <div className="rounded-xl border border-white/15 bg-black/30 px-3 py-2 text-center backdrop-blur-sm">
-              <span className="block font-scoreboard text-xl font-extrabold leading-none text-straw sm:text-2xl">
+              <span className="block font-scoreboard text-xl font-extrabold leading-none tabular-nums text-[#FFC233] sm:text-2xl">
                 {counts.all}
               </span>
-              <span className="mt-0.5 block font-display text-[10px] font-bold uppercase tracking-widest text-chalk/70">
+              <span className="mt-0.5 block font-display text-[10px] font-bold uppercase tracking-widest text-[#F7F9FF]/70">
                 Fixtures
               </span>
             </div>
             <div className="rounded-xl border border-white/15 bg-black/30 px-3 py-2 text-center backdrop-blur-sm">
-              <span className="flex items-center justify-center gap-1 font-scoreboard text-xl font-extrabold leading-none text-chalk sm:text-2xl">
+              <span className="flex items-center justify-center gap-1 font-scoreboard text-xl font-extrabold leading-none tabular-nums text-[#F7F9FF] sm:text-2xl">
                 {counts.live > 0 && (
                   <span
                     className="h-2 w-2 rounded-full bg-ball-red animate-pulse"
@@ -149,15 +149,15 @@ export function SchedulePage() {
                 )}
                 {counts.live}
               </span>
-              <span className="mt-0.5 block font-display text-[10px] font-bold uppercase tracking-widest text-chalk/70">
+              <span className="mt-0.5 block font-display text-[10px] font-bold uppercase tracking-widest text-[#F7F9FF]/70">
                 Live
               </span>
             </div>
             <div className="rounded-xl border border-white/15 bg-black/30 px-3 py-2 text-center backdrop-blur-sm">
-              <span className="block font-scoreboard text-xl font-extrabold leading-none text-chalk sm:text-2xl">
+              <span className="block font-scoreboard text-xl font-extrabold leading-none tabular-nums text-[#F7F9FF] sm:text-2xl">
                 {counts.upcoming}
               </span>
-              <span className="mt-0.5 block font-display text-[10px] font-bold uppercase tracking-widest text-chalk/70">
+              <span className="mt-0.5 block font-display text-[10px] font-bold uppercase tracking-widest text-[#F7F9FF]/70">
                 Upcoming
               </span>
             </div>
@@ -168,7 +168,7 @@ export function SchedulePage() {
       {/* Mobile-First Segmented Filter Bar + Horizontal Season Strip */}
       <div className="space-y-2.5">
         <div
-          className="grid grid-cols-4 gap-1 rounded-2xl border border-deep-green/15 bg-white/95 p-1 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/95 sm:inline-grid sm:w-auto sm:gap-1.5"
+          className="grid grid-cols-4 gap-1 rounded-2xl border border-white/15 bg-[#132A55]/95 p-1 shadow-md backdrop-blur-md sm:inline-grid sm:w-auto sm:gap-1.5"
           role="group"
           aria-label="Filter matches by status"
         >
@@ -182,14 +182,14 @@ export function SchedulePage() {
                 onClick={() => setFilter(option.value)}
                 className={`relative flex min-h-[44px] items-center justify-center gap-1 rounded-xl px-1 py-2 font-display text-[11px] font-extrabold uppercase tracking-wide transition-colors sm:px-4 sm:text-sm sm:tracking-wider sm:gap-1.5 ${
                   active
-                    ? 'text-straw dark:text-deep-green'
-                    : 'text-deep-green/75 hover:text-deep-green dark:text-chalk/80 dark:hover:text-chalk'
+                    ? 'text-[#0B1B3A]'
+                    : 'text-[#F7F9FF]/75 hover:text-[#F7F9FF]'
                 }`}
               >
                 {active && (
                   <motion.span
                     layoutId="schedule-filter-pill"
-                    className="absolute inset-0 rounded-xl bg-deep-green shadow-sm dark:bg-straw"
+                    className="absolute inset-0 rounded-xl bg-[#FFC233] shadow-sm"
                     transition={
                       prefersReducedMotion
                         ? { duration: 0.1 }
@@ -207,8 +207,8 @@ export function SchedulePage() {
                 <span
                   className={`relative z-10 shrink-0 rounded-full px-1.5 py-0.5 font-scoreboard text-[10px] leading-none sm:text-[11px] ${
                     active
-                      ? 'bg-white/15 text-straw dark:bg-deep-green/15 dark:text-deep-green'
-                      : 'bg-deep-green/10 text-deep-green/70 dark:bg-black/35 dark:text-chalk/70'
+                      ? 'bg-[#0B1B3A]/20 text-[#0B1B3A]'
+                      : 'bg-[#0B1B3A]/60 text-[#FFC233]'
                   }`}
                 >
                   {count}
@@ -227,10 +227,10 @@ export function SchedulePage() {
             <button
               type="button"
               onClick={() => setSeasonFilter('all')}
-              className={`min-h-[36px] shrink-0 rounded-xl px-3.5 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
+              className={`min-h-[44px] shrink-0 rounded-xl px-3.5 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
                 seasonFilter === 'all'
-                  ? 'bg-straw text-deep-green shadow-sm'
-                  : 'border border-deep-green/15 bg-white/90 text-deep-green/75 hover:border-deep-green/35 dark:border-straw/25 dark:bg-[#072017]/90 dark:text-chalk/80'
+                  ? 'bg-[#FFC233] text-[#0B1B3A] shadow-sm'
+                  : 'border border-white/15 bg-[#132A55]/90 text-[#F7F9FF]/80 hover:border-[#FFC233]/40'
               }`}
             >
               All Seasons
@@ -242,10 +242,10 @@ export function SchedulePage() {
                   key={s.id}
                   type="button"
                   onClick={() => setSeasonFilter(s.id)}
-                  className={`min-h-[36px] shrink-0 rounded-xl px-3.5 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
+                  className={`min-h-[44px] shrink-0 rounded-xl px-3.5 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
                     active
-                      ? 'bg-straw text-deep-green shadow-sm'
-                      : 'border border-deep-green/15 bg-white/90 text-deep-green/75 hover:border-deep-green/35 dark:border-straw/25 dark:bg-[#072017]/90 dark:text-chalk/80'
+                      ? 'bg-[#FFC233] text-[#0B1B3A] shadow-sm'
+                      : 'border border-white/15 bg-[#132A55]/90 text-[#F7F9FF]/80 hover:border-[#FFC233]/40'
                   }`}
                 >
                   {s.name} ({s.year})
@@ -264,10 +264,10 @@ export function SchedulePage() {
             <button
               type="button"
               onClick={() => setGroupFilter('all')}
-              className={`min-h-[36px] shrink-0 rounded-xl px-3.5 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
+              className={`min-h-[44px] shrink-0 rounded-xl px-3.5 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
                 groupFilter === 'all'
-                  ? 'bg-deep-green text-straw shadow-sm dark:bg-straw dark:text-deep-green'
-                  : 'border border-deep-green/15 bg-white/90 text-deep-green/75 hover:border-deep-green/35 dark:border-straw/25 dark:bg-[#072017]/90 dark:text-chalk/80'
+                  ? 'bg-[#FFC233] text-[#0B1B3A] shadow-sm'
+                  : 'border border-white/15 bg-[#132A55]/90 text-[#F7F9FF]/80 hover:border-[#FFC233]/40'
               }`}
             >
               All Groups
@@ -279,10 +279,10 @@ export function SchedulePage() {
                   key={g}
                   type="button"
                   onClick={() => setGroupFilter(g)}
-                  className={`min-h-[36px] shrink-0 rounded-xl px-3.5 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
+                  className={`min-h-[44px] shrink-0 rounded-xl px-3.5 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
                     active
-                      ? 'bg-deep-green text-straw shadow-sm dark:bg-straw dark:text-deep-green'
-                      : 'border border-deep-green/15 bg-white/90 text-deep-green/75 hover:border-deep-green/35 dark:border-straw/25 dark:bg-[#072017]/90 dark:text-chalk/80'
+                      ? 'bg-[#FFC233] text-[#0B1B3A] shadow-sm'
+                      : 'border border-white/15 bg-[#132A55]/90 text-[#F7F9FF]/80 hover:border-[#FFC233]/40'
                   }`}
                 >
                   Group {g}
@@ -302,7 +302,7 @@ export function SchedulePage() {
               <button
                 type="button"
                 onClick={() => setFilter('all')}
-                className="min-h-[42px] rounded-xl bg-deep-green px-5 py-2 font-display text-sm font-bold uppercase tracking-wider text-straw dark:bg-straw dark:text-deep-green"
+                className="min-h-[44px] rounded-xl bg-[#FFC233] px-5 py-2 font-display text-sm font-bold uppercase tracking-wider text-[#0B1B3A] shadow"
               >
                 Show All Matches
               </button>
@@ -314,17 +314,17 @@ export function SchedulePage() {
           {groupedByDate.map((group) => (
             <section key={group.key} className="space-y-3">
               {/* Matchday Header Bar */}
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-deep-green/15 bg-white/90 px-3.5 py-2.5 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/90">
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-white/15 bg-[#132A55]/90 px-3.5 py-2.5 shadow-sm">
                 <div className="flex min-w-0 items-center gap-2.5">
                   <span
-                    className="h-6 w-1 shrink-0 rounded-full bg-ball-red dark:bg-straw"
+                    className="h-6 w-1 shrink-0 rounded-full bg-[#FFC233]"
                     aria-hidden="true"
                   />
-                  <h2 className="truncate font-display text-lg font-extrabold uppercase tracking-wider text-deep-green dark:text-chalk sm:text-xl">
+                  <h2 className="truncate font-display text-lg font-extrabold uppercase tracking-wider text-[#F7F9FF] sm:text-xl">
                     {group.heading}
                   </h2>
                 </div>
-                <span className="shrink-0 rounded-full border border-deep-green/15 bg-deep-green/5 px-2.5 py-0.5 font-scoreboard text-xs font-bold uppercase tracking-wider text-deep-green dark:border-straw/25 dark:bg-black/35 dark:text-straw">
+                <span className="shrink-0 rounded-full border border-[#FFC233]/30 bg-[#0B1B3A] px-2.5 py-0.5 font-scoreboard text-xs font-bold uppercase tracking-wider tabular-nums text-[#FFC233]">
                   {group.matches.length} match
                   {group.matches.length === 1 ? '' : 'es'}
                 </span>

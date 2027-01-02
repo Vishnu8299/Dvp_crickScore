@@ -15,11 +15,11 @@ const SIZE_CLASSES: Record<NonNullable<TeamBadgeProps['size']>, string> = {
 
 const TONE_CLASSES: Record<NonNullable<TeamBadgeProps['tone']>, string> = {
   green:
-    'bg-deep-green text-straw ring-1 ring-straw/30 dark:bg-[#071F17] dark:text-straw dark:ring-straw/40',
-  gold: 'bg-straw text-deep-green ring-1 ring-deep-green/20',
-  red: 'bg-ball-red text-chalk ring-1 ring-straw/40',
+    'bg-[#0B1B3A] text-[#FFC233] ring-1 ring-[#FFC233]/40',
+  gold: 'bg-[#FFC233] text-[#0B1B3A] ring-1 ring-[#FFC233]/60',
+  red: 'bg-[#E5332A] text-[#F7F9FF] ring-1 ring-[#FFC233]/45',
   ghost:
-    'bg-white/10 text-chalk ring-1 ring-chalk/25 backdrop-blur-sm',
+    'bg-white/10 text-[#F7F9FF] ring-1 ring-white/25 backdrop-blur-sm',
 };
 
 export function TeamBadge({

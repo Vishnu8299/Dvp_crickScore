@@ -44,7 +44,7 @@ export function TeamDetailPage() {
       <div className="space-y-4">
         <Link
           to="/teams"
-          className="inline-flex items-center gap-1.5 font-display text-sm font-bold uppercase tracking-wider text-deep-green hover:text-ball-red dark:text-straw dark:hover:text-chalk"
+          className="inline-flex min-h-[44px] items-center gap-1.5 font-display text-sm font-bold uppercase tracking-wider text-[#FFC233] hover:text-[#F7F9FF]"
         >
           ← Back to Teams
         </Link>
@@ -55,7 +55,7 @@ export function TeamDetailPage() {
           action={
             <Link
               to="/teams"
-              className="inline-flex rounded-xl bg-deep-green px-4 py-2 font-display text-sm font-bold uppercase tracking-wider text-straw dark:bg-straw dark:text-deep-green"
+              className="inline-flex min-h-[44px] items-center rounded-xl bg-[#FFC233] px-4 py-2 font-display text-sm font-bold uppercase tracking-wider text-[#0B1B3A]"
             >
               View All Teams
             </Link>
@@ -73,7 +73,7 @@ export function TeamDetailPage() {
 
   const completedMatches = matches.filter((m) => m.status === 'completed');
   const upcomingOrLive = matches.filter((m) => m.status !== 'completed');
-  const clubColor = team.color || '#0B3D2E';
+  const clubColor = team.color || '#1FA66A';
   const captain = players.find((p) => p.isCaptain);
   const viceCaptain = players.find((p) => p.isViceCaptain);
 
@@ -81,13 +81,13 @@ export function TeamDetailPage() {
     <div className="space-y-5 sm:space-y-6">
       <Link
         to="/teams"
-        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-xl border border-deep-green/15 bg-white/90 px-3 py-1 font-display text-xs font-extrabold uppercase tracking-wider text-deep-green shadow-sm backdrop-blur-md transition-colors hover:border-straw hover:text-ball-red dark:border-straw/25 dark:bg-[#072017]/90 dark:text-straw dark:hover:text-chalk"
+        className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/15 bg-[#132A55]/90 px-3.5 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider text-[#FFC233] shadow-sm transition-colors hover:border-[#FFC233]"
       >
         ← Back to Teams
       </Link>
 
       {/* Team Hero Profile */}
-      <section className="stadium-hero-bg pitch-stripes overflow-hidden rounded-3xl border border-straw/35 text-chalk shadow-xl">
+      <section className="stadium-hero-bg pitch-stripes overflow-hidden rounded-3xl border border-[#FFC233]/35 text-[#F7F9FF] shadow-xl">
         <div
           aria-hidden="true"
           className="h-2 w-full"
@@ -103,19 +103,19 @@ export function TeamDetailPage() {
             />
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded bg-white/15 px-2 py-0.5 font-display text-[11px] font-bold uppercase tracking-wider text-straw">
+                <span className="rounded bg-white/15 px-2 py-0.5 font-display text-[11px] font-bold uppercase tracking-wider text-[#FFC233]">
                   {team.village}
                 </span>
                 {standing?.rank && played > 0 && (
-                  <span className="rounded bg-straw px-2 py-0.5 font-scoreboard text-[11px] font-extrabold uppercase tracking-wider text-deep-green">
+                  <span className="rounded bg-[#FFC233] px-2 py-0.5 font-scoreboard text-[11px] font-extrabold uppercase tracking-wider tabular-nums text-[#0B1B3A]">
                     Rank #{standing.rank}
                   </span>
                 )}
               </div>
-              <h1 className="mt-1 font-display text-3xl font-extrabold uppercase leading-tight tracking-wide text-chalk break-words sm:text-5xl">
+              <h1 className="mt-1 font-display text-3xl font-extrabold uppercase leading-tight tracking-wide text-[#F7F9FF] break-words sm:text-5xl">
                 {team.name}
               </h1>
-              <p className="mt-0.5 text-xs font-medium text-chalk/80">
+              <p className="mt-0.5 text-xs font-medium text-[#F7F9FF]/80">
                 {players.length} Squad Players
                 {captain ? ` • Captain: ${captain.name}` : ''}
                 {viceCaptain && viceCaptain.id !== captain?.id
@@ -125,25 +125,25 @@ export function TeamDetailPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-5 gap-1.5 rounded-2xl border border-chalk/20 bg-black/30 px-2.5 py-2.5 text-center backdrop-blur-sm sm:gap-4 sm:px-5 sm:py-3">
+          <div className="grid grid-cols-5 gap-1 rounded-2xl border border-white/15 bg-[#0B1B3A]/75 px-2 py-2.5 text-center backdrop-blur-sm sm:gap-4 sm:px-5 sm:py-3">
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-chalk/60">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-[#F7F9FF]/65">
                 P
               </p>
-              <p className="font-scoreboard text-xl font-extrabold text-chalk sm:text-2xl">
+              <p className="font-scoreboard text-xl font-extrabold tabular-nums text-[#F7F9FF] sm:text-2xl">
                 {played}
               </p>
             </div>
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-chalk/60">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-[#F7F9FF]/65">
                 W
               </p>
-              <p className="font-scoreboard text-xl font-extrabold text-straw sm:text-2xl">
+              <p className="font-scoreboard text-xl font-extrabold tabular-nums text-[#FFC233] sm:text-2xl">
                 {won}
               </p>
             </div>
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-chalk/60">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-[#F7F9FF]/65">
                 L
               </p>
               <p className="font-scoreboard text-xl font-extrabold text-ball-red sm:text-2xl">
@@ -151,18 +151,18 @@ export function TeamDetailPage() {
               </p>
             </div>
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-chalk/60">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-[#F7F9FF]/65">
                 NRR
               </p>
-              <p className="whitespace-nowrap font-scoreboard text-sm font-extrabold text-chalk sm:text-xl">
+              <p className="whitespace-nowrap font-scoreboard text-sm font-extrabold tabular-nums text-[#F7F9FF] sm:text-xl">
                 {nrr}
               </p>
             </div>
             <div>
-              <p className="text-[10px] font-bold uppercase tracking-widest text-chalk/60">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-[#F7F9FF]/65">
                 Pts
               </p>
-              <p className="font-scoreboard text-xl font-extrabold text-straw sm:text-2xl">
+              <p className="font-scoreboard text-xl font-extrabold tabular-nums text-[#FFC233] sm:text-2xl">
                 {points}
               </p>
             </div>
@@ -172,22 +172,22 @@ export function TeamDetailPage() {
 
       <div className="grid gap-5 lg:grid-cols-12">
         {/* Squad List */}
-        <section className="overflow-hidden rounded-2xl border border-deep-green/15 bg-white/95 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/95 lg:col-span-6">
-          <div className="flex items-center justify-between border-b border-deep-green/10 px-4 py-3.5 dark:border-straw/15">
-            <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
+        <section className="overflow-hidden rounded-2xl border border-white/15 bg-[#132A55]/95 shadow-lg lg:col-span-6">
+          <div className="flex items-center justify-between border-b border-white/10 px-4 py-3.5">
+            <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-[#F7F9FF]">
               Squad
             </h2>
-            <span className="rounded-full bg-deep-green/10 px-2.5 py-0.5 font-scoreboard text-xs font-bold uppercase tracking-wider text-deep-green dark:bg-black/25 dark:text-straw">
+            <span className="rounded-full bg-[#0B1B3A] px-2.5 py-0.5 font-scoreboard text-xs font-bold uppercase tracking-wider tabular-nums text-[#FFC233]">
               {players.length} Players
             </span>
           </div>
 
           {players.length === 0 ? (
-            <div className="p-6 text-sm text-deep-green/65 dark:text-chalk/65">
+            <div className="p-6 text-sm text-[#F7F9FF]/65">
               No players registered in this squad yet.
             </div>
           ) : (
-            <ul className="divide-y divide-deep-green/10 dark:divide-straw/10">
+            <ul className="divide-y divide-white/10">
               {players.map((player, index) => (
                 <PlayerCard
                   key={player.id}
@@ -202,22 +202,22 @@ export function TeamDetailPage() {
 
         {/* Results & Upcoming Fixtures */}
         <div className="space-y-5 lg:col-span-6">
-          <section className="overflow-hidden rounded-2xl border border-deep-green/15 bg-white/95 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/95">
-            <div className="flex items-center justify-between border-b border-deep-green/10 px-4 py-3.5 dark:border-straw/15">
-              <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
+          <section className="overflow-hidden rounded-2xl border border-white/15 bg-[#132A55]/95 shadow-lg">
+            <div className="flex items-center justify-between border-b border-white/10 px-4 py-3.5">
+              <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-[#F7F9FF]">
                 Match Results
               </h2>
-              <span className="font-scoreboard text-xs font-bold uppercase tracking-wider text-deep-green/60 dark:text-chalk/60">
+              <span className="font-scoreboard text-xs font-bold uppercase tracking-wider tabular-nums text-[#F7F9FF]/65">
                 {completedMatches.length} played
               </span>
             </div>
 
             {completedMatches.length === 0 ? (
-              <div className="px-4 py-6 text-sm text-deep-green/70 dark:text-chalk/70">
+              <div className="px-4 py-6 text-sm text-[#F7F9FF]/70">
                 No completed matches for {team.name} yet.
               </div>
             ) : (
-              <ul className="divide-y divide-deep-green/10 dark:divide-straw/10">
+              <ul className="divide-y divide-white/10">
                 {completedMatches.map((match) => {
                   const isTeamA = match.teamAId === team.id;
                   const opponentName = isTeamA
@@ -242,7 +242,7 @@ export function TeamDetailPage() {
                             name={opponentName}
                             size="xs"
                           />
-                          <span className="truncate font-display text-lg font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
+                          <span className="truncate font-display text-lg font-extrabold uppercase tracking-wide text-[#F7F9FF]">
                             vs {opponentName}
                           </span>
                         </div>
@@ -251,8 +251,8 @@ export function TeamDetailPage() {
                         />
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-2 rounded-xl bg-chalk px-3 py-2 text-xs text-deep-green/85 dark:bg-[#071F17] dark:text-chalk/85">
-                        <span className="font-scoreboard text-sm font-extrabold text-deep-green dark:text-straw">
+                      <div className="flex flex-wrap items-center gap-2 rounded-xl bg-[#0B1B3A]/75 px-3 py-2 text-xs text-[#F7F9FF]/85">
+                        <span className="font-scoreboard text-sm font-extrabold tabular-nums text-[#FFC233]">
                           {team.shortName} {ownScore}
                         </span>
                         <span aria-hidden="true" className="opacity-45">
@@ -265,7 +265,7 @@ export function TeamDetailPage() {
 
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         {match.result ? (
-                          <p className="text-xs font-semibold text-deep-green/70 dark:text-chalk/70">
+                          <p className="text-xs font-semibold text-[#F7F9FF]/70">
                             {match.result}
                           </p>
                         ) : (
@@ -273,7 +273,7 @@ export function TeamDetailPage() {
                         )}
                         <Link
                           to={`/matches/${match.id}`}
-                          className="font-display text-xs font-extrabold uppercase tracking-wider text-ball-red hover:underline dark:text-straw"
+                          className="inline-flex min-h-[36px] items-center font-display text-xs font-extrabold uppercase tracking-wider text-[#FFC233] hover:underline"
                         >
                           Scorecard →
                         </Link>
@@ -287,7 +287,7 @@ export function TeamDetailPage() {
 
           {upcomingOrLive.length > 0 && (
             <section className="space-y-3">
-              <h2 className="font-display text-xl font-extrabold uppercase tracking-wider text-deep-green dark:text-straw">
+              <h2 className="font-display text-xl font-extrabold uppercase tracking-wider text-[#FFC233]">
                 Upcoming &amp; Live Fixtures
               </h2>
               <div className="space-y-3">

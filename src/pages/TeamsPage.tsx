@@ -79,46 +79,46 @@ export function TeamsPage() {
   return (
     <div className="space-y-5 sm:space-y-6">
       {/* Broadcast Franchises Hero */}
-      <section className="stadium-hero-bg pitch-stripes shimmer-sweep relative overflow-hidden rounded-2xl border border-straw/35 p-4 text-chalk shadow-xl shadow-black/25 sm:p-6">
+      <section className="stadium-hero-bg pitch-stripes shimmer-sweep relative overflow-hidden rounded-2xl border border-[#FFC233]/35 p-4 text-[#F7F9FF] shadow-xl shadow-black/25 sm:p-6">
         <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-straw/35 bg-black/30 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-[0.18em] text-straw backdrop-blur-sm">
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#FFC233]/35 bg-[#0B1B3A]/75 px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#FFC233] backdrop-blur-sm">
               <span
-                className="h-1.5 w-1.5 rounded-full bg-straw"
+                className="h-1.5 w-1.5 rounded-full bg-[#FFC233]"
                 aria-hidden="true"
               />
               League Franchises
             </div>
-            <h1 className="mt-2 font-display text-3xl font-extrabold uppercase tracking-wide text-chalk sm:text-5xl">
+            <h1 className="mt-2 font-display text-3xl font-extrabold uppercase tracking-wide text-[#F7F9FF] sm:text-5xl">
               Teams &amp; Squads
             </h1>
-            <p className="mt-0.5 text-xs text-chalk/80 sm:text-sm">
+            <p className="mt-0.5 text-xs text-[#F7F9FF]/80 sm:text-sm">
               Competing village clubs, captains, and full DVPPL T10 rosters
             </p>
           </div>
 
           <div className="grid grid-cols-3 gap-2 sm:flex sm:items-center">
             <div className="rounded-xl border border-white/15 bg-black/30 px-3 py-2 text-center backdrop-blur-sm">
-              <span className="block font-scoreboard text-xl font-extrabold leading-none text-straw sm:text-2xl">
+              <span className="block font-scoreboard text-xl font-extrabold leading-none tabular-nums text-[#FFC233] sm:text-2xl">
                 {teams.length}
               </span>
-              <span className="mt-0.5 block font-display text-[10px] font-bold uppercase tracking-widest text-chalk/70">
+              <span className="mt-0.5 block font-display text-[10px] font-bold uppercase tracking-widest text-[#F7F9FF]/70">
                 Clubs
               </span>
             </div>
             <div className="rounded-xl border border-white/15 bg-black/30 px-3 py-2 text-center backdrop-blur-sm">
-              <span className="block font-scoreboard text-xl font-extrabold leading-none text-chalk sm:text-2xl">
+              <span className="block font-scoreboard text-xl font-extrabold leading-none tabular-nums text-[#F7F9FF] sm:text-2xl">
                 {totalPlayers}
               </span>
-              <span className="mt-0.5 block font-display text-[10px] font-bold uppercase tracking-widest text-chalk/70">
+              <span className="mt-0.5 block font-display text-[10px] font-bold uppercase tracking-widest text-[#F7F9FF]/70">
                 Players
               </span>
             </div>
             <div className="rounded-xl border border-white/15 bg-black/30 px-3 py-2 text-center backdrop-blur-sm">
-              <span className="block font-scoreboard text-xl font-extrabold leading-none text-chalk sm:text-2xl">
+              <span className="block font-scoreboard text-xl font-extrabold leading-none tabular-nums text-[#F7F9FF] sm:text-2xl">
                 {uniqueVillages}
               </span>
-              <span className="mt-0.5 block font-display text-[10px] font-bold uppercase tracking-widest text-chalk/70">
+              <span className="mt-0.5 block font-display text-[10px] font-bold uppercase tracking-widest text-[#F7F9FF]/70">
                 Villages
               </span>
             </div>
@@ -136,14 +136,14 @@ export function TeamsPage() {
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search team, village, or player..."
               aria-label="Search teams or players"
-              className="min-h-[44px] w-full rounded-2xl border border-deep-green/15 bg-white/95 pl-3.5 pr-9 text-sm font-semibold text-deep-green shadow-sm backdrop-blur-md placeholder:text-deep-green/45 focus:border-straw focus:outline-none dark:border-straw/25 dark:bg-[#072017]/95 dark:text-chalk dark:placeholder:text-chalk/45"
+              className="min-h-[44px] w-full rounded-2xl border border-white/15 bg-[#132A55]/95 pl-3.5 pr-9 text-sm font-semibold text-[#F7F9FF] shadow-md placeholder:text-[#F7F9FF]/45 focus:border-[#FFC233] focus:outline-none"
             />
             {query && (
               <button
                 type="button"
                 aria-label="Clear team search"
                 onClick={() => setQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full bg-deep-green/10 px-2 py-0.5 text-xs font-bold text-deep-green dark:bg-white/15 dark:text-chalk"
+                className="absolute right-2.5 top-1/2 flex h-7 w-7 -translate-y-1/2 items-center justify-center rounded-full bg-white/15 text-xs font-bold text-[#F7F9FF]"
               >
                 ×
               </button>
@@ -169,10 +169,10 @@ export function TeamsPage() {
                   key={opt.value}
                   type="button"
                   onClick={() => setSortBy(opt.value)}
-                  className={`min-h-[38px] shrink-0 rounded-xl px-3.5 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
+                  className={`min-h-[44px] shrink-0 rounded-xl px-3.5 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
                     active
-                      ? 'bg-deep-green text-straw shadow-sm dark:bg-straw dark:text-deep-green'
-                      : 'border border-deep-green/15 bg-white/90 text-deep-green/75 hover:border-deep-green/35 dark:border-straw/25 dark:bg-[#072017]/90 dark:text-chalk/80'
+                      ? 'bg-[#FFC233] text-[#0B1B3A] shadow-sm'
+                      : 'border border-white/15 bg-[#132A55]/90 text-[#F7F9FF]/80 hover:border-[#FFC233]/40'
                   }`}
                 >
                   {opt.label}
@@ -196,7 +196,7 @@ export function TeamsPage() {
             <button
               type="button"
               onClick={() => setQuery('')}
-              className="min-h-[42px] rounded-xl bg-deep-green px-4 py-2 font-display text-sm font-bold uppercase tracking-wider text-straw dark:bg-straw dark:text-deep-green"
+              className="min-h-[44px] rounded-xl bg-[#FFC233] px-4 py-2 font-display text-sm font-bold uppercase tracking-wider text-[#0B1B3A] shadow"
             >
               Show All Teams
             </button>

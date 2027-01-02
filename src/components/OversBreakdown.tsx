@@ -33,7 +33,7 @@ export function groupBallsByOver(recentBalls: BallEvent[]): OverSummary[] {
 
 function getLightDarkChipClasses(ball: BallEvent): string {
   if (ball.isWicket) {
-    return 'bg-ball-red text-chalk font-extrabold shadow-sm';
+    return 'bg-[#E5332A] text-[#F7F9FF] font-extrabold shadow-sm';
   }
   if (
     ball.extraType === 'wide' ||
@@ -41,18 +41,18 @@ function getLightDarkChipClasses(ball: BallEvent): string {
     ball.extraType === 'bye' ||
     ball.extraType === 'legbye'
   ) {
-    return 'border border-dashed border-deep-green/50 bg-straw/20 text-deep-green font-bold dark:border-straw dark:bg-straw/15 dark:text-straw';
+    return 'border border-dashed border-[#FFC233]/70 bg-[#FFC233]/15 text-[#FFC233] font-bold';
   }
   if (ball.runsOffBat === 6 && !ball.overthrowRuns) {
-    return 'bg-ball-red text-chalk font-extrabold shadow-sm';
+    return 'bg-[#E5332A] text-[#F7F9FF] font-extrabold shadow-sm';
   }
   if (ball.runsOffBat === 4 && !ball.overthrowRuns) {
-    return 'bg-straw text-deep-green font-extrabold shadow-sm';
+    return 'bg-[#FFC233] text-[#0B1B3A] font-extrabold shadow-sm';
   }
   if (ball.runsOffBat >= 1) {
-    return 'bg-deep-green/10 text-deep-green font-bold dark:bg-white/15 dark:text-chalk';
+    return 'bg-white/15 text-[#F7F9FF] font-bold';
   }
-  return 'border border-deep-green/20 text-deep-green/70 font-medium dark:border-white/20 dark:text-chalk/70';
+  return 'border border-white/20 text-[#F7F9FF]/70 font-medium';
 }
 
 export function OversBreakdown({
@@ -63,7 +63,7 @@ export function OversBreakdown({
   const populated = inningsList.filter((inn) => inn.recentBalls.length > 0);
   if (populated.length === 0) {
     return (
-      <div className="rounded-2xl border border-deep-green/15 bg-white p-6 text-center text-sm text-deep-green/70 dark:border-straw/20 dark:bg-[#0B2D22] dark:text-chalk/70">
+      <div className="rounded-2xl border border-white/15 bg-[#132A55]/90 p-6 text-center text-sm text-[#F7F9FF]/70">
         Over-by-over breakdown will appear once deliveries are recorded.
       </div>
     );
@@ -76,19 +76,19 @@ export function OversBreakdown({
         return (
           <section
             key={inn.inningsNumber}
-            className="overflow-hidden rounded-2xl border border-deep-green/15 bg-white shadow-sm dark:border-straw/20 dark:bg-[#0B2D22]"
+            className="overflow-hidden rounded-2xl border border-white/15 bg-[#132A55]/95 shadow-lg"
           >
-            <div className="flex items-center justify-between border-b border-deep-green/10 bg-deep-green/5 px-4 py-3 dark:border-straw/15 dark:bg-black/20">
-              <h3 className="font-display text-lg font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
+            <div className="flex items-center justify-between border-b border-white/10 bg-[#0B1B3A] px-4 py-3">
+              <h3 className="truncate font-display text-lg font-extrabold uppercase tracking-wide text-[#F7F9FF]">
                 {inn.battingTeamName} —{' '}
                 {inn.inningsNumber === 1 ? '1st Innings' : '2nd Innings'} Overs
               </h3>
-              <span className="font-scoreboard text-xs font-bold uppercase tracking-wider text-deep-green/70 dark:text-straw">
+              <span className="shrink-0 font-scoreboard text-xs font-bold uppercase tracking-wider tabular-nums text-[#FFC233]">
                 {overs.length} over{overs.length === 1 ? '' : 's'}
               </span>
             </div>
 
-            <ul className="divide-y divide-deep-green/10 dark:divide-straw/10">
+            <ul className="divide-y divide-white/10">
               {overs.map((ov) => (
                 <li
                   key={`ov-row-${inn.inningsNumber}-${ov.over}`}
@@ -96,11 +96,11 @@ export function OversBreakdown({
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="rounded-md bg-deep-green px-2 py-0.5 font-display text-xs font-extrabold uppercase tracking-wider text-straw dark:bg-straw dark:text-deep-green">
+                      <span className="rounded-md bg-[#FFC233] px-2 py-0.5 font-display text-xs font-extrabold uppercase tracking-wider text-[#0B1B3A]">
                         Over {ov.over}
                       </span>
                       {ov.bowlerNames.length > 0 && (
-                        <span className="text-xs font-semibold text-deep-green/75 dark:text-chalk/75">
+                        <span className="truncate text-xs font-semibold text-[#F7F9FF]/75">
                           {ov.bowlerNames.join(', ')}
                         </span>
                       )}
@@ -120,11 +120,11 @@ export function OversBreakdown({
                   </div>
 
                   <div className="shrink-0 text-right">
-                    <p className="font-scoreboard text-xl font-extrabold text-deep-green dark:text-straw">
+                    <p className="font-scoreboard text-xl font-extrabold tabular-nums text-[#FFC233]">
                       {ov.runs} {ov.runs === 1 ? 'run' : 'runs'}
                     </p>
                     {ov.wickets > 0 && (
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-ball-red dark:text-chalk/80">
+                      <p className="text-[11px] font-bold uppercase tracking-wider tabular-nums text-[#FCA5A5]">
                         {ov.wickets} wkt{ov.wickets === 1 ? '' : 's'}
                       </p>
                     )}

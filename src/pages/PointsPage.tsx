@@ -34,13 +34,13 @@ export function PointsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <p className="font-display text-xs font-bold uppercase tracking-[0.2em] text-ball-red dark:text-straw">
+        <p className="font-display text-xs font-bold uppercase tracking-[0.2em] text-[#FFC233]">
           League Standings
         </p>
-        <h1 className="font-display text-4xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk sm:text-5xl">
+        <h1 className="font-display text-4xl font-extrabold uppercase tracking-wide text-[#F7F9FF] sm:text-5xl">
           Points Table
         </h1>
-        <p className="mt-0.5 text-sm text-deep-green/70 dark:text-chalk/70">
+        <p className="mt-0.5 text-sm text-[#F7F9FF]/75">
           Computed from completed matches • T10 Net Run Rate rules
         </p>
       </div>
@@ -53,40 +53,40 @@ export function PointsPage() {
       ) : (
         <>
           {/* Quick Highlights */}
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div className="rounded-2xl border border-deep-green/15 bg-white p-4 shadow-sm dark:border-straw/20 dark:bg-[#0B2D22]">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-deep-green/60 dark:text-straw/75">
+          <div className="grid grid-cols-3 gap-2 sm:gap-3">
+            <div className="min-w-0 rounded-2xl border border-white/15 bg-[#132A55]/90 p-3 shadow-md sm:p-4">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-[#F7F9FF]/65">
                 Table Leader
               </p>
-              <p className="mt-1 truncate font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
+              <p className="mt-1 truncate font-display text-lg font-extrabold uppercase tracking-wide text-[#F7F9FF] sm:text-2xl">
                 {leader?.teamName ?? '—'}
               </p>
-              <p className="font-scoreboard text-sm font-bold text-deep-green/75 dark:text-straw">
+              <p className="font-scoreboard text-xs font-bold tabular-nums text-[#FFC233] sm:text-sm">
                 {leader?.points ?? 0} pts • {leader?.won ?? 0}W
               </p>
             </div>
 
-            <div className="rounded-2xl border border-deep-green/15 bg-white p-4 shadow-sm dark:border-straw/20 dark:bg-[#0B2D22]">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-deep-green/60 dark:text-straw/75">
-                Best Net Run Rate
+            <div className="min-w-0 rounded-2xl border border-white/15 bg-[#132A55]/90 p-3 shadow-md sm:p-4">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-[#F7F9FF]/65">
+                Best NRR
               </p>
-              <p className="mt-1 truncate font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
+              <p className="mt-1 truncate font-display text-lg font-extrabold uppercase tracking-wide text-[#F7F9FF] sm:text-2xl">
                 {bestNrrRow?.teamName ?? '—'}
               </p>
-              <p className="font-scoreboard text-sm font-bold text-deep-green/75 dark:text-straw">
+              <p className="font-scoreboard text-xs font-bold tabular-nums text-[#6EE7B7] sm:text-sm">
                 {bestNrrRow ? formatNrr(bestNrrRow.nrr) : '0.000'}
               </p>
             </div>
 
-            <div className="rounded-2xl border border-deep-green/15 bg-white p-4 shadow-sm dark:border-straw/20 dark:bg-[#0B2D22]">
-              <p className="text-[10px] font-bold uppercase tracking-widest text-deep-green/60 dark:text-straw/75">
-                Completed Matches
+            <div className="min-w-0 rounded-2xl border border-white/15 bg-[#132A55]/90 p-3 shadow-md sm:p-4">
+              <p className="text-[10px] font-bold uppercase tracking-widest text-[#F7F9FF]/65">
+                Completed
               </p>
-              <p className="mt-1 font-scoreboard text-3xl font-extrabold leading-none text-deep-green dark:text-straw">
+              <p className="mt-1 font-scoreboard text-2xl font-extrabold leading-none tabular-nums text-[#FFC233] sm:text-3xl">
                 {completedCount}
               </p>
-              <p className="mt-1 text-xs font-medium text-deep-green/65 dark:text-chalk/65">
-                {standings.length} competing squads
+              <p className="mt-1 truncate text-[11px] font-medium text-[#F7F9FF]/65">
+                {standings.length} squads
               </p>
             </div>
           </div>
@@ -100,8 +100,8 @@ export function PointsPage() {
       )}
 
       {/* Sponsors */}
-      <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-deep-green/15 bg-white px-4 py-3 shadow-sm dark:border-straw/20 dark:bg-[#0B2D22]">
-        <span className="text-xs font-bold uppercase tracking-widest text-deep-green/70 dark:text-straw/80">
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/15 bg-[#132A55]/90 px-4 py-3 shadow-md">
+        <span className="text-xs font-bold uppercase tracking-widest text-[#FFC233]">
           Tournament Sponsors
         </span>
         <div className="flex flex-wrap items-center gap-3">

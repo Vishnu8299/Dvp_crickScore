@@ -156,7 +156,7 @@ export function MatchScorecard({
 
   if (inningsList.length === 0) {
     return (
-      <div className="rounded-2xl border border-deep-green/15 bg-white p-6 text-center text-sm text-deep-green/70 dark:border-straw/20 dark:bg-[#0B2D22] dark:text-chalk/70">
+      <div className="rounded-2xl border border-white/15 bg-[#132A55]/90 p-6 text-center text-sm text-[#F7F9FF]/70">
         Scorecard will appear once the first ball is bowled.
       </div>
     );
@@ -169,7 +169,7 @@ export function MatchScorecard({
   return (
     <div className="space-y-4">
       {statusNote && (
-        <div className="rounded-xl border border-ball-red/25 bg-ball-red/10 px-4 py-2.5 text-sm font-bold text-ball-red dark:border-straw/30 dark:bg-straw/10 dark:text-straw">
+        <div className="rounded-xl border border-[#FFC233]/35 bg-[#FFC233]/12 px-4 py-2.5 text-sm font-bold text-[#FFC233]">
           {statusNote}
         </div>
       )}
@@ -179,14 +179,14 @@ export function MatchScorecard({
         return (
           <section
             key={inn.inningsNumber}
-            className="overflow-hidden rounded-2xl border border-deep-green/15 bg-white shadow-sm dark:border-straw/20 dark:bg-[#0B2D22]"
+            className="overflow-hidden rounded-2xl border border-white/15 bg-[#132A55]/95 shadow-lg"
           >
             {/* Collapsible Cricbuzz-style Innings Header */}
             <button
               type="button"
               onClick={() => toggleInnings(inn.inningsNumber)}
               aria-expanded={!isCollapsed}
-              className="flex w-full items-center justify-between gap-3 bg-deep-green px-4 py-3 text-left text-chalk transition-colors hover:bg-[#0e4d3a] dark:bg-[#062219] dark:hover:bg-[#093024]"
+              className="flex min-h-[52px] w-full items-center justify-between gap-3 bg-[#0B1B3A] px-4 py-3 text-left text-[#F7F9FF] transition-colors hover:bg-[#0F244D]"
             >
               <div className="flex min-w-0 items-center gap-2.5">
                 <TeamBadge
@@ -196,22 +196,22 @@ export function MatchScorecard({
                 />
                 <span className="truncate font-display text-lg font-extrabold uppercase tracking-wide sm:text-xl">
                   {inn.battingTeamName}{' '}
-                  <span className="text-straw">
+                  <span className="text-[#FFC233]">
                     {inn.inningsNumber === 1 ? '1st inn' : '2nd inn'}
                   </span>
                 </span>
               </div>
 
               <div className="flex shrink-0 items-center gap-2.5">
-                <span className="font-scoreboard text-xl font-extrabold text-chalk sm:text-2xl">
+                <span className="font-scoreboard text-xl font-extrabold tabular-nums text-[#F7F9FF] sm:text-2xl">
                   {inn.runs}-{inn.wickets}{' '}
-                  <span className="text-sm font-semibold text-straw">
+                  <span className="text-sm font-semibold tabular-nums text-[#FFC233]">
                     ({inn.overs})
                   </span>
                 </span>
                 <span
                   aria-hidden="true"
-                  className="text-xs font-bold text-chalk/80"
+                  className="text-xs font-bold text-[#F7F9FF]/80"
                 >
                   {isCollapsed ? '▼' : '▲'}
                 </span>
@@ -223,7 +223,7 @@ export function MatchScorecard({
                 {/* Batting Table */}
                 <div className="overflow-x-auto">
                   <table className="w-full text-left text-sm">
-                    <thead className="border-b border-deep-green/10 bg-deep-green/5 text-[11px] uppercase tracking-wider text-deep-green/70 dark:border-straw/15 dark:bg-black/25 dark:text-straw/80">
+                    <thead className="border-b border-white/10 bg-[#0B1B3A]/75 text-[11px] uppercase tracking-wider text-[#FFC233]/85">
                       <tr>
                         <th className="px-3 py-2.5 font-bold sm:px-4">Batter</th>
                         <th className="px-2 py-2.5 text-right font-bold">R</th>
@@ -235,7 +235,7 @@ export function MatchScorecard({
                         </th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-deep-green/10 dark:divide-straw/10">
+                    <tbody className="divide-y divide-white/10">
                       {inn.batters.map((b) => {
                         const isStriker =
                           !b.isOut && inn.strikerId === b.playerId;
@@ -251,7 +251,7 @@ export function MatchScorecard({
                             key={b.playerId}
                             className={
                               isStriker
-                                ? 'bg-straw/15 dark:bg-straw/10'
+                                ? 'bg-[#FFC233]/12'
                                 : ''
                             }
                           >
@@ -259,7 +259,7 @@ export function MatchScorecard({
                               <div className="flex flex-wrap items-center gap-1.5">
                                 <Link
                                   to={`/players/${b.playerId}`}
-                                  className="font-semibold text-deep-green transition-colors hover:text-ball-red dark:text-sky-300 dark:hover:text-straw"
+                                  className="block truncate font-semibold text-[#F7F9FF] transition-colors hover:text-[#FFC233]"
                                 >
                                   {formatPlayerDisplayName(
                                     b.playerId,
@@ -269,7 +269,7 @@ export function MatchScorecard({
                                   {isStriker ? ' *' : ''}
                                 </Link>
                                 {isNonStriker && (
-                                  <span className="rounded bg-deep-green/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-deep-green/70 dark:bg-white/10 dark:text-chalk/70">
+                                  <span className="shrink-0 rounded bg-[#1FA66A]/20 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#6EE7B7]">
                                     Crease
                                   </span>
                                 )}
@@ -277,26 +277,26 @@ export function MatchScorecard({
                               <p
                                 className={`mt-0.5 text-xs ${
                                   b.isOut
-                                    ? 'text-deep-green/65 dark:text-chalk/65'
-                                    : 'font-semibold text-deep-green dark:text-straw'
+                                    ? 'text-[#F7F9FF]/65'
+                                    : 'font-semibold text-[#FFC233]'
                                 }`}
                               >
                                 {b.isOut ? b.dismissal ?? 'out' : 'not out'}
                               </p>
                             </td>
-                            <td className="px-2 py-2.5 text-right font-scoreboard text-lg font-extrabold text-deep-green dark:text-chalk">
+                            <td className="px-2 py-2.5 text-right font-scoreboard text-lg font-extrabold tabular-nums text-[#F7F9FF]">
                               {b.runs}
                             </td>
-                            <td className="px-2 py-2.5 text-right font-scoreboard text-base text-deep-green/80 dark:text-chalk/80">
+                            <td className="px-2 py-2.5 text-right font-scoreboard text-base tabular-nums text-[#F7F9FF]/80">
                               {b.balls}
                             </td>
-                            <td className="px-2 py-2.5 text-right font-scoreboard text-base text-deep-green/80 dark:text-chalk/80">
+                            <td className="px-2 py-2.5 text-right font-scoreboard text-base tabular-nums text-[#F7F9FF]/80">
                               {b.fours}
                             </td>
-                            <td className="px-2 py-2.5 text-right font-scoreboard text-base text-deep-green/80 dark:text-chalk/80">
+                            <td className="px-2 py-2.5 text-right font-scoreboard text-base tabular-nums text-[#F7F9FF]/80">
                               {b.sixes}
                             </td>
-                            <td className="px-3 py-2.5 text-right font-scoreboard text-base text-deep-green/80 dark:text-chalk/80 sm:px-4">
+                            <td className="px-3 py-2.5 text-right font-scoreboard text-base tabular-nums text-[#F7F9FF]/80 sm:px-4">
                               {sr}
                             </td>
                           </tr>
@@ -307,16 +307,16 @@ export function MatchScorecard({
                 </div>
 
                 {/* Extras & Total Summary Strips (matching Cricbuzz reference) */}
-                <div className="divide-y divide-deep-green/10 border-t border-deep-green/15 bg-chalk/65 text-xs dark:divide-straw/10 dark:border-straw/15 dark:bg-black/25">
+                <div className="divide-y divide-white/10 border-t border-white/10 bg-[#0B1B3A]/75 text-xs">
                   <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 sm:px-4">
-                    <span className="font-bold uppercase tracking-wider text-deep-green/80 dark:text-chalk/80">
+                    <span className="font-bold uppercase tracking-wider text-[#F7F9FF]/80">
                       Extras
                     </span>
-                    <div className="text-right font-medium text-deep-green dark:text-chalk">
+                    <div className="text-right font-medium text-[#F7F9FF]">
                       <strong className="font-scoreboard text-base">
                         {inn.extras.total}
                       </strong>{' '}
-                      <span className="text-deep-green/70 dark:text-chalk/70">
+                      <span className="text-[#F7F9FF]/70">
                         (b {inn.extras.byes}, lb {inn.extras.legByes}, wd{' '}
                         {inn.extras.wides}, nb {inn.extras.noBalls})
                       </span>
@@ -324,17 +324,17 @@ export function MatchScorecard({
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 sm:px-4">
-                    <span className="font-bold uppercase tracking-wider text-deep-green dark:text-straw">
+                    <span className="font-bold uppercase tracking-wider text-[#FFC233]">
                       Total
                     </span>
                     <div className="flex flex-wrap items-baseline gap-3 text-right">
-                      <span className="font-scoreboard text-lg font-extrabold text-deep-green dark:text-chalk">
+                      <span className="font-scoreboard text-lg font-extrabold tabular-nums text-[#F7F9FF]">
                         {inn.runs}-{inn.wickets}{' '}
-                        <span className="text-sm font-semibold text-deep-green/75 dark:text-chalk/75">
+                        <span className="text-sm font-semibold tabular-nums text-[#F7F9FF]/75">
                           ({inn.overs} ov)
                         </span>
                       </span>
-                      <span className="font-scoreboard text-sm font-bold text-deep-green/75 dark:text-straw">
+                      <span className="font-scoreboard text-sm font-bold tabular-nums text-[#FFC233]">
                         CRR {inn.runRate}
                       </span>
                     </div>
@@ -342,15 +342,15 @@ export function MatchScorecard({
 
                   {inn.didNotBat.length > 0 && (
                     <div className="px-3 py-2.5 sm:px-4">
-                      <span className="mr-2 font-bold uppercase tracking-wider text-deep-green/70 dark:text-straw/80">
+                      <span className="mr-2 font-bold uppercase tracking-wider text-[#FFC233]/85">
                         Did not bat:
                       </span>
-                      <span className="text-deep-green/85 dark:text-chalk/85">
+                      <span className="text-[#F7F9FF]/85">
                         {inn.didNotBat.map((p, idx) => (
                           <span key={p.playerId}>
                             <Link
                               to={`/players/${p.playerId}`}
-                              className="hover:text-ball-red dark:hover:text-straw"
+                              className="hover:text-[#FFC233]"
                             >
                               {formatPlayerDisplayName(
                                 p.playerId,
@@ -368,9 +368,9 @@ export function MatchScorecard({
 
                 {/* Bowling Table */}
                 {inn.bowlers.length > 0 && (
-                  <div className="overflow-x-auto border-t border-deep-green/15 dark:border-straw/20">
+                  <div className="overflow-x-auto border-t border-white/10">
                     <table className="w-full text-left text-sm">
-                      <thead className="border-b border-deep-green/10 bg-deep-green/5 text-[11px] uppercase tracking-wider text-deep-green/70 dark:border-straw/15 dark:bg-black/30 dark:text-straw/80">
+                      <thead className="border-b border-white/10 bg-[#0B1B3A]/75 text-[11px] uppercase tracking-wider text-[#FFC233]/85">
                         <tr>
                           <th className="px-3 py-2.5 font-bold sm:px-4">
                             Bowler
@@ -392,14 +392,14 @@ export function MatchScorecard({
                           </th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-deep-green/10 dark:divide-straw/10">
+                      <tbody className="divide-y divide-white/10">
                         {inn.bowlers.map((bw) => {
                           const isCurrent = inn.currentBowlerId === bw.playerId;
                           return (
                             <tr
                               key={bw.playerId}
                               className={
-                                isCurrent ? 'bg-straw/15 dark:bg-straw/10' : ''
+                                isCurrent ? 'bg-[#FFC233]/12' : ''
                               }
                             >
                               <td className="px-3 py-2.5 sm:px-4">
@@ -412,7 +412,7 @@ export function MatchScorecard({
                                   )}
                                   <Link
                                     to={`/players/${bw.playerId}`}
-                                    className="font-semibold text-deep-green transition-colors hover:text-ball-red dark:text-sky-300 dark:hover:text-straw"
+                                    className="block truncate font-semibold text-[#F7F9FF] transition-colors hover:text-[#FFC233]"
                                   >
                                     {formatPlayerDisplayName(
                                       bw.playerId,
@@ -421,25 +421,25 @@ export function MatchScorecard({
                                     )}
                                   </Link>
                                   {isCurrent && (
-                                    <span className="rounded bg-ball-red/15 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-ball-red dark:bg-ball-red/25 dark:text-straw">
+                                    <span className="shrink-0 rounded bg-[#E5332A]/20 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#FCA5A5]">
                                       Bowling
                                     </span>
                                   )}
                                 </div>
                               </td>
-                              <td className="px-2 py-2.5 text-right font-scoreboard text-base font-bold text-deep-green/85 dark:text-chalk/85">
+                              <td className="px-2 py-2.5 text-right font-scoreboard text-base font-bold tabular-nums text-[#F7F9FF]/85">
                                 {formatOvers(bw.balls)}
                               </td>
-                              <td className="px-2 py-2.5 text-right font-scoreboard text-base text-deep-green/80 dark:text-chalk/80">
+                              <td className="px-2 py-2.5 text-right font-scoreboard text-base tabular-nums text-[#F7F9FF]/80">
                                 {bw.maidens}
                               </td>
-                              <td className="px-2 py-2.5 text-right font-scoreboard text-base text-deep-green/80 dark:text-chalk/80">
+                              <td className="px-2 py-2.5 text-right font-scoreboard text-base tabular-nums text-[#F7F9FF]/80">
                                 {bw.runsConceded}
                               </td>
-                              <td className="px-2 py-2.5 text-right font-scoreboard text-lg font-extrabold text-ball-red dark:text-straw">
+                              <td className="px-2 py-2.5 text-right font-scoreboard text-lg font-extrabold tabular-nums text-[#FFC233]">
                                 {bw.wickets}
                               </td>
-                              <td className="px-3 py-2.5 text-right font-scoreboard text-base text-deep-green/80 dark:text-chalk/80 sm:px-4">
+                              <td className="px-3 py-2.5 text-right font-scoreboard text-base tabular-nums text-[#F7F9FF]/80 sm:px-4">
                                 {formatRunRate(bw.runsConceded, bw.balls)}
                               </td>
                             </tr>
@@ -452,15 +452,15 @@ export function MatchScorecard({
 
                 {/* Fall of Wickets */}
                 {inn.fallOfWickets.length > 0 && (
-                  <div className="border-t border-deep-green/10 bg-chalk/60 px-3 py-3 dark:border-straw/15 dark:bg-black/20 sm:px-4">
-                    <p className="mb-1.5 text-[10px] font-bold uppercase tracking-widest text-deep-green/60 dark:text-straw/75">
+                  <div className="border-t border-white/10 bg-[#0B1B3A]/75 px-3 py-3 sm:px-4">
+                    <p className="mb-1.5 text-[10px] font-bold uppercase tracking-widest text-[#FFC233]/85">
                       Fall of Wickets
                     </p>
                     <div className="flex flex-wrap gap-2 text-xs">
                       {inn.fallOfWickets.map((f) => (
                         <span
                           key={`${f.wicketNumber}-${f.batterId}-${f.overLabel}`}
-                          className="rounded-lg border border-deep-green/15 bg-white px-2 py-1 font-medium text-deep-green dark:border-straw/20 dark:bg-[#0B2D22] dark:text-chalk"
+                          className="rounded-lg border border-white/15 bg-[#132A55] px-2 py-1 font-medium text-[#F7F9FF]"
                         >
                           {summary ? (
                             <>

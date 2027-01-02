@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { motion, useReducedMotion } from 'framer-motion';
 import type { Team, TeamStanding } from '../data/api';
 import { TeamBadge } from './TeamBadge';
 
@@ -9,18 +8,9 @@ interface TeamCardProps {
 }
 
 export function TeamCard({ team, standing }: TeamCardProps) {
-  const prefersReducedMotion = useReducedMotion();
-  const played = standing?.played ?? 0;
-  const won = standing?.won ?? 0;
-  const lost = standing?.lost ?? 0;
-  const points = standing?.points ?? 0;
-  const rank = standing?.rank;
-  const winPct = played > 0 ? Math.round((won / played) * 100) : 0;
-
-  const clubColor = team.color || '#0B3D2E';
   const captain = team.players.find((p) => p.isCaptain);
   const viceCaptain = team.players.find((p) => p.isViceCaptain);
-  const wicketkeeper = team.players.find(
+  const keeper = team.players.find(
     (p) => p.isWicketkeeper || p.role === 'WK',
   );
 
@@ -31,217 +21,205 @@ export function TeamCard({ team, standing }: TeamCardProps) {
     (p) => p.isWicketkeeper || p.role === 'WK',
   ).length;
 
+  const winRate =
+    standing && standing.played > 0
+      ? Math.round((standing.won / standing.played) * 100)
+      : null;
+
+  const clubColor = team.color || '#1FA66A';
+
   return (
-    <motion.div
-      whileHover={prefersReducedMotion ? undefined : { y: -4 }}
-      whileTap={prefersReducedMotion ? undefined : { scale: 0.99 }}
-      transition={{ type: 'spring', stiffness: 380, damping: 26 }}
-      className="h-full"
+    <Link
+      to={`/teams/${team.id}`}
+      className="group relative flex min-w-0 flex-col justify-between overflow-hidden rounded-2xl border border-white/12 bg-[#132A55]/90 p-4 shadow-md transition-all hover:border-[#FFC233]/55 hover:bg-[#132A55] active:scale-[0.99]"
     >
-      <Link
-        to={`/teams/${team.id}`}
-        className="group relative flex h-full flex-col justify-between overflow-hidden rounded-2xl border border-deep-green/15 bg-white/95 shadow-sm backdrop-blur-md transition-all duration-200 hover:border-deep-green/35 hover:shadow-xl hover:shadow-deep-green/15 dark:border-straw/25 dark:bg-[#072017]/95 dark:hover:border-straw/55 dark:hover:shadow-black/50"
-      >
-        {/* Top Franchise Jersey Color Accent Bar */}
-        <div
-          aria-hidden="true"
-          className="h-2 w-full"
-          style={{ backgroundColor: clubColor }}
-        />
+      {/* Top Club Accent Strip */}
+      <div
+        className="absolute inset-x-0 top-0 h-1 opacity-90"
+        style={{ backgroundColor: clubColor }}
+        aria-hidden="true"
+      />
 
-        {/* Subtle Watermark + Radial Glow */}
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute -right-8 -top-8 h-36 w-36 rounded-full opacity-20 blur-2xl"
-          style={{ backgroundColor: clubColor }}
-        />
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute right-3 top-5 select-none font-display text-6xl font-extrabold uppercase tracking-tight text-deep-green/[0.05] dark:text-chalk/[0.05]"
-        >
-          {(team.shortName || 'TM').slice(0, 3).toUpperCase()}
-        </span>
-
-        <div className="relative z-10 flex flex-1 flex-col justify-between p-4 sm:p-5">
-          <div>
-            {/* Crest + Rank / Roster Pills */}
-            <div className="flex items-start justify-between gap-2.5">
-              <div
-                className="rounded-2xl p-0.5 shadow-sm ring-1 ring-black/10 dark:ring-white/10"
-                style={{ backgroundColor: `${clubColor}33` }}
-              >
-                <TeamBadge
-                  shortName={team.shortName}
-                  name={team.name}
-                  size="lg"
-                  tone={rank && rank <= 2 ? 'gold' : 'green'}
+      <div>
+        {/* Header: Badge + Rank + Player Count */}
+        <div className="flex items-start justify-between gap-2.5 pt-1">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
+            <TeamBadge
+              shortName={team.shortName}
+              name={team.name}
+              size="md"
+              tone="gold"
+            />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5">
+                <span
+                  className="h-2 w-2 shrink-0 rounded-full"
+                  style={{ backgroundColor: clubColor }}
+                  aria-hidden="true"
                 />
-              </div>
-
-              <div className="flex flex-wrap items-center justify-end gap-1.5">
-                {rank !== undefined && played > 0 && (
-                  <span
-                    className={`rounded-full px-2.5 py-0.5 font-scoreboard text-xs font-extrabold uppercase tracking-wider shadow-sm ${
-                      rank <= 2
-                        ? 'bg-straw text-deep-green'
-                        : 'bg-deep-green/10 text-deep-green dark:bg-black/35 dark:text-straw'
-                    }`}
-                  >
-                    Rank #{rank}
-                  </span>
-                )}
-                <span className="rounded-full border border-deep-green/15 bg-deep-green/5 px-2.5 py-0.5 font-scoreboard text-xs font-bold text-deep-green dark:border-straw/25 dark:bg-black/35 dark:text-straw">
-                  {team.players.length} Players
+                <span className="truncate font-scoreboard text-[11px] font-bold uppercase tracking-wider text-[#F7F9FF]/65">
+                  {team.shortName}
                 </span>
               </div>
-            </div>
-
-            {/* Club Title + Village */}
-            <div className="mt-3.5">
-              <h2 className="font-display text-2xl font-extrabold uppercase leading-tight tracking-wide text-deep-green break-words transition-colors group-hover:text-ball-red dark:text-chalk dark:group-hover:text-straw">
+              <h3
+                className="truncate font-display text-xl font-extrabold uppercase tracking-wide text-[#F7F9FF] transition-colors group-hover:text-[#FFC233]"
+                title={team.name}
+              >
                 {team.name}
-              </h2>
-              <div className="mt-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-deep-green/70 dark:text-chalk/70">
-                <span
-                  aria-hidden="true"
-                  className="inline-block h-2 w-2 shrink-0 rounded-full"
-                  style={{ backgroundColor: clubColor }}
-                />
-                <span className="truncate">{team.village}</span>
+              </h3>
+              <p className="truncate text-xs font-medium text-[#F7F9FF]/70">
+                {team.village}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex shrink-0 flex-col items-end gap-1">
+            {standing && standing.rank > 0 && (
+              <span
+                className={`rounded-full px-2 py-0.5 font-scoreboard text-[11px] font-extrabold uppercase tracking-wider tabular-nums ${
+                  standing.rank <= 2 && standing.played > 0
+                    ? 'bg-[#FFC233] text-[#0B1B3A]'
+                    : 'bg-[#0B1B3A] text-[#F7F9FF]/80 ring-1 ring-white/15'
+                }`}
+              >
+                #{standing.rank}
+              </span>
+            )}
+            <span className="rounded-lg bg-[#0B1B3A] px-2 py-0.5 font-scoreboard text-[11px] font-bold tabular-nums text-[#FFC233] ring-1 ring-white/10">
+              {team.players.length} Players
+            </span>
+          </div>
+        </div>
+
+        {/* Leadership Badges */}
+        {(captain || viceCaptain || keeper) && (
+          <div className="mt-3 flex flex-wrap gap-1.5">
+            {captain && (
+              <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-[#FFC233]/40 bg-[#FFC233]/15 px-2.5 py-0.5 text-[11px] font-bold text-[#FFC233]">
+                <span className="shrink-0 font-display uppercase">C</span>
+                <span className="truncate font-semibold text-[#F7F9FF]">
+                  {captain.name}
+                </span>
+              </span>
+            )}
+            {viceCaptain && (
+              <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-white/15 bg-[#0B1B3A] px-2.5 py-0.5 text-[11px] font-semibold text-[#F7F9FF]/90">
+                <span className="shrink-0 font-display font-bold uppercase text-[#FFC233]">
+                  VC
+                </span>
+                <span className="truncate">{viceCaptain.name}</span>
+              </span>
+            )}
+            {keeper && (
+              <span className="inline-flex max-w-full items-center gap-1 rounded-full border border-white/15 bg-[#0B1B3A] px-2.5 py-0.5 text-[11px] font-semibold text-[#F7F9FF]/90">
+                <span className="shrink-0 font-display font-bold uppercase text-[#6EE7B7]">
+                  WK
+                </span>
+                <span className="truncate">{keeper.name}</span>
+              </span>
+            )}
+          </div>
+        )}
+
+        {/* Stats Strip or Squad Composition */}
+        {standing && standing.played > 0 ? (
+          <div className="mt-3 rounded-xl border border-white/10 bg-[#0B1B3A]/75 p-2.5">
+            <div className="grid grid-cols-4 gap-2 text-center">
+              <div>
+                <p className="font-display text-[10px] font-bold uppercase tracking-wider text-[#F7F9FF]/60">
+                  P
+                </p>
+                <p className="font-scoreboard text-sm font-extrabold tabular-nums text-[#F7F9FF]">
+                  {standing.played}
+                </p>
+              </div>
+              <div>
+                <p className="font-display text-[10px] font-bold uppercase tracking-wider text-[#F7F9FF]/60">
+                  W
+                </p>
+                <p className="font-scoreboard text-sm font-extrabold tabular-nums text-[#6EE7B7]">
+                  {standing.won}
+                </p>
+              </div>
+              <div>
+                <p className="font-display text-[10px] font-bold uppercase tracking-wider text-[#F7F9FF]/60">
+                  L
+                </p>
+                <p className="font-scoreboard text-sm font-extrabold tabular-nums text-[#FCA5A5]">
+                  {standing.lost}
+                </p>
+              </div>
+              <div>
+                <p className="font-display text-[10px] font-bold uppercase tracking-wider text-[#FFC233]">
+                  Pts
+                </p>
+                <p className="font-scoreboard text-sm font-extrabold tabular-nums text-[#FFC233]">
+                  {standing.points}
+                </p>
               </div>
             </div>
-
-            {/* Leadership Chips (Captain / VC / WK) */}
-            {(captain || viceCaptain || wicketkeeper) && (
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                {captain && (
-                  <span className="inline-flex items-center gap-1 rounded-lg border border-straw/45 bg-straw/20 px-2 py-0.5 text-[11px] font-bold text-deep-green dark:border-straw/30 dark:bg-straw/15 dark:text-straw">
-                    <span className="font-display text-[10px] font-extrabold uppercase">
-                      {wicketkeeper?.id === captain.id ? 'C • WK' : 'C'}
-                    </span>
-                    <span className="truncate max-w-[130px]">
-                      {captain.name}
-                    </span>
+            {winRate !== null && (
+              <div className="mt-2 space-y-1">
+                <div className="flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-[#F7F9FF]/65">
+                  <span>Win Rate</span>
+                  <span className="font-scoreboard tabular-nums text-[#FFC233]">
+                    {winRate}%
                   </span>
-                )}
-                {viceCaptain && viceCaptain.id !== captain?.id && (
-                  <span className="inline-flex items-center gap-1 rounded-lg border border-deep-green/15 bg-deep-green/5 px-2 py-0.5 text-[11px] font-semibold text-deep-green dark:border-white/15 dark:bg-white/10 dark:text-chalk">
-                    <span className="font-display text-[10px] font-extrabold uppercase text-deep-green/70 dark:text-straw">
-                      VC
-                    </span>
-                    <span className="truncate max-w-[120px]">
-                      {viceCaptain.name}
-                    </span>
-                  </span>
-                )}
-                {wicketkeeper && wicketkeeper.id !== captain?.id && (
-                  <span className="inline-flex items-center gap-1 rounded-lg border border-deep-green/15 bg-deep-green/5 px-2 py-0.5 text-[11px] font-semibold text-deep-green dark:border-white/15 dark:bg-white/10 dark:text-chalk">
-                    <span className="font-display text-[10px] font-extrabold uppercase text-ball-red dark:text-straw">
-                      WK
-                    </span>
-                    <span className="truncate max-w-[120px]">
-                      {wicketkeeper.name}
-                    </span>
-                  </span>
-                )}
+                </div>
+                <div className="h-1.5 overflow-hidden rounded-full bg-white/10">
+                  <div
+                    className="h-full rounded-full bg-[#1FA66A] transition-all"
+                    style={{ width: `${Math.max(4, winRate)}%` }}
+                  />
+                </div>
               </div>
             )}
           </div>
-
-          {/* Bottom Metrics: Tournament Record OR Pre-Match Squad Breakdown */}
-          <div className="mt-4 space-y-2.5">
-            {played > 0 ? (
-              <>
-                <div className="grid grid-cols-4 gap-1.5 rounded-xl border border-deep-green/10 bg-chalk/90 px-2.5 py-2.5 text-center dark:border-straw/20 dark:bg-black/30">
-                  <div>
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-deep-green/60 dark:text-chalk/60">
-                      P
-                    </p>
-                    <p className="font-scoreboard text-xl font-extrabold text-deep-green dark:text-chalk">
-                      {played}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-deep-green/60 dark:text-chalk/60">
-                      W
-                    </p>
-                    <p className="font-scoreboard text-xl font-extrabold text-deep-green dark:text-straw">
-                      {won}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-deep-green/60 dark:text-chalk/60">
-                      L
-                    </p>
-                    <p className="font-scoreboard text-xl font-extrabold text-ball-red">
-                      {lost}
-                    </p>
-                  </div>
-                  <div>
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-deep-green/60 dark:text-chalk/60">
-                      Pts
-                    </p>
-                    <p className="font-scoreboard text-xl font-extrabold text-straw">
-                      {points}
-                    </p>
-                  </div>
-                </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-deep-green/10 dark:bg-black/35">
-                  <motion.div
-                    className="h-full rounded-full bg-gradient-to-r from-deep-green to-straw dark:from-straw dark:to-ball-red"
-                    initial={prefersReducedMotion ? false : { width: 0 }}
-                    animate={{ width: `${winPct}%` }}
-                    transition={{ duration: 0.55, ease: 'easeOut' }}
-                    aria-hidden="true"
-                  />
-                </div>
-              </>
-            ) : (
-              <div className="grid grid-cols-4 gap-1.5 rounded-xl border border-deep-green/10 bg-deep-green/[0.03] px-2.5 py-2 text-center dark:border-straw/15 dark:bg-black/30">
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-deep-green/60 dark:text-chalk/60">
-                    BAT
-                  </p>
-                  <p className="font-scoreboard text-lg font-extrabold text-deep-green dark:text-chalk">
-                    {batCount}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-deep-green/60 dark:text-chalk/60">
-                    BOWL
-                  </p>
-                  <p className="font-scoreboard text-lg font-extrabold text-ball-red dark:text-straw">
-                    {bowlCount}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-deep-green/60 dark:text-chalk/60">
-                    AR
-                  </p>
-                  <p className="font-scoreboard text-lg font-extrabold text-deep-green dark:text-chalk">
-                    {arCount}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-deep-green/60 dark:text-chalk/60">
-                    WK
-                  </p>
-                  <p className="font-scoreboard text-lg font-extrabold text-deep-green dark:text-straw">
-                    {wkCount}
-                  </p>
-                </div>
-              </div>
-            )}
-
-            <div className="flex min-h-[38px] items-center justify-between rounded-xl border border-deep-green/10 bg-deep-green/[0.04] px-3 py-1.5 text-xs font-extrabold uppercase tracking-wider text-deep-green transition-colors group-hover:border-straw/40 group-hover:bg-straw/15 dark:border-straw/15 dark:bg-black/25 dark:text-straw">
-              <span>View Squad &amp; Profile</span>
-              <span className="transition-transform group-hover:translate-x-0.5">
-                →
+        ) : (
+          <div className="mt-3 grid grid-cols-4 gap-1.5 rounded-xl border border-white/10 bg-[#0B1B3A]/75 px-2.5 py-2 text-center text-[11px]">
+            <div>
+              <span className="block font-display text-[9px] font-bold uppercase tracking-wider text-[#F7F9FF]/60">
+                BAT
+              </span>
+              <span className="font-scoreboard text-sm font-extrabold tabular-nums text-[#F7F9FF]">
+                {batCount}
+              </span>
+            </div>
+            <div>
+              <span className="block font-display text-[9px] font-bold uppercase tracking-wider text-[#F7F9FF]/60">
+                BOWL
+              </span>
+              <span className="font-scoreboard text-sm font-extrabold tabular-nums text-[#FFC233]">
+                {bowlCount}
+              </span>
+            </div>
+            <div>
+              <span className="block font-display text-[9px] font-bold uppercase tracking-wider text-[#F7F9FF]/60">
+                AR
+              </span>
+              <span className="font-scoreboard text-sm font-extrabold tabular-nums text-[#F7F9FF]">
+                {arCount}
+              </span>
+            </div>
+            <div>
+              <span className="block font-display text-[9px] font-bold uppercase tracking-wider text-[#F7F9FF]/60">
+                WK
+              </span>
+              <span className="font-scoreboard text-sm font-extrabold tabular-nums text-[#FFC233]">
+                {wkCount}
               </span>
             </div>
           </div>
-        </div>
-      </Link>
-    </motion.div>
+        )}
+      </div>
+
+      {/* Footer CTA */}
+      <div className="mt-3 flex items-center justify-between border-t border-white/10 pt-2.5 text-xs">
+        <span className="font-semibold text-[#F7F9FF]/65">Squad Roster</span>
+        <span className="font-display font-extrabold uppercase tracking-wider text-[#FFC233] transition-transform group-hover:translate-x-0.5">
+          View Squad &amp; Profile →
+        </span>
+      </div>
+    </Link>
   );
 }
