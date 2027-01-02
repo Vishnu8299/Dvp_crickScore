@@ -88,10 +88,10 @@ export function PointsTable({ standings, title }: PointsTableProps) {
                 <td className="min-w-0 px-1.5 py-2.5 sm:px-3">
                   <Link
                     to={`/teams/${row.teamId}`}
-                    className="group flex min-w-0 items-center gap-1.5 py-0.5"
+                    className="group flex min-h-[40px] min-w-0 items-center gap-1.5 py-0.5"
                     title={row.teamName}
                   >
-                    <span className="truncate font-display text-sm font-extrabold uppercase tracking-wide text-[#F7F9FF] transition-colors group-hover:text-[#FFC233] sm:text-base">
+                    <span className="min-w-0 flex-1 line-clamp-2 break-words font-display text-[13px] font-extrabold uppercase leading-tight tracking-wide text-[#F7F9FF] transition-colors group-hover:text-[#FFC233] sm:text-base">
                       {row.teamName}
                     </span>
                     {topTwo && (

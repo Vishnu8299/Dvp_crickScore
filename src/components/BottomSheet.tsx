@@ -1,4 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 
 interface BottomSheetProps {
@@ -27,7 +28,7 @@ export function BottomSheet({
     return () => window.removeEventListener('keydown', handleKey);
   }, [open, dismissible, onClose]);
 
-  return (
+  const sheet = (
     <AnimatePresence>
       {open && (
         <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4">
@@ -71,4 +72,9 @@ export function BottomSheet({
       )}
     </AnimatePresence>
   );
+
+  if (typeof document === 'undefined') {
+    return sheet;
+  }
+  return createPortal(sheet, document.body);
 }

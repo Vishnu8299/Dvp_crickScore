@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { retryFailedInitialLoads } from '../data/api';
 
 export function LoadingSkeleton({ lines = 4 }: { lines?: number }) {
   const [wakingUp, setWakingUp] = useState(false);
@@ -63,7 +64,7 @@ export function DataErrorBanner({
     if (onRetry) {
       onRetry();
     } else {
-      window.location.reload();
+      retryFailedInitialLoads();
     }
   };
 
@@ -86,7 +87,7 @@ export function DataErrorBanner({
           {message}
         </p>
         <p className="text-xs text-[#F7F9FF]/65">
-          Server is waking up, retrying automatically — or tap Retry below.
+          If the server was asleep or offline, tap Retry to check again.
         </p>
       </div>
 

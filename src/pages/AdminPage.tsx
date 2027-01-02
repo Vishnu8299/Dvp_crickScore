@@ -828,66 +828,66 @@ export function AdminPage() {
   return (
     <div className="space-y-5 sm:space-y-6">
       {/* Broadcast Command Hero */}
-      <section className="stadium-hero-bg pitch-stripes shimmer-sweep relative overflow-hidden rounded-3xl border border-straw/40 text-chalk shadow-2xl">
+      <section className="stadium-hero-bg pitch-stripes shimmer-sweep relative overflow-hidden rounded-3xl border border-[#FFC233]/35 text-[#F7F9FF] shadow-2xl">
         <div
           aria-hidden="true"
-          className="h-1.5 w-full bg-gradient-to-r from-straw via-ball-red to-straw"
+          className="h-1.5 w-full bg-gradient-to-r from-[#FFC233] via-[#E5332A] to-[#FFC233]"
         />
         <div className="p-4 sm:p-6">
           <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-end">
-            <div>
+            <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-straw/35 bg-black/30 px-2.5 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-[0.18em] text-straw backdrop-blur-sm">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FFC233]/35 bg-[#0B1B3A]/80 px-2.5 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-[0.18em] text-[#FFC233] backdrop-blur-sm">
                   <span
-                    className="h-1.5 w-1.5 rounded-full bg-straw"
+                    className="h-1.5 w-1.5 rounded-full bg-[#FFC233]"
                     aria-hidden="true"
                   />
                   Tournament Operations
                 </span>
                 {activeSeason && (
-                  <span className="rounded-full bg-straw px-2.5 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-wider text-deep-green">
+                  <span className="rounded-full bg-[#FFC233] px-2.5 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-wider text-[#0B1B3A]">
                     {activeSeason.name} Active
                   </span>
                 )}
               </div>
-              <h1 className="mt-2 font-display text-3xl font-extrabold uppercase tracking-wide text-chalk sm:text-5xl">
+              <h1 className="mt-2 font-display text-3xl font-extrabold uppercase tracking-wide text-[#F7F9FF] sm:text-5xl">
                 Admin Studio
               </h1>
-              <p className="mt-0.5 text-xs text-chalk/80 sm:text-sm">
+              <p className="mt-0.5 text-xs text-[#F7F9FF]/80 sm:text-sm">
                 Manage seasons, club squads, players, fixtures, and partner ads
               </p>
             </div>
 
-            <div className="grid grid-cols-4 gap-1.5 rounded-2xl border border-straw/25 bg-black/35 p-2 backdrop-blur-md sm:gap-3 sm:px-4 sm:py-2.5">
-              <div className="rounded-xl bg-black/20 px-1.5 py-1.5 text-center sm:bg-transparent sm:px-2 sm:py-0">
-                <p className="font-scoreboard text-xl font-extrabold text-straw sm:text-2xl">
+            <div className="grid grid-cols-4 gap-1.5 rounded-2xl border border-white/15 bg-[#0B1B3A]/75 p-2 backdrop-blur-md sm:gap-3 sm:px-4 sm:py-2.5">
+              <div className="rounded-xl bg-[#132A55]/70 px-1.5 py-1.5 text-center sm:bg-transparent sm:px-2 sm:py-0">
+                <p className="font-scoreboard text-xl font-extrabold tabular-nums text-[#FFC233] sm:text-2xl">
                   {seasons.length}
                 </p>
-                <p className="font-display text-[10px] font-bold uppercase tracking-widest text-chalk/70">
+                <p className="font-display text-[10px] font-bold uppercase tracking-widest text-[#F7F9FF]/70">
                   Seasons
                 </p>
               </div>
-              <div className="rounded-xl bg-black/20 px-1.5 py-1.5 text-center sm:bg-transparent sm:px-2 sm:py-0">
-                <p className="font-scoreboard text-xl font-extrabold text-chalk sm:text-2xl">
+              <div className="rounded-xl bg-[#132A55]/70 px-1.5 py-1.5 text-center sm:bg-transparent sm:px-2 sm:py-0">
+                <p className="font-scoreboard text-xl font-extrabold tabular-nums text-[#F7F9FF] sm:text-2xl">
                   {teams.length}
                 </p>
-                <p className="font-display text-[10px] font-bold uppercase tracking-widest text-chalk/70">
+                <p className="font-display text-[10px] font-bold uppercase tracking-widest text-[#F7F9FF]/70">
                   Teams
                 </p>
               </div>
-              <div className="rounded-xl bg-black/20 px-1.5 py-1.5 text-center sm:bg-transparent sm:px-2 sm:py-0">
-                <p className="font-scoreboard text-xl font-extrabold text-straw sm:text-2xl">
+              <div className="rounded-xl bg-[#132A55]/70 px-1.5 py-1.5 text-center sm:bg-transparent sm:px-2 sm:py-0">
+                <p className="font-scoreboard text-xl font-extrabold tabular-nums text-[#FFC233] sm:text-2xl">
                   {matches.length}
                 </p>
-                <p className="font-display text-[10px] font-bold uppercase tracking-widest text-chalk/70">
+                <p className="font-display text-[10px] font-bold uppercase tracking-widest text-[#F7F9FF]/70">
                   Matches
                 </p>
               </div>
-              <div className="rounded-xl bg-black/20 px-1.5 py-1.5 text-center sm:bg-transparent sm:px-2 sm:py-0">
-                <p className="font-scoreboard text-xl font-extrabold text-chalk sm:text-2xl">
+              <div className="rounded-xl bg-[#132A55]/70 px-1.5 py-1.5 text-center sm:bg-transparent sm:px-2 sm:py-0">
+                <p className="font-scoreboard text-xl font-extrabold tabular-nums text-[#F7F9FF] sm:text-2xl">
                   {sponsors.length}
                 </p>
-                <p className="font-display text-[10px] font-bold uppercase tracking-widest text-chalk/70">
+                <p className="font-display text-[10px] font-bold uppercase tracking-widest text-[#F7F9FF]/70">
                   Partners
                 </p>
               </div>
@@ -896,11 +896,11 @@ export function AdminPage() {
         </div>
       </section>
 
-      {/* Mobile-First Scrollable Segmented Tab Dock */}
+      {/* Mobile-First 5-Tab Bar (all 5 visible at 360px, >=44px targets) */}
       <div
         role="tablist"
         aria-label="Admin sections"
-        className="flex items-center gap-1 overflow-x-auto rounded-2xl border border-deep-green/15 bg-white/95 p-1 shadow-sm backdrop-blur-md [scrollbar-width:none] [&::-webkit-scrollbar]:hidden dark:border-straw/25 dark:bg-[#072017]/95 sm:inline-flex"
+        className="grid grid-cols-3 gap-1.5 rounded-2xl border border-white/15 bg-[#132A55]/95 p-1.5 shadow-lg sm:inline-flex sm:flex-wrap"
       >
         {adminTabMeta.map((item) => {
           const active = tab === item.id;
@@ -911,16 +911,16 @@ export function AdminPage() {
               aria-selected={active}
               type="button"
               onClick={() => setTab(item.id)}
-              className={`relative flex min-h-[42px] shrink-0 items-center gap-1.5 rounded-xl px-3.5 py-2 font-display text-sm font-extrabold uppercase tracking-wider transition-colors sm:px-4 sm:text-base ${
+              className={`relative flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl px-2.5 py-2 font-display text-sm font-extrabold uppercase tracking-wider transition-colors sm:px-4 sm:text-base ${
                 active
-                  ? 'text-straw dark:text-deep-green'
-                  : 'text-deep-green/75 hover:text-deep-green dark:text-chalk/80 dark:hover:text-chalk'
+                  ? 'text-[#0B1B3A]'
+                  : 'text-[#F7F9FF]/80 hover:bg-white/[0.04] hover:text-[#F7F9FF]'
               }`}
             >
               {active && (
                 <motion.span
                   layoutId="admin-tab-pill"
-                  className="absolute inset-0 rounded-xl bg-deep-green shadow-sm dark:bg-straw"
+                  className="absolute inset-0 rounded-xl bg-[#FFC233] shadow-sm"
                   transition={
                     prefersReducedMotion
                       ? { duration: 0.08 }
@@ -928,12 +928,12 @@ export function AdminPage() {
                   }
                 />
               )}
-              <span className="relative z-10">{item.label}</span>
+              <span className="relative z-10 truncate">{item.label}</span>
               <span
-                className={`relative z-10 rounded-full px-1.5 py-0.5 font-scoreboard text-[10px] leading-none ${
+                className={`relative z-10 shrink-0 rounded-full px-1.5 py-0.5 font-scoreboard text-[10px] leading-none tabular-nums ${
                   active
-                    ? 'bg-white/15 text-straw dark:bg-deep-green/15 dark:text-deep-green'
-                    : 'bg-deep-green/10 text-deep-green/70 dark:bg-black/35 dark:text-chalk/70'
+                    ? 'bg-[#0B1B3A]/20 text-[#0B1B3A]'
+                    : 'bg-[#0B1B3A]/75 text-[#FFC233]'
                 }`}
               >
                 {item.count}
@@ -950,25 +950,25 @@ export function AdminPage() {
         <div className="grid gap-5 lg:grid-cols-12">
           <form
             onSubmit={handleSeasonSubmit}
-            className={`space-y-4 rounded-2xl border bg-white/95 p-4 shadow-sm backdrop-blur-md dark:bg-[#072017]/95 sm:p-5 lg:col-span-5 ${
+            className={`min-w-0 space-y-4 rounded-2xl border bg-[#132A55]/95 p-4 shadow-lg sm:p-5 lg:col-span-5 ${
               editingSeasonId
-                ? 'border-straw ring-2 ring-straw/60'
-                : 'border-deep-green/15 dark:border-straw/25'
+                ? 'border-[#FFC233] ring-2 ring-[#FFC233]/50'
+                : 'border-white/15'
             }`}
           >
-            <div className="flex items-center justify-between gap-2 border-b border-deep-green/10 pb-3 dark:border-straw/15">
-              <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
+            <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3">
+              <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-[#F7F9FF]">
                 {editingSeasonId ? 'Edit Season' : 'Create Season'}
               </h2>
               {editingSeasonId && (
-                <span className="rounded-full bg-straw px-2.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-deep-green">
+                <span className="rounded-full bg-[#FFC233] px-2.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-[#0B1B3A]">
                   Editing
                 </span>
               )}
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+              <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-[#FFC233]">
                 Season Name
               </label>
               <input
@@ -976,13 +976,13 @@ export function AdminPage() {
                 value={seasonName}
                 onChange={(e) => setSeasonName(e.target.value)}
                 placeholder="e.g. Season 6"
-                className="w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2.5 text-sm font-medium text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
+                className="min-h-[44px] w-full rounded-xl border border-white/15 bg-[#0B1B3A] px-3 py-2.5 text-sm font-medium text-[#F7F9FF] placeholder:text-[#F7F9FF]/40 focus:border-[#FFC233] focus:outline-none"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+                <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-[#FFC233]">
                   Year
                 </label>
                 <input
@@ -991,12 +991,12 @@ export function AdminPage() {
                   max={2100}
                   value={seasonYear}
                   onChange={(e) => setSeasonYear(Number(e.target.value))}
-                  className="w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2.5 font-scoreboard text-sm font-bold text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
+                  className="min-h-[44px] w-full rounded-xl border border-white/15 bg-[#0B1B3A] px-3 py-2.5 font-scoreboard text-sm font-bold tabular-nums text-[#F7F9FF] focus:border-[#FFC233] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+                <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-[#FFC233]">
                   Status
                 </label>
                 <select
@@ -1004,7 +1004,7 @@ export function AdminPage() {
                   onChange={(e) =>
                     setSeasonStatus(e.target.value as SeasonStatus)
                   }
-                  className="w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2.5 text-sm font-semibold text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
+                  className="min-h-[44px] w-full rounded-xl border border-white/15 bg-[#0B1B3A] px-3 py-2.5 text-sm font-semibold text-[#F7F9FF] focus:border-[#FFC233] focus:outline-none"
                 >
                   {SEASON_STATUSES.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -1016,7 +1016,7 @@ export function AdminPage() {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+              <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-[#FFC233]">
                 Description (Optional)
               </label>
               <input
@@ -1024,20 +1024,20 @@ export function AdminPage() {
                 value={seasonDescription}
                 onChange={(e) => setSeasonDescription(e.target.value)}
                 placeholder="e.g. Official 2027 T10 Village Cricket League"
-                className="w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2.5 text-sm font-medium text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
+                className="min-h-[44px] w-full rounded-xl border border-white/15 bg-[#0B1B3A] px-3 py-2.5 text-sm font-medium text-[#F7F9FF] placeholder:text-[#F7F9FF]/40 focus:border-[#FFC233] focus:outline-none"
               />
             </div>
 
             <div>
               <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
-                <span className="text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#FFC233]">
                   Teams &amp; Groups ({seasonTeamIds.length}/{teams.length})
                 </span>
-                <div className="flex items-center gap-2 text-[11px] font-bold uppercase">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase">
                   <button
                     type="button"
                     onClick={() => setSeasonTeamIds(teams.map((t) => t.id))}
-                    className="text-deep-green hover:underline dark:text-straw"
+                    className="min-h-[44px] rounded-lg border border-white/15 bg-[#0B1B3A] px-3 font-display tracking-wider text-[#FFC233] hover:border-[#FFC233]"
                   >
                     All
                   </button>
@@ -1047,14 +1047,14 @@ export function AdminPage() {
                       setSeasonTeamIds([]);
                       setSeasonTeamGroups({});
                     }}
-                    className="text-ball-red hover:underline"
+                    className="min-h-[44px] rounded-lg border border-[#E5332A]/40 bg-[#E5332A]/15 px-3 font-display tracking-wider text-[#FCA5A5] hover:bg-[#E5332A] hover:text-[#F7F9FF]"
                   >
                     Clear
                   </button>
                 </div>
               </div>
               {teams.length === 0 ? (
-                <p className="rounded-xl border border-deep-green/10 bg-chalk/60 px-3 py-2 text-xs text-deep-green/70 dark:border-straw/15 dark:bg-[#071F17] dark:text-chalk/70">
+                <p className="rounded-xl border border-white/10 bg-[#0B1B3A] px-3 py-2.5 text-xs text-[#F7F9FF]/70">
                   Add teams in the Teams tab first, or assign teams anytime later.
                 </p>
               ) : (
@@ -1067,33 +1067,35 @@ export function AdminPage() {
                       return (
                         <span
                           key={g}
-                          className="rounded-lg border border-deep-green/15 bg-deep-green/5 px-2 py-0.5 text-deep-green dark:border-straw/25 dark:bg-black/30 dark:text-straw"
+                          className="rounded-lg border border-white/15 bg-[#0B1B3A] px-2.5 py-1 font-scoreboard tabular-nums text-[#FFC233]"
                         >
                           Grp {g}: {count}
                         </span>
                       );
                     })}
                   </div>
-                  <div className="max-h-64 space-y-1.5 overflow-y-auto rounded-xl border border-deep-green/15 bg-chalk/60 p-2.5 dark:border-straw/20 dark:bg-[#071F17]">
+                  <div className="max-h-72 space-y-2 overflow-y-auto rounded-xl border border-white/15 bg-[#0B1B3A]/85 p-2.5">
                     {teams.map((t) => {
                       const checked = seasonTeamIds.includes(t.id);
                       const assignedGroup = seasonTeamGroups[t.id] ?? '';
                       return (
                         <div
                           key={t.id}
-                          className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-white/75 px-2.5 py-1.5 text-xs font-semibold text-deep-green dark:bg-black/25 dark:text-chalk"
+                          className="flex flex-col gap-2 rounded-xl border border-white/10 bg-[#132A55]/90 p-2.5 text-xs font-semibold text-[#F7F9FF] sm:flex-row sm:items-center sm:justify-between"
                         >
-                          <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2">
+                          <label className="flex min-h-[44px] min-w-0 flex-1 cursor-pointer items-center gap-2.5">
                             <input
                               type="checkbox"
                               checked={checked}
                               onChange={() => toggleSeasonTeam(t.id)}
-                              className="h-4 w-4 shrink-0 accent-[#0B3D2E] dark:accent-[#E9C46A]"
+                              className="h-5 w-5 shrink-0 accent-[#FFC233]"
                             />
-                            <span className="truncate font-bold">{t.name}</span>
+                            <span className="min-w-0 break-words font-bold text-[#F7F9FF]">
+                              {t.name}
+                            </span>
                           </label>
                           <div
-                            className="flex shrink-0 items-center gap-1"
+                            className="grid grid-cols-4 gap-1.5 sm:flex sm:shrink-0"
                             role="group"
                             aria-label={`Assign group for ${t.name}`}
                           >
@@ -1104,10 +1106,10 @@ export function AdminPage() {
                                   key={g}
                                   type="button"
                                   onClick={() => setTeamGroupInSeason(t.id, g)}
-                                  className={`min-h-[28px] min-w-[28px] rounded-lg px-1.5 font-display text-xs font-extrabold uppercase transition-colors ${
+                                  className={`min-h-[44px] min-w-[44px] rounded-lg px-2 font-display text-xs font-extrabold uppercase transition-colors ${
                                     active
-                                      ? 'bg-deep-green text-straw shadow-sm dark:bg-straw dark:text-deep-green'
-                                      : 'border border-deep-green/15 bg-chalk text-deep-green/70 hover:border-straw dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk/70'
+                                      ? 'bg-[#FFC233] text-[#0B1B3A] shadow-sm'
+                                      : 'border border-white/15 bg-[#0B1B3A] text-[#F7F9FF]/75 hover:border-[#FFC233]/50'
                                   }`}
                                 >
                                   {g}
@@ -1124,7 +1126,7 @@ export function AdminPage() {
             </div>
 
             {seasonError && (
-              <p className="rounded-lg bg-ball-red/10 px-3 py-2 text-xs font-semibold text-ball-red">
+              <p className="rounded-xl border border-[#E5332A]/40 bg-[#E5332A]/15 px-3 py-2 text-xs font-semibold text-[#FCA5A5]">
                 {seasonError}
               </p>
             )}
@@ -1132,7 +1134,7 @@ export function AdminPage() {
             <div className="flex gap-2">
               <button
                 type="submit"
-                className="min-h-[44px] flex-1 rounded-xl bg-deep-green font-display text-base font-extrabold uppercase tracking-wider text-straw dark:bg-straw dark:text-deep-green"
+                className="min-h-[48px] flex-1 rounded-xl bg-[#FFC233] font-display text-base font-extrabold uppercase tracking-wider text-[#0B1B3A] shadow transition-opacity hover:opacity-95"
               >
                 {editingSeasonId ? 'Save Season' : 'Create Season'}
               </button>
@@ -1140,7 +1142,7 @@ export function AdminPage() {
                 <button
                   type="button"
                   onClick={resetSeasonForm}
-                  className="min-h-[44px] rounded-xl border border-deep-green/20 px-4 font-display text-sm font-bold uppercase tracking-wider dark:border-straw/25"
+                  className="min-h-[48px] rounded-xl border border-white/20 bg-[#0B1B3A] px-4 font-display text-sm font-bold uppercase tracking-wider text-[#F7F9FF]"
                 >
                   Cancel
                 </button>
@@ -1148,12 +1150,12 @@ export function AdminPage() {
             </div>
           </form>
 
-          <section className="overflow-hidden rounded-2xl border border-deep-green/15 bg-white/95 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/95 lg:col-span-7">
-            <div className="flex items-center justify-between border-b border-deep-green/10 bg-deep-green/[0.03] px-4 py-3.5 dark:border-straw/15 dark:bg-black/25">
-              <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
+          <section className="min-w-0 overflow-hidden rounded-2xl border border-white/15 bg-[#132A55]/95 shadow-lg lg:col-span-7">
+            <div className="flex items-center justify-between border-b border-white/10 bg-[#0B1B3A]/75 px-4 py-3.5">
+              <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-[#F7F9FF]">
                 Tournament Seasons
               </h2>
-              <span className="rounded-full border border-deep-green/15 bg-white/80 px-2.5 py-0.5 font-scoreboard text-xs font-bold uppercase tracking-wider text-deep-green dark:border-straw/25 dark:bg-black/35 dark:text-straw">
+              <span className="rounded-full border border-[#FFC233]/35 bg-[#0B1B3A] px-2.5 py-0.5 font-scoreboard text-xs font-bold uppercase tracking-wider tabular-nums text-[#FFC233]">
                 {seasons.length} season{seasons.length === 1 ? '' : 's'}
               </span>
             </div>
@@ -1162,11 +1164,11 @@ export function AdminPage() {
               <div className="p-6">
                 <EmptyState
                   title="No Seasons Configured"
-                  description="Create Season 5 or Season 6 on the left to organize matches and leaderboards."
+                  description="Create Season 5 or Season 6 to organize matches and leaderboards."
                 />
               </div>
             ) : (
-              <ul className="divide-y divide-deep-green/10 dark:divide-straw/10">
+              <ul className="divide-y divide-white/10">
                 {seasons.map((s) => {
                   const sMatches = matches.filter(
                     (m) => resolveMatchSeasonId(m, seasons) === s.id,
@@ -1174,33 +1176,33 @@ export function AdminPage() {
                   return (
                     <li
                       key={s.id}
-                      className={`flex flex-col justify-between gap-3 px-4 py-4 sm:flex-row sm:items-center ${
+                      className={`space-y-3 px-4 py-4 ${
                         s.status === 'active'
-                          ? 'border-l-4 border-l-straw bg-straw/[0.07]'
+                          ? 'border-l-4 border-l-[#FFC233] bg-[#FFC233]/[0.07]'
                           : ''
                       }`}
                     >
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
+                          <span className="break-words font-display text-2xl font-extrabold uppercase tracking-wide text-[#F7F9FF]">
                             {s.name}
                           </span>
-                          <span className="rounded-md bg-deep-green/10 px-2 py-0.5 font-scoreboard text-xs font-bold text-deep-green dark:bg-black/35 dark:text-straw">
+                          <span className="rounded-md bg-[#0B1B3A] px-2 py-0.5 font-scoreboard text-xs font-bold tabular-nums text-[#FFC233]">
                             {s.year}
                           </span>
                           <span
                             className={`rounded-full px-2.5 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-wider ${
                               s.status === 'active'
-                                ? 'bg-straw text-deep-green'
+                                ? 'bg-[#FFC233] text-[#0B1B3A]'
                                 : s.status === 'upcoming'
-                                  ? 'border border-deep-green/20 bg-chalk text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk'
-                                  : 'bg-deep-green/10 text-deep-green/75 dark:bg-white/10 dark:text-chalk/70'
+                                  ? 'border border-white/20 bg-[#0B1B3A] text-[#F7F9FF]'
+                                  : 'bg-[#1FA66A]/20 text-[#6EE7B7]'
                             }`}
                           >
                             {s.status}
                           </span>
                         </div>
-                        <p className="mt-1 text-xs text-deep-green/70 dark:text-chalk/70">
+                        <p className="mt-1 text-xs text-[#F7F9FF]/75">
                           {s.teamIds?.length ?? 0} teams • {sMatches.length}{' '}
                           match{sMatches.length === 1 ? '' : 'es'}
                           {s.description ? ` • ${s.description}` : ''}
@@ -1215,7 +1217,7 @@ export function AdminPage() {
                               return (
                                 <span
                                   key={g}
-                                  className="rounded-md border border-straw/40 bg-straw/15 px-1.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-deep-green dark:border-straw/30 dark:text-straw"
+                                  className="rounded-md border border-[#FFC233]/35 bg-[#FFC233]/15 px-1.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-[#FFC233]"
                                 >
                                   Grp {g}: {cnt}
                                 </span>
@@ -1225,28 +1227,30 @@ export function AdminPage() {
                         )}
                       </div>
 
-                      <div className="flex shrink-0 flex-wrap items-center gap-2">
-                        {s.status !== 'active' && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5">
+                        <div className="flex flex-wrap items-center gap-2">
+                          {s.status !== 'active' && (
+                            <button
+                              type="button"
+                              onClick={() => void handleActivateSeason(s)}
+                              className="min-h-[44px] rounded-xl bg-[#1FA66A] px-3.5 py-2 font-display text-xs font-extrabold uppercase tracking-wider text-[#0B1B3A] shadow-sm transition-opacity hover:opacity-90"
+                            >
+                              Set Active
+                            </button>
+                          )}
                           <button
                             type="button"
-                            onClick={() => void handleActivateSeason(s)}
-                            className="min-h-[36px] rounded-xl bg-straw px-3 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider text-deep-green shadow-sm transition-opacity hover:opacity-90"
+                            onClick={() => startEditSeason(s)}
+                            className="min-h-[44px] rounded-xl border border-white/20 bg-[#0B1B3A] px-4 py-2 font-display text-xs font-bold uppercase tracking-wider text-[#FFC233] transition-colors hover:border-[#FFC233]"
                           >
-                            Set Active
+                            Edit
                           </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => startEditSeason(s)}
-                          className="min-h-[36px] rounded-xl border border-deep-green/20 px-3 py-1.5 font-display text-xs font-bold uppercase tracking-wider text-deep-green hover:bg-deep-green/5 dark:border-straw/25 dark:text-straw dark:hover:bg-white/10"
-                        >
-                          Edit
-                        </button>
+                        </div>
                         {seasons.length > 1 && (
                           <button
                             type="button"
                             onClick={() => setDeleteSeasonTarget(s)}
-                            className="min-h-[36px] rounded-xl border border-ball-red/35 px-3 py-1.5 font-display text-xs font-bold uppercase tracking-wider text-ball-red hover:bg-ball-red/10"
+                            className="min-h-[44px] rounded-xl border border-[#E5332A]/45 bg-[#E5332A]/15 px-4 py-2 font-display text-xs font-extrabold uppercase tracking-wider text-[#FCA5A5] transition-colors hover:bg-[#E5332A] hover:text-[#F7F9FF]"
                           >
                             Delete
                           </button>
@@ -1266,25 +1270,25 @@ export function AdminPage() {
         <div className="grid gap-5 lg:grid-cols-12">
           <form
             onSubmit={handleTeamSubmit}
-            className={`space-y-4 rounded-2xl border bg-white/95 p-4 shadow-sm backdrop-blur-md dark:bg-[#072017]/95 sm:p-5 lg:col-span-5 ${
+            className={`min-w-0 space-y-4 rounded-2xl border bg-[#132A55]/95 p-4 shadow-lg sm:p-5 lg:col-span-5 ${
               editingTeamId
-                ? 'border-straw ring-2 ring-straw/60'
-                : 'border-deep-green/15 dark:border-straw/25'
+                ? 'border-[#FFC233] ring-2 ring-[#FFC233]/50'
+                : 'border-white/15'
             }`}
           >
-            <div className="flex items-center justify-between gap-2 border-b border-deep-green/10 pb-3 dark:border-straw/15">
-              <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
+            <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3">
+              <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-[#F7F9FF]">
                 {editingTeamId ? 'Edit Team' : 'Add Team'}
               </h2>
               {editingTeamId && (
-                <span className="rounded-full bg-straw px-2.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-deep-green">
+                <span className="rounded-full bg-[#FFC233] px-2.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-[#0B1B3A]">
                   Editing
                 </span>
               )}
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+              <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-[#FFC233]">
                 Team Name
               </label>
               <input
@@ -1292,12 +1296,12 @@ export function AdminPage() {
                 value={teamName}
                 onChange={(e) => setTeamName(e.target.value)}
                 placeholder="e.g. Vellampalli XI"
-                className="w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2.5 text-sm font-medium text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
+                className="min-h-[44px] w-full rounded-xl border border-white/15 bg-[#0B1B3A] px-3 py-2.5 text-sm font-medium text-[#F7F9FF] placeholder:text-[#F7F9FF]/40 focus:border-[#FFC233] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+              <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-[#FFC233]">
                 Village
               </label>
               <input
@@ -1305,13 +1309,13 @@ export function AdminPage() {
                 value={teamVillage}
                 onChange={(e) => setTeamVillage(e.target.value)}
                 placeholder="e.g. Vellampalli"
-                className="w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2.5 text-sm font-medium text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
+                className="min-h-[44px] w-full rounded-xl border border-white/15 bg-[#0B1B3A] px-3 py-2.5 text-sm font-medium text-[#F7F9FF] placeholder:text-[#F7F9FF]/40 focus:border-[#FFC233] focus:outline-none"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-3">
               <div>
-                <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+                <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-[#FFC233]">
                   Short Code (3–4)
                 </label>
                 <input
@@ -1320,12 +1324,12 @@ export function AdminPage() {
                   value={teamShortName}
                   onChange={(e) => setTeamShortName(e.target.value.toUpperCase())}
                   placeholder="e.g. DVP"
-                  className="w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2.5 font-scoreboard text-sm font-bold uppercase text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
+                  className="min-h-[44px] w-full rounded-xl border border-white/15 bg-[#0B1B3A] px-3 py-2.5 font-scoreboard text-sm font-bold uppercase text-[#F7F9FF] placeholder:text-[#F7F9FF]/40 focus:border-[#FFC233] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+                <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-[#FFC233]">
                   Team Color
                 </label>
                 <div className="flex items-center gap-2">
@@ -1336,21 +1340,21 @@ export function AdminPage() {
                       /^#[0-9a-fA-F]{6}$/.test(teamColor) ? teamColor : '#0B3D2E'
                     }
                     onChange={(e) => setTeamColor(e.target.value.toUpperCase())}
-                    className="h-10 w-11 shrink-0 cursor-pointer rounded-xl border border-deep-green/20 bg-chalk p-1 dark:border-straw/25 dark:bg-[#071F17]"
+                    className="h-11 w-11 shrink-0 cursor-pointer rounded-xl border border-white/15 bg-[#0B1B3A] p-1"
                   />
                   <input
                     type="text"
                     value={teamColor}
                     onChange={(e) => setTeamColor(e.target.value)}
                     placeholder="#0B3D2E"
-                    className="w-full rounded-xl border border-deep-green/20 bg-chalk px-2.5 py-2.5 font-mono text-xs font-semibold uppercase text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
+                    className="min-h-[44px] min-w-0 flex-1 rounded-xl border border-white/15 bg-[#0B1B3A] px-2.5 py-2.5 font-mono text-xs font-semibold uppercase text-[#F7F9FF] focus:border-[#FFC233] focus:outline-none"
                   />
                 </div>
               </div>
             </div>
 
             {teamError && (
-              <p className="rounded-lg bg-ball-red/10 px-3 py-2 text-xs font-semibold text-ball-red">
+              <p className="rounded-xl border border-[#E5332A]/40 bg-[#E5332A]/15 px-3 py-2 text-xs font-semibold text-[#FCA5A5]">
                 {teamError}
               </p>
             )}
@@ -1358,7 +1362,7 @@ export function AdminPage() {
             <div className="flex gap-2">
               <button
                 type="submit"
-                className="min-h-[44px] flex-1 rounded-xl bg-deep-green font-display text-base font-extrabold uppercase tracking-wider text-straw dark:bg-straw dark:text-deep-green"
+                className="min-h-[48px] flex-1 rounded-xl bg-[#FFC233] font-display text-base font-extrabold uppercase tracking-wider text-[#0B1B3A] shadow"
               >
                 {editingTeamId ? 'Save Team' : 'Add Team'}
               </button>
@@ -1373,7 +1377,7 @@ export function AdminPage() {
                     setTeamColor('#0B3D2E');
                     setTeamError('');
                   }}
-                  className="min-h-[44px] rounded-xl border border-deep-green/20 px-4 font-display text-sm font-bold uppercase tracking-wider dark:border-straw/25"
+                  className="min-h-[48px] rounded-xl border border-white/20 bg-[#0B1B3A] px-4 font-display text-sm font-bold uppercase tracking-wider text-[#F7F9FF]"
                 >
                   Cancel
                 </button>
@@ -1381,12 +1385,12 @@ export function AdminPage() {
             </div>
           </form>
 
-          <section className="overflow-hidden rounded-2xl border border-deep-green/15 bg-white/95 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/95 lg:col-span-7">
-            <div className="flex items-center justify-between border-b border-deep-green/10 bg-deep-green/[0.03] px-4 py-3.5 dark:border-straw/15 dark:bg-black/25">
-              <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
+          <section className="min-w-0 overflow-hidden rounded-2xl border border-white/15 bg-[#132A55]/95 shadow-lg lg:col-span-7">
+            <div className="flex items-center justify-between border-b border-white/10 bg-[#0B1B3A]/75 px-4 py-3.5">
+              <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-[#F7F9FF]">
                 All Teams
               </h2>
-              <span className="rounded-full border border-deep-green/15 bg-white/80 px-2.5 py-0.5 font-scoreboard text-xs font-bold uppercase tracking-wider text-deep-green dark:border-straw/25 dark:bg-black/35 dark:text-straw">
+              <span className="rounded-full border border-[#FFC233]/35 bg-[#0B1B3A] px-2.5 py-0.5 font-scoreboard text-xs font-bold uppercase tracking-wider tabular-nums text-[#FFC233]">
                 {teams.length} teams
               </span>
             </div>
@@ -1395,15 +1399,15 @@ export function AdminPage() {
               <div className="p-6">
                 <EmptyState
                   title="No Teams Yet"
-                  description="Add your first team on the left to start configuring the tournament."
+                  description="Add your first team to start configuring the tournament."
                 />
               </div>
             ) : (
-              <ul className="divide-y divide-deep-green/10 dark:divide-straw/10">
+              <ul className="divide-y divide-white/10">
                 {teams.map((t) => (
                   <li
                     key={t.id}
-                    className="flex flex-col justify-between gap-2.5 px-4 py-3.5 sm:flex-row sm:items-center"
+                    className="space-y-2.5 px-4 py-3.5"
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       <TeamBadge
@@ -1411,23 +1415,23 @@ export function AdminPage() {
                         name={t.name}
                         size="sm"
                       />
-                      <div className="min-w-0">
-                        <div className="flex items-center gap-1.5">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex min-w-0 items-center gap-1.5">
                           <span
-                            className="inline-block h-2 w-2 shrink-0 rounded-full"
+                            className="inline-block h-2.5 w-2.5 shrink-0 rounded-full ring-1 ring-white/25"
                             style={{ backgroundColor: t.color || '#0B3D2E' }}
                             aria-hidden="true"
                           />
-                          <p className="truncate font-display text-xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
+                          <p className="min-w-0 break-words font-display text-xl font-extrabold uppercase leading-tight tracking-wide text-[#F7F9FF]">
                             {t.name}
                           </p>
                         </div>
-                        <p className="text-xs text-deep-green/70 dark:text-chalk/70">
+                        <p className="truncate text-xs text-[#F7F9FF]/70">
                           {t.village} • {t.players.length} players
                         </p>
                       </div>
                     </div>
-                    <div className="flex shrink-0 items-center gap-2">
+                    <div className="flex items-center justify-between gap-2 border-t border-white/10 pt-2.5">
                       <button
                         type="button"
                         onClick={() =>
@@ -1439,7 +1443,7 @@ export function AdminPage() {
                             t.color,
                           )
                         }
-                        className="min-h-[36px] rounded-xl border border-deep-green/20 px-3 py-1.5 font-display text-xs font-bold uppercase tracking-wider text-deep-green transition-colors hover:bg-deep-green/5 dark:border-straw/25 dark:text-straw dark:hover:bg-white/10"
+                        className="min-h-[44px] rounded-xl border border-white/20 bg-[#0B1B3A] px-4 py-2 font-display text-xs font-bold uppercase tracking-wider text-[#FFC233] transition-colors hover:border-[#FFC233]"
                       >
                         Edit
                       </button>
@@ -1448,7 +1452,7 @@ export function AdminPage() {
                         onClick={() =>
                           setDeleteTeamTarget({ id: t.id, name: t.name })
                         }
-                        className="min-h-[36px] rounded-xl border border-ball-red/35 px-3 py-1.5 font-display text-xs font-bold uppercase tracking-wider text-ball-red transition-colors hover:bg-ball-red/10"
+                        className="min-h-[44px] rounded-xl border border-[#E5332A]/45 bg-[#E5332A]/15 px-4 py-2 font-display text-xs font-extrabold uppercase tracking-wider text-[#FCA5A5] transition-colors hover:bg-[#E5332A] hover:text-[#F7F9FF]"
                       >
                         Delete
                       </button>
@@ -1464,9 +1468,9 @@ export function AdminPage() {
       {/* PLAYERS TAB */}
       {tab === 'players' && (
         <div className="grid gap-5 lg:grid-cols-12">
-          <div className="space-y-4 lg:col-span-5">
-            <div className="rounded-2xl border border-deep-green/15 bg-white/95 p-4 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/95 sm:p-5">
-              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+          <div className="min-w-0 space-y-4 lg:col-span-5">
+            <div className="rounded-2xl border border-white/15 bg-[#132A55]/95 p-4 shadow-lg sm:p-5">
+              <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#FFC233]">
                 Pick Team
               </label>
               <select
@@ -1477,7 +1481,7 @@ export function AdminPage() {
                   setPlayerName('');
                   setPlayerError('');
                 }}
-                className="min-h-[44px] w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2.5 text-sm font-semibold text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
+                className="min-h-[44px] w-full rounded-xl border border-white/15 bg-[#0B1B3A] px-3 py-2.5 text-sm font-semibold text-[#F7F9FF] focus:border-[#FFC233] focus:outline-none"
               >
                 {teams.map((t) => (
                   <option key={t.id} value={t.id}>
@@ -1489,25 +1493,25 @@ export function AdminPage() {
 
             <form
               onSubmit={handlePlayerSubmit}
-              className={`space-y-4 rounded-2xl border bg-white/95 p-4 shadow-sm backdrop-blur-md dark:bg-[#072017]/95 sm:p-5 ${
+              className={`space-y-4 rounded-2xl border bg-[#132A55]/95 p-4 shadow-lg sm:p-5 ${
                 editingPlayerId
-                  ? 'border-straw ring-2 ring-straw/60'
-                  : 'border-deep-green/15 dark:border-straw/25'
+                  ? 'border-[#FFC233] ring-2 ring-[#FFC233]/50'
+                  : 'border-white/15'
               }`}
             >
-              <div className="flex items-center justify-between gap-2 border-b border-deep-green/10 pb-3 dark:border-straw/15">
-                <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
+              <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3">
+                <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-[#F7F9FF]">
                   {editingPlayerId ? 'Edit Player' : 'Add Player'}
                 </h2>
                 {editingPlayerId && (
-                  <span className="rounded-full bg-straw px-2.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-deep-green">
+                  <span className="rounded-full bg-[#FFC233] px-2.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-[#0B1B3A]">
                     Editing
                   </span>
                 )}
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+                <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-[#FFC233]">
                   Player Name
                 </label>
                 <input
@@ -1515,12 +1519,12 @@ export function AdminPage() {
                   value={playerName}
                   onChange={(e) => setPlayerName(e.target.value)}
                   placeholder="e.g. Suresh Reddy"
-                  className="w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2.5 text-sm font-medium text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
+                  className="min-h-[44px] w-full rounded-xl border border-white/15 bg-[#0B1B3A] px-3 py-2.5 text-sm font-medium text-[#F7F9FF] placeholder:text-[#F7F9FF]/40 focus:border-[#FFC233] focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+                <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-[#FFC233]">
                   Role
                 </label>
                 <select
@@ -1530,7 +1534,7 @@ export function AdminPage() {
                     setPlayerRole(nextRole);
                     if (nextRole === 'WK') setIsWicketkeeper(true);
                   }}
-                  className="w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2.5 text-sm font-semibold text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
+                  className="min-h-[44px] w-full rounded-xl border border-white/15 bg-[#0B1B3A] px-3 py-2.5 text-sm font-semibold text-[#F7F9FF] focus:border-[#FFC233] focus:outline-none"
                 >
                   {ROLES.map((r) => (
                     <option key={r.value} value={r.value}>
@@ -1541,7 +1545,7 @@ export function AdminPage() {
               </div>
 
               <div>
-                <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+                <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#FFC233]">
                   Team Designations
                 </span>
                 <div className="flex flex-wrap gap-2">
@@ -1552,10 +1556,10 @@ export function AdminPage() {
                       setIsCaptain(next);
                       if (next) setIsViceCaptain(false);
                     }}
-                    className={`rounded-xl border px-3 py-2 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
+                    className={`min-h-[44px] rounded-xl border px-3 py-2 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
                       isCaptain
-                        ? 'border-straw bg-straw text-deep-green shadow-sm'
-                        : 'border-deep-green/20 bg-chalk text-deep-green/80 hover:border-deep-green/40 dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk/80'
+                        ? 'border-[#FFC233] bg-[#FFC233] text-[#0B1B3A] shadow-sm'
+                        : 'border-white/15 bg-[#0B1B3A] text-[#F7F9FF]/80 hover:border-[#FFC233]/45'
                     }`}
                   >
                     {isCaptain ? '✓ Captain (C)' : 'Captain (C)'}
@@ -1567,10 +1571,10 @@ export function AdminPage() {
                       setIsViceCaptain(next);
                       if (next) setIsCaptain(false);
                     }}
-                    className={`rounded-xl border px-3 py-2 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
+                    className={`min-h-[44px] rounded-xl border px-3 py-2 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
                       isViceCaptain
-                        ? 'border-deep-green bg-deep-green text-straw shadow-sm dark:border-straw dark:bg-straw/25 dark:text-straw'
-                        : 'border-deep-green/20 bg-chalk text-deep-green/80 hover:border-deep-green/40 dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk/80'
+                        ? 'border-[#FFC233] bg-[#FFC233]/20 text-[#FFC233] shadow-sm'
+                        : 'border-white/15 bg-[#0B1B3A] text-[#F7F9FF]/80 hover:border-[#FFC233]/45'
                     }`}
                   >
                     {isViceCaptain ? '✓ Vice-Captain (VC)' : 'Vice-Captain (VC)'}
@@ -1578,10 +1582,10 @@ export function AdminPage() {
                   <button
                     type="button"
                     onClick={() => setIsWicketkeeper((v) => !v)}
-                    className={`rounded-xl border px-3 py-2 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
+                    className={`min-h-[44px] rounded-xl border px-3 py-2 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
                       isWicketkeeper || playerRole === 'WK'
-                        ? 'border-ball-red bg-ball-red text-chalk shadow-sm'
-                        : 'border-deep-green/20 bg-chalk text-deep-green/80 hover:border-deep-green/40 dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk/80'
+                        ? 'border-[#1FA66A] bg-[#1FA66A] text-[#0B1B3A] shadow-sm'
+                        : 'border-white/15 bg-[#0B1B3A] text-[#F7F9FF]/80 hover:border-[#FFC233]/45'
                     }`}
                   >
                     {isWicketkeeper || playerRole === 'WK'
@@ -1592,7 +1596,7 @@ export function AdminPage() {
               </div>
 
               {playerError && (
-                <p className="rounded-lg bg-ball-red/10 px-3 py-2 text-xs font-semibold text-ball-red">
+                <p className="rounded-xl border border-[#E5332A]/40 bg-[#E5332A]/15 px-3 py-2 text-xs font-semibold text-[#FCA5A5]">
                   {playerError}
                 </p>
               )}
@@ -1600,7 +1604,7 @@ export function AdminPage() {
               <div className="flex gap-2">
                 <button
                   type="submit"
-                  className="min-h-[44px] flex-1 rounded-xl bg-deep-green font-display text-base font-extrabold uppercase tracking-wider text-straw dark:bg-straw dark:text-deep-green"
+                  className="min-h-[48px] flex-1 rounded-xl bg-[#FFC233] font-display text-base font-extrabold uppercase tracking-wider text-[#0B1B3A] shadow"
                 >
                   {editingPlayerId ? 'Save Player' : 'Add Player'}
                 </button>
@@ -1616,7 +1620,7 @@ export function AdminPage() {
                       setIsWicketkeeper(false);
                       setPlayerError('');
                     }}
-                    className="min-h-[44px] rounded-xl border border-deep-green/20 px-4 font-display text-sm font-bold uppercase tracking-wider dark:border-straw/25"
+                    className="min-h-[48px] rounded-xl border border-white/20 bg-[#0B1B3A] px-4 font-display text-sm font-bold uppercase tracking-wider text-[#F7F9FF]"
                   >
                     Cancel
                   </button>
@@ -1625,12 +1629,12 @@ export function AdminPage() {
             </form>
           </div>
 
-          <section className="overflow-hidden rounded-2xl border border-deep-green/15 bg-white/95 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/95 lg:col-span-7">
-            <div className="flex items-center justify-between border-b border-deep-green/10 bg-deep-green/[0.03] px-4 py-3.5 dark:border-straw/15 dark:bg-black/25">
-              <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
+          <section className="min-w-0 overflow-hidden rounded-2xl border border-white/15 bg-[#132A55]/95 shadow-lg lg:col-span-7">
+            <div className="flex items-center justify-between gap-2 border-b border-white/10 bg-[#0B1B3A]/75 px-4 py-3.5">
+              <h2 className="min-w-0 truncate font-display text-2xl font-extrabold uppercase tracking-wide text-[#F7F9FF]">
                 {selectedTeam?.name ?? 'Team'} Squad
               </h2>
-              <span className="rounded-full border border-deep-green/15 bg-white/80 px-2.5 py-0.5 font-scoreboard text-xs font-bold uppercase tracking-wider text-deep-green dark:border-straw/25 dark:bg-black/35 dark:text-straw">
+              <span className="shrink-0 rounded-full border border-[#FFC233]/35 bg-[#0B1B3A] px-2.5 py-0.5 font-scoreboard text-xs font-bold uppercase tracking-wider tabular-nums text-[#FFC233]">
                 {selectedTeam?.players.length ?? 0} players
               </span>
             </div>
@@ -1639,43 +1643,43 @@ export function AdminPage() {
               <div className="p-6">
                 <EmptyState
                   title="No Players Yet"
-                  description="Use the form on the left to add players to this squad."
+                  description="Use the form to add players to this squad."
                 />
               </div>
             ) : (
-              <ul className="divide-y divide-deep-green/10 dark:divide-straw/10">
+              <ul className="divide-y divide-white/10">
                 {selectedTeam.players.map((p, idx) => (
                   <li
                     key={p.id}
-                    className="flex flex-wrap items-center justify-between gap-2.5 px-4 py-3"
+                    className="space-y-2.5 px-4 py-3.5"
                   >
                     <div className="flex min-w-0 flex-wrap items-center gap-1.5 sm:gap-2">
-                      <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-deep-green/10 font-scoreboard text-xs font-bold text-deep-green/70 dark:bg-black/35 dark:text-straw/80">
+                      <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#0B1B3A] font-scoreboard text-xs font-bold tabular-nums text-[#FFC233]">
                         {idx + 1}
                       </span>
-                      <span className="truncate font-semibold text-deep-green dark:text-chalk">
+                      <span className="min-w-0 break-words font-semibold text-[#F7F9FF]">
                         {p.name}
                       </span>
-                      <span className="shrink-0 rounded-full bg-deep-green/10 px-2 py-0.5 text-[11px] font-bold uppercase text-deep-green dark:bg-white/10 dark:text-straw">
+                      <span className="shrink-0 rounded-full bg-[#0B1B3A] px-2 py-0.5 text-[11px] font-bold uppercase text-[#FFC233] ring-1 ring-white/10">
                         {p.role}
                       </span>
                       {p.isCaptain && (
-                        <span className="shrink-0 rounded-md bg-straw px-1.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-deep-green">
+                        <span className="shrink-0 rounded-md bg-[#FFC233] px-1.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-[#0B1B3A]">
                           C
                         </span>
                       )}
                       {p.isViceCaptain && (
-                        <span className="shrink-0 rounded-md border border-straw/60 bg-straw/20 px-1.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-deep-green dark:text-straw">
+                        <span className="shrink-0 rounded-md border border-[#FFC233]/50 bg-[#FFC233]/15 px-1.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-[#FFC233]">
                           VC
                         </span>
                       )}
                       {(p.isWicketkeeper || p.role === 'WK') && (
-                        <span className="shrink-0 rounded-md bg-ball-red/15 px-1.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-ball-red dark:bg-ball-red/25 dark:text-chalk">
+                        <span className="shrink-0 rounded-md bg-[#1FA66A]/25 px-1.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-[#6EE7B7]">
                           WK
                         </span>
                       )}
                     </div>
-                    <div className="flex shrink-0 items-center gap-2">
+                    <div className="flex items-center justify-between gap-2 border-t border-white/10 pt-2">
                       <button
                         type="button"
                         onClick={() =>
@@ -1688,7 +1692,7 @@ export function AdminPage() {
                             p.isWicketkeeper,
                           )
                         }
-                        className="min-h-[34px] rounded-xl border border-deep-green/20 px-3 py-1 font-display text-xs font-bold uppercase tracking-wider text-deep-green dark:border-straw/25 dark:text-straw"
+                        className="min-h-[44px] rounded-xl border border-white/20 bg-[#0B1B3A] px-4 py-2 font-display text-xs font-bold uppercase tracking-wider text-[#FFC233] hover:border-[#FFC233]"
                       >
                         Edit
                       </button>
@@ -1701,7 +1705,7 @@ export function AdminPage() {
                             name: p.name,
                           })
                         }
-                        className="min-h-[34px] rounded-xl border border-ball-red/35 px-3 py-1 font-display text-xs font-bold uppercase tracking-wider text-ball-red hover:bg-ball-red/10"
+                        className="min-h-[44px] rounded-xl border border-[#E5332A]/45 bg-[#E5332A]/15 px-4 py-2 font-display text-xs font-extrabold uppercase tracking-wider text-[#FCA5A5] hover:bg-[#E5332A] hover:text-[#F7F9FF]"
                       >
                         Remove
                       </button>
@@ -1719,18 +1723,18 @@ export function AdminPage() {
         <div className="grid gap-5 lg:grid-cols-12">
           <form
             onSubmit={handleFixtureSubmit}
-            className={`space-y-4 rounded-2xl border bg-white/95 p-4 shadow-sm backdrop-blur-md dark:bg-[#072017]/95 sm:p-5 lg:col-span-5 ${
+            className={`min-w-0 space-y-4 rounded-2xl border bg-[#132A55]/95 p-4 shadow-lg sm:p-5 lg:col-span-5 ${
               editingMatchId
-                ? 'border-straw ring-2 ring-straw/60'
-                : 'border-deep-green/15 dark:border-straw/25'
+                ? 'border-[#FFC233] ring-2 ring-[#FFC233]/50'
+                : 'border-white/15'
             }`}
           >
-            <div className="flex items-center justify-between gap-2 border-b border-deep-green/10 pb-3 dark:border-straw/15">
-              <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
+            <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3">
+              <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-[#F7F9FF]">
                 {editingMatchId ? 'Edit Fixture' : 'Add Fixture'}
               </h2>
               {editingMatchId && (
-                <span className="rounded-full bg-straw px-2.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-deep-green">
+                <span className="rounded-full bg-[#FFC233] px-2.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-[#0B1B3A]">
                   Editing
                 </span>
               )}
@@ -1738,13 +1742,13 @@ export function AdminPage() {
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+                <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-[#FFC233]">
                   Season
                 </label>
                 <select
                   value={fixtureSeasonId || activeSeason?.id || ''}
                   onChange={(e) => setFixtureSeasonId(e.target.value)}
-                  className="w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2.5 text-sm font-semibold text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
+                  className="min-h-[44px] w-full rounded-xl border border-white/15 bg-[#0B1B3A] px-3 py-2.5 text-sm font-semibold text-[#F7F9FF] focus:border-[#FFC233] focus:outline-none"
                 >
                   {seasons.map((s) => (
                     <option key={s.id} value={s.id}>
@@ -1757,7 +1761,7 @@ export function AdminPage() {
               <div>
                 <label
                   htmlFor="fixture-stage-select"
-                  className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw"
+                  className="mb-1 block text-xs font-bold uppercase tracking-wider text-[#FFC233]"
                 >
                   Stage
                 </label>
@@ -1765,7 +1769,7 @@ export function AdminPage() {
                   id="fixture-stage-select"
                   value={fixtureStage}
                   onChange={(e) => setFixtureStage(e.target.value)}
-                  className="w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2.5 text-sm font-semibold text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
+                  className="min-h-[44px] w-full rounded-xl border border-white/15 bg-[#0B1B3A] px-3 py-2.5 text-sm font-semibold text-[#F7F9FF] focus:border-[#FFC233] focus:outline-none"
                 >
                   {fixtureStage && !MATCH_STAGES.includes(fixtureStage) && (
                     <option value={fixtureStage}>{fixtureStage}</option>
@@ -1780,7 +1784,7 @@ export function AdminPage() {
             </div>
 
             <div>
-              <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+              <span className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-[#FFC233]">
                 Group (Optional)
               </span>
               <div
@@ -1791,10 +1795,10 @@ export function AdminPage() {
                 <button
                   type="button"
                   onClick={() => setFixtureGroup('')}
-                  className={`min-h-[40px] rounded-xl border px-1.5 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
+                  className={`min-h-[44px] rounded-xl border px-1.5 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
                     fixtureGroup === ''
-                      ? 'border-straw bg-deep-green text-straw shadow-sm dark:bg-straw dark:text-deep-green'
-                      : 'border-deep-green/20 bg-chalk text-deep-green/75 hover:border-deep-green/40 dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk/80'
+                      ? 'border-[#FFC233] bg-[#FFC233] text-[#0B1B3A] shadow-sm'
+                      : 'border-white/15 bg-[#0B1B3A] text-[#F7F9FF]/80 hover:border-[#FFC233]/45'
                   }`}
                 >
                   None
@@ -1806,10 +1810,10 @@ export function AdminPage() {
                       key={g}
                       type="button"
                       onClick={() => setFixtureGroup(g)}
-                      className={`min-h-[40px] rounded-xl border px-1.5 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
+                      className={`min-h-[44px] rounded-xl border px-1.5 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
                         active
-                          ? 'border-straw bg-deep-green text-straw shadow-sm dark:bg-straw dark:text-deep-green'
-                          : 'border-deep-green/20 bg-chalk text-deep-green/75 hover:border-deep-green/40 dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk/80'
+                          ? 'border-[#FFC233] bg-[#FFC233] text-[#0B1B3A] shadow-sm'
+                          : 'border-white/15 bg-[#0B1B3A] text-[#F7F9FF]/80 hover:border-[#FFC233]/45'
                       }`}
                     >
                       Grp {g}
@@ -1820,7 +1824,7 @@ export function AdminPage() {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+              <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-[#FFC233]">
                 Team A
               </label>
               <select
@@ -1839,7 +1843,7 @@ export function AdminPage() {
                     }
                   }
                 }}
-                className="w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2.5 text-sm font-semibold text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
+                className="min-h-[44px] w-full rounded-xl border border-white/15 bg-[#0B1B3A] px-3 py-2.5 text-sm font-semibold text-[#F7F9FF] focus:border-[#FFC233] focus:outline-none"
               >
                 {teams.map((t) => {
                   const targetSeason = seasons.find(
@@ -1857,7 +1861,7 @@ export function AdminPage() {
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+              <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-[#FFC233]">
                 Team B
               </label>
               <select
@@ -1880,7 +1884,7 @@ export function AdminPage() {
                     }
                   }
                 }}
-                className="w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2.5 text-sm font-semibold text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
+                className="min-h-[44px] w-full rounded-xl border border-white/15 bg-[#0B1B3A] px-3 py-2.5 text-sm font-semibold text-[#F7F9FF] focus:border-[#FFC233] focus:outline-none"
               >
                 {teams.map((t) => {
                   const targetSeason = seasons.find(
@@ -1910,10 +1914,10 @@ export function AdminPage() {
               const isPast = !Number.isNaN(previewDate.getTime()) && previewDate.getTime() < Date.now();
               return (
                 <p
-                  className={`rounded-lg px-3 py-2 text-xs font-semibold ${
+                  className={`rounded-xl border px-3 py-2 text-xs font-semibold ${
                     isPast
-                      ? 'bg-straw/25 text-deep-green dark:bg-straw/15 dark:text-straw'
-                      : 'bg-deep-green/5 text-deep-green/75 dark:bg-black/25 dark:text-chalk/75'
+                      ? 'border-[#FFC233]/40 bg-[#FFC233]/15 text-[#FFC233]'
+                      : 'border-white/10 bg-[#0B1B3A] text-[#F7F9FF]/80'
                   }`}
                 >
                   Starts:{' '}
@@ -1933,7 +1937,7 @@ export function AdminPage() {
             })()}
 
             {fixtureError && (
-              <p className="rounded-lg bg-ball-red/10 px-3 py-2 text-xs font-semibold text-ball-red">
+              <p className="rounded-xl border border-[#E5332A]/40 bg-[#E5332A]/15 px-3 py-2 text-xs font-semibold text-[#FCA5A5]">
                 {fixtureError}
               </p>
             )}
@@ -1941,7 +1945,7 @@ export function AdminPage() {
             <div className="flex gap-2">
               <button
                 type="submit"
-                className="min-h-[44px] flex-1 rounded-xl bg-deep-green font-display text-base font-extrabold uppercase tracking-wider text-straw dark:bg-straw dark:text-deep-green"
+                className="min-h-[48px] flex-1 rounded-xl bg-[#FFC233] font-display text-base font-extrabold uppercase tracking-wider text-[#0B1B3A] shadow"
               >
                 {editingMatchId ? 'Save Fixture' : 'Add Fixture'}
               </button>
@@ -1954,7 +1958,7 @@ export function AdminPage() {
                     setFixtureGroup('');
                     setFixtureError('');
                   }}
-                  className="min-h-[44px] rounded-xl border border-deep-green/20 px-4 font-display text-sm font-bold uppercase tracking-wider dark:border-straw/25"
+                  className="min-h-[48px] rounded-xl border border-white/20 bg-[#0B1B3A] px-4 font-display text-sm font-bold uppercase tracking-wider text-[#F7F9FF]"
                 >
                   Cancel
                 </button>
@@ -1962,13 +1966,13 @@ export function AdminPage() {
             </div>
           </form>
 
-          <section className="overflow-hidden rounded-2xl border border-deep-green/15 bg-white/95 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/95 lg:col-span-7">
-            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-deep-green/10 bg-deep-green/[0.03] px-4 py-3.5 dark:border-straw/15 dark:bg-black/25">
+          <section className="min-w-0 overflow-hidden rounded-2xl border border-white/15 bg-[#132A55]/95 shadow-lg lg:col-span-7">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#0B1B3A]/75 px-4 py-3.5">
               <div className="flex items-center gap-3">
-                <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
+                <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-[#F7F9FF]">
                   Fixtures
                 </h2>
-                <span className="font-scoreboard text-xs font-bold uppercase tracking-wider text-deep-green/60 dark:text-straw">
+                <span className="rounded-full border border-[#FFC233]/35 bg-[#0B1B3A] px-2.5 py-0.5 font-scoreboard text-xs font-bold uppercase tracking-wider tabular-nums text-[#FFC233]">
                   {visibleFixtures.length} matches
                 </span>
               </div>
@@ -1978,7 +1982,7 @@ export function AdminPage() {
                   aria-label="Filter fixtures by group"
                   value={fixtureListGroupFilter}
                   onChange={(e) => setFixtureListGroupFilter(e.target.value)}
-                  className="rounded-xl border border-deep-green/20 bg-chalk px-2.5 py-1.5 text-xs font-bold text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-straw"
+                  className="min-h-[44px] rounded-xl border border-white/15 bg-[#0B1B3A] px-3 py-1.5 text-xs font-bold text-[#FFC233]"
                 >
                   <option value="all">All Groups</option>
                   {MATCH_GROUPS.map((g) => (
@@ -1993,7 +1997,7 @@ export function AdminPage() {
                     aria-label="Filter fixtures by season"
                     value={fixtureListSeasonFilter}
                     onChange={(e) => setFixtureListSeasonFilter(e.target.value)}
-                    className="rounded-xl border border-deep-green/20 bg-chalk px-2.5 py-1.5 text-xs font-bold text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-straw"
+                    className="min-h-[44px] rounded-xl border border-white/15 bg-[#0B1B3A] px-3 py-1.5 text-xs font-bold text-[#FFC233]"
                   >
                     <option value="all">All Seasons</option>
                     {seasons.map((s) => (
@@ -2010,11 +2014,11 @@ export function AdminPage() {
               <div className="p-6">
                 <EmptyState
                   title="No Fixtures Scheduled"
-                  description="Schedule a new match using the form on the left."
+                  description="Schedule a new match using the form."
                 />
               </div>
             ) : (
-              <ul className="divide-y divide-deep-green/10 dark:divide-straw/10">
+              <ul className="divide-y divide-white/10">
                 {visibleFixtures.map((m) => {
                   const when = new Date(m.startTime).toLocaleString('en-IN', {
                     dateStyle: 'medium',
@@ -2027,57 +2031,59 @@ export function AdminPage() {
                   return (
                     <li
                       key={m.id}
-                      className={`flex flex-col justify-between gap-3 px-4 py-3.5 sm:flex-row sm:items-center ${
+                      className={`space-y-3 px-4 py-3.5 ${
                         m.status === 'live'
-                          ? 'border-l-4 border-l-ball-red bg-ball-red/[0.06]'
+                          ? 'border-l-4 border-l-[#E5332A] bg-[#E5332A]/[0.08]'
                           : ''
                       }`}
                     >
                       <div className="min-w-0">
                         <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                           {seasonObj && (
-                            <span className="rounded-md bg-straw/25 px-2 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-wider text-deep-green dark:bg-straw/15 dark:text-straw">
+                            <span className="rounded-md bg-[#FFC233]/20 px-2 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-wider text-[#FFC233]">
                               {seasonObj.name}
                             </span>
                           )}
-                          <span className="rounded-md bg-deep-green px-2 py-0.5 font-display text-xs font-extrabold uppercase tracking-wider text-straw dark:bg-straw dark:text-deep-green">
+                          <span className="rounded-md bg-[#FFC233] px-2 py-0.5 font-display text-xs font-extrabold uppercase tracking-wider text-[#0B1B3A]">
                             Match {m.matchNumber}
                           </span>
                           {m.group && (
-                            <span className="rounded-md border border-straw/50 bg-straw/20 px-2 py-0.5 font-display text-xs font-extrabold uppercase tracking-wider text-deep-green dark:bg-straw/15 dark:text-straw">
+                            <span className="rounded-md border border-[#FFC233]/40 bg-[#0B1B3A] px-2 py-0.5 font-display text-xs font-extrabold uppercase tracking-wider text-[#FFC233]">
                               Group {m.group}
                             </span>
                           )}
                           <StatusBadge status={m.status} />
                         </div>
-                        <p className="mt-1.5 font-display text-xl font-extrabold uppercase tracking-wide text-deep-green break-words dark:text-chalk">
+                        <p className="mt-1.5 break-words font-display text-xl font-extrabold uppercase leading-tight tracking-wide text-[#F7F9FF]">
                           {m.teamAName} vs {m.teamBName}
                         </p>
-                        <p className="mt-0.5 text-xs text-deep-green/70 dark:text-chalk/70">
+                        <p className="mt-0.5 text-xs text-[#F7F9FF]/70">
                           {when} • {m.stage}
                         </p>
                       </div>
-                      <div className="flex shrink-0 flex-wrap items-center gap-2">
-                        {m.status === 'live' && (
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5">
+                        <div className="flex flex-wrap items-center gap-2">
                           <button
                             type="button"
-                            onClick={() => setRevertMatchTarget(m)}
-                            className="min-h-[36px] rounded-xl border border-amber-500/45 bg-amber-500/10 px-3 py-1 font-display text-xs font-bold uppercase tracking-wider text-amber-800 hover:bg-amber-500/20 dark:border-straw/40 dark:bg-straw/15 dark:text-straw"
+                            onClick={() => startEditFixture(m)}
+                            className="min-h-[44px] rounded-xl border border-white/20 bg-[#0B1B3A] px-4 py-2 font-display text-xs font-bold uppercase tracking-wider text-[#FFC233] hover:border-[#FFC233]"
                           >
-                            Stop Live
+                            Edit
                           </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => startEditFixture(m)}
-                          className="min-h-[36px] rounded-xl border border-deep-green/20 px-3 py-1 font-display text-xs font-bold uppercase tracking-wider text-deep-green dark:border-straw/25 dark:text-straw"
-                        >
-                          Edit
-                        </button>
+                          {m.status === 'live' && (
+                            <button
+                              type="button"
+                              onClick={() => setRevertMatchTarget(m)}
+                              className="min-h-[44px] rounded-xl border border-[#FFC233]/45 bg-[#FFC233]/15 px-3.5 py-2 font-display text-xs font-bold uppercase tracking-wider text-[#FFC233] hover:bg-[#FFC233]/25"
+                            >
+                              Stop Live
+                            </button>
+                          )}
+                        </div>
                         <button
                           type="button"
                           onClick={() => setDeleteMatchTarget(m)}
-                          className="min-h-[36px] rounded-xl border border-ball-red/35 px-3 py-1 font-display text-xs font-bold uppercase tracking-wider text-ball-red hover:bg-ball-red/10"
+                          className="min-h-[44px] rounded-xl border border-[#E5332A]/45 bg-[#E5332A]/15 px-4 py-2 font-display text-xs font-extrabold uppercase tracking-wider text-[#FCA5A5] hover:bg-[#E5332A] hover:text-[#F7F9FF]"
                         >
                           Delete
                         </button>
@@ -2096,33 +2102,33 @@ export function AdminPage() {
         <div className="grid gap-5 lg:grid-cols-12">
           <form
             onSubmit={handleSponsorSubmit}
-            className={`space-y-4 rounded-2xl border bg-white/95 p-4 shadow-sm backdrop-blur-md dark:bg-[#072017]/95 sm:p-5 lg:col-span-5 ${
+            className={`min-w-0 space-y-4 rounded-2xl border bg-[#132A55]/95 p-4 shadow-lg sm:p-5 lg:col-span-5 ${
               editingSponsorId
-                ? 'border-straw ring-2 ring-straw/60'
-                : 'border-deep-green/15 dark:border-straw/25'
+                ? 'border-[#FFC233] ring-2 ring-[#FFC233]/50'
+                : 'border-white/15'
             }`}
           >
-            <div className="flex items-center justify-between gap-2 border-b border-deep-green/10 pb-3 dark:border-straw/15">
-              <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
+            <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3">
+              <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-[#F7F9FF]">
                 {editingSponsorId ? 'Edit Partner Ad' : 'Add Partner Ad'}
               </h2>
               {editingSponsorId && (
-                <span className="rounded-full bg-straw px-2.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-deep-green">
+                <span className="rounded-full bg-[#FFC233] px-2.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-[#0B1B3A]">
                   Editing
                 </span>
               )}
             </div>
 
             <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <label className="block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className="block text-xs font-bold uppercase tracking-wider text-[#FFC233]">
                   Banner Ad Image
                 </label>
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setShowSponsorUrlInput((v) => !v)}
-                    className="text-[11px] font-bold uppercase text-deep-green/75 hover:underline dark:text-straw"
+                    className="min-h-[44px] rounded-lg border border-white/15 bg-[#0B1B3A] px-2.5 font-display text-[11px] font-bold uppercase text-[#FFC233] hover:border-[#FFC233]"
                   >
                     {showSponsorUrlInput ? 'Hide URL' : 'Use Image URL'}
                   </button>
@@ -2130,7 +2136,7 @@ export function AdminPage() {
                     <button
                       type="button"
                       onClick={() => setSponsorImageUrl('')}
-                      className="text-[11px] font-bold uppercase text-ball-red hover:underline"
+                      className="min-h-[44px] rounded-lg border border-[#E5332A]/45 bg-[#E5332A]/15 px-2.5 font-display text-[11px] font-bold uppercase text-[#FCA5A5] hover:bg-[#E5332A] hover:text-[#F7F9FF]"
                     >
                       Remove Image
                     </button>
@@ -2142,7 +2148,7 @@ export function AdminPage() {
                 type="file"
                 accept="image/jpeg,image/png,image/webp"
                 onChange={(e) => void handleSponsorFilePick(e)}
-                className="block w-full rounded-xl border border-dashed border-deep-green/25 bg-chalk px-3 py-2 text-xs font-semibold text-deep-green file:mr-3 file:rounded-lg file:border-0 file:bg-deep-green file:px-3 file:py-1.5 file:font-display file:text-xs file:font-extrabold file:uppercase file:text-straw dark:border-straw/30 dark:bg-[#071F17] dark:text-chalk dark:file:bg-straw dark:file:text-deep-green"
+                className="block min-h-[44px] w-full rounded-xl border border-dashed border-white/25 bg-[#0B1B3A] px-3 py-2 text-xs font-semibold text-[#F7F9FF] file:mr-3 file:min-h-[36px] file:rounded-lg file:border-0 file:bg-[#FFC233] file:px-3 file:py-1.5 file:font-display file:text-xs file:font-extrabold file:uppercase file:text-[#0B1B3A]"
               />
 
               {showSponsorUrlInput && (
@@ -2151,12 +2157,12 @@ export function AdminPage() {
                   value={sponsorImageUrl}
                   onChange={(e) => setSponsorImageUrl(e.target.value)}
                   placeholder="Paste /sponsors/... or https://... image URL"
-                  className="w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2 text-xs font-medium text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
+                  className="min-h-[44px] w-full rounded-xl border border-white/15 bg-[#0B1B3A] px-3 py-2 text-xs font-medium text-[#F7F9FF] placeholder:text-[#F7F9FF]/40"
                 />
               )}
 
               {sponsorImageUrl && (
-                <div className="overflow-hidden rounded-xl border border-straw/40 bg-[#06131F]">
+                <div className="overflow-hidden rounded-xl border border-[#FFC233]/40 bg-[#0B1B3A]">
                   <img
                     src={sponsorImageUrl}
                     alt="Partner banner preview"
@@ -2168,7 +2174,7 @@ export function AdminPage() {
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <div className="sm:col-span-2">
-                <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+                <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-[#FFC233]">
                   Partner / Brand Name
                 </label>
                 <input
@@ -2176,11 +2182,11 @@ export function AdminPage() {
                   value={sponsorName}
                   onChange={(e) => setSponsorName(e.target.value)}
                   placeholder="Enter sponsor name"
-                  className="w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2.5 text-sm font-medium text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
+                  className="min-h-[44px] w-full rounded-xl border border-white/15 bg-[#0B1B3A] px-3 py-2.5 text-sm font-medium text-[#F7F9FF] placeholder:text-[#F7F9FF]/40 focus:border-[#FFC233] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+                <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-[#FFC233]">
                   Slide Order
                 </label>
                 <input
@@ -2189,13 +2195,13 @@ export function AdminPage() {
                   max={99}
                   value={sponsorOrder}
                   onChange={(e) => setSponsorOrder(Number(e.target.value))}
-                  className="w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2.5 font-scoreboard text-sm font-bold text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
+                  className="min-h-[44px] w-full rounded-xl border border-white/15 bg-[#0B1B3A] px-3 py-2.5 font-scoreboard text-sm font-bold tabular-nums text-[#F7F9FF] focus:border-[#FFC233] focus:outline-none"
                 />
               </div>
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+              <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-[#FFC233]">
                 Website / Instagram Link (Optional)
               </label>
               <input
@@ -2203,24 +2209,24 @@ export function AdminPage() {
                 value={sponsorLinkUrl}
                 onChange={(e) => setSponsorLinkUrl(e.target.value)}
                 placeholder="https://..."
-                className="w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2.5 text-sm font-medium text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
+                className="min-h-[44px] w-full rounded-xl border border-white/15 bg-[#0B1B3A] px-3 py-2.5 text-sm font-medium text-[#F7F9FF] placeholder:text-[#F7F9FF]/40 focus:border-[#FFC233] focus:outline-none"
               />
             </div>
 
-            <div className="rounded-xl border border-deep-green/10 bg-chalk/50 p-3 dark:border-straw/15 dark:bg-[#071F17]/60">
+            <div className="rounded-xl border border-white/10 bg-[#0B1B3A]/75 p-3">
               <button
                 type="button"
                 onClick={() => setShowSponsorTextDetails((v) => !v)}
-                className="flex w-full items-center justify-between text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw"
+                className="flex min-h-[44px] w-full items-center justify-between text-xs font-bold uppercase tracking-wider text-[#FFC233]"
               >
                 <span>Text Card Details (Only if no image)</span>
-                <span>{showSponsorTextDetails ? '−' : '+'}</span>
+                <span className="text-base">{showSponsorTextDetails ? '−' : '+'}</span>
               </button>
 
               {showSponsorTextDetails && (
                 <div className="mt-3 space-y-3">
                   <div>
-                    <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+                    <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-[#FFC233]">
                       Role / Label
                     </label>
                     <input
@@ -2228,12 +2234,12 @@ export function AdminPage() {
                       value={sponsorLabel}
                       onChange={(e) => setSponsorLabel(e.target.value)}
                       placeholder="Tournament Partner"
-                      className="w-full rounded-xl border border-deep-green/20 bg-white px-3 py-2 text-sm font-medium text-deep-green dark:border-straw/25 dark:bg-[#0B2D22] dark:text-chalk"
+                      className="min-h-[44px] w-full rounded-xl border border-white/15 bg-[#132A55] px-3 py-2 text-sm font-medium text-[#F7F9FF]"
                     />
                   </div>
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     <div>
-                      <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+                      <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-[#FFC233]">
                         Tagline (Optional)
                       </label>
                       <input
@@ -2241,11 +2247,11 @@ export function AdminPage() {
                         value={sponsorTagline}
                         onChange={(e) => setSponsorTagline(e.target.value)}
                         placeholder="Short slogan"
-                        className="w-full rounded-xl border border-deep-green/20 bg-white px-3 py-2 text-sm font-medium text-deep-green dark:border-straw/25 dark:bg-[#0B2D22] dark:text-chalk"
+                        className="min-h-[44px] w-full rounded-xl border border-white/15 bg-[#132A55] px-3 py-2 text-sm font-medium text-[#F7F9FF]"
                       />
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+                      <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-[#FFC233]">
                         Handle (Optional)
                       </label>
                       <input
@@ -2253,7 +2259,7 @@ export function AdminPage() {
                         value={sponsorHandle}
                         onChange={(e) => setSponsorHandle(e.target.value)}
                         placeholder="@brandhandle"
-                        className="w-full rounded-xl border border-deep-green/20 bg-white px-3 py-2 text-sm font-medium text-deep-green dark:border-straw/25 dark:bg-[#0B2D22] dark:text-chalk"
+                        className="min-h-[44px] w-full rounded-xl border border-white/15 bg-[#132A55] px-3 py-2 text-sm font-medium text-[#F7F9FF]"
                       />
                     </div>
                   </div>
@@ -2262,7 +2268,7 @@ export function AdminPage() {
             </div>
 
             {sponsorError && (
-              <p className="rounded-lg bg-ball-red/10 px-3 py-2 text-xs font-semibold text-ball-red">
+              <p className="rounded-xl border border-[#E5332A]/40 bg-[#E5332A]/15 px-3 py-2 text-xs font-semibold text-[#FCA5A5]">
                 {sponsorError}
               </p>
             )}
@@ -2270,7 +2276,7 @@ export function AdminPage() {
             <div className="flex gap-2">
               <button
                 type="submit"
-                className="min-h-[44px] flex-1 rounded-xl bg-deep-green font-display text-base font-extrabold uppercase tracking-wider text-straw dark:bg-straw dark:text-deep-green"
+                className="min-h-[48px] flex-1 rounded-xl bg-[#FFC233] font-display text-base font-extrabold uppercase tracking-wider text-[#0B1B3A] shadow"
               >
                 {editingSponsorId ? 'Save Partner' : 'Add Partner Ad'}
               </button>
@@ -2278,7 +2284,7 @@ export function AdminPage() {
                 <button
                   type="button"
                   onClick={resetSponsorForm}
-                  className="min-h-[44px] rounded-xl border border-deep-green/20 px-4 font-display text-sm font-bold uppercase tracking-wider dark:border-straw/25"
+                  className="min-h-[48px] rounded-xl border border-white/20 bg-[#0B1B3A] px-4 font-display text-sm font-bold uppercase tracking-wider text-[#F7F9FF]"
                 >
                   Cancel
                 </button>
@@ -2286,12 +2292,12 @@ export function AdminPage() {
             </div>
           </form>
 
-          <section className="overflow-hidden rounded-2xl border border-deep-green/15 bg-white/95 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/95 lg:col-span-7">
-            <div className="flex items-center justify-between border-b border-deep-green/10 bg-deep-green/[0.03] px-4 py-3.5 dark:border-straw/15 dark:bg-black/25">
-              <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
+          <section className="min-w-0 overflow-hidden rounded-2xl border border-white/15 bg-[#132A55]/95 shadow-lg lg:col-span-7">
+            <div className="flex items-center justify-between gap-2 border-b border-white/10 bg-[#0B1B3A]/75 px-4 py-3.5">
+              <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-[#F7F9FF]">
                 Partner Ads ({sponsors.length})
               </h2>
-              <span className="rounded-full border border-deep-green/15 bg-white/80 px-2.5 py-0.5 font-scoreboard text-xs font-bold uppercase tracking-wider text-deep-green dark:border-straw/25 dark:bg-black/35 dark:text-straw">
+              <span className="shrink-0 rounded-full border border-[#FFC233]/35 bg-[#0B1B3A] px-2.5 py-0.5 font-scoreboard text-xs font-bold uppercase tracking-wider text-[#FFC233]">
                 Slides every 4.5s
               </span>
             </div>
@@ -2300,74 +2306,76 @@ export function AdminPage() {
               <div className="p-6">
                 <EmptyState
                   title="No Partner Ads Yet"
-                  description="Add up to 4–5 partner banners on the left to show in the Tournament Partners carousel."
+                  description="Add up to 4–5 partner banners to show in the Tournament Partners carousel."
                 />
               </div>
             ) : (
-              <ul className="divide-y divide-deep-green/10 dark:divide-straw/10">
+              <ul className="divide-y divide-white/10">
                 {sponsors.map((sp, idx) => (
                   <li
                     key={sp.id}
-                    className="flex flex-wrap items-center justify-between gap-3 px-4 py-3.5"
+                    className="space-y-3 px-4 py-3.5"
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       {sp.imageUrl ? (
                         <img
                           src={sp.imageUrl}
                           alt={sp.name}
-                          className="h-12 w-24 shrink-0 rounded-lg border border-straw/30 bg-[#06131F] object-contain"
+                          className="h-12 w-24 shrink-0 rounded-lg border border-[#FFC233]/30 bg-[#0B1B3A] object-contain"
                         />
                       ) : (
-                        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-deep-green font-display text-base font-extrabold uppercase text-straw dark:bg-straw dark:text-deep-green">
+                        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#FFC233] font-display text-base font-extrabold uppercase text-[#0B1B3A]">
                           {sp.name.slice(0, 2).toUpperCase()}
                         </span>
                       )}
-                      <div className="min-w-0">
+                      <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="rounded bg-straw/25 px-1.5 py-0.5 font-scoreboard text-xs font-extrabold text-deep-green dark:text-straw">
+                          <span className="rounded bg-[#0B1B3A] px-1.5 py-0.5 font-scoreboard text-xs font-extrabold tabular-nums text-[#FFC233]">
                             #{sp.order ?? idx + 1}
                           </span>
-                          <span className="truncate font-display text-xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
+                          <span className="min-w-0 truncate font-display text-xl font-extrabold uppercase tracking-wide text-[#F7F9FF]">
                             {sp.name}
                           </span>
                         </div>
-                        <p className="truncate text-xs text-deep-green/70 dark:text-chalk/70">
+                        <p className="truncate text-xs text-[#F7F9FF]/70">
                           {sp.imageUrl ? 'Banner Image Ad' : sp.label}
                           {sp.linkUrl ? ` • ${sp.linkUrl}` : ''}
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex shrink-0 items-center gap-1.5">
-                      <button
-                        type="button"
-                        aria-label={`Move ${sp.name} up`}
-                        disabled={idx === 0}
-                        onClick={() => void moveSponsorOrder(idx, -1)}
-                        className="rounded-lg border border-deep-green/20 px-2 py-1 text-xs font-bold text-deep-green disabled:opacity-30 dark:border-straw/25 dark:text-straw"
-                      >
-                        ↑
-                      </button>
-                      <button
-                        type="button"
-                        aria-label={`Move ${sp.name} down`}
-                        disabled={idx === sponsors.length - 1}
-                        onClick={() => void moveSponsorOrder(idx, 1)}
-                        className="rounded-lg border border-deep-green/20 px-2 py-1 text-xs font-bold text-deep-green disabled:opacity-30 dark:border-straw/25 dark:text-straw"
-                      >
-                        ↓
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => startEditSponsor(sp)}
-                        className="rounded-lg border border-deep-green/20 px-2.5 py-1 font-display text-xs font-bold uppercase tracking-wider text-deep-green dark:border-straw/25 dark:text-straw"
-                      >
-                        Edit
-                      </button>
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2.5">
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          aria-label={`Move ${sp.name} up`}
+                          disabled={idx === 0}
+                          onClick={() => void moveSponsorOrder(idx, -1)}
+                          className="min-h-[44px] min-w-[44px] rounded-xl border border-white/15 bg-[#0B1B3A] text-sm font-bold text-[#FFC233] disabled:opacity-30"
+                        >
+                          ↑
+                        </button>
+                        <button
+                          type="button"
+                          aria-label={`Move ${sp.name} down`}
+                          disabled={idx === sponsors.length - 1}
+                          onClick={() => void moveSponsorOrder(idx, 1)}
+                          className="min-h-[44px] min-w-[44px] rounded-xl border border-white/15 bg-[#0B1B3A] text-sm font-bold text-[#FFC233] disabled:opacity-30"
+                        >
+                          ↓
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => startEditSponsor(sp)}
+                          className="min-h-[44px] rounded-xl border border-white/20 bg-[#0B1B3A] px-4 py-2 font-display text-xs font-bold uppercase tracking-wider text-[#FFC233] hover:border-[#FFC233]"
+                        >
+                          Edit
+                        </button>
+                      </div>
                       <button
                         type="button"
                         onClick={() => setDeleteSponsorTarget(sp)}
-                        className="rounded-lg border border-ball-red/35 px-2.5 py-1 font-display text-xs font-bold uppercase tracking-wider text-ball-red hover:bg-ball-red/10"
+                        className="min-h-[44px] rounded-xl border border-[#E5332A]/45 bg-[#E5332A]/15 px-4 py-2 font-display text-xs font-extrabold uppercase tracking-wider text-[#FCA5A5] hover:bg-[#E5332A] hover:text-[#F7F9FF]"
                       >
                         Delete
                       </button>

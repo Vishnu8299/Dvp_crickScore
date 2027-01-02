@@ -97,7 +97,7 @@ export function DateTimeCalendarPicker({
       {/* Trigger Row */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <div>
-          <span className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+          <span className="mb-1 block text-xs font-bold uppercase tracking-wider text-[#FFC233]">
             Date
           </span>
           <button
@@ -106,15 +106,15 @@ export function DateTimeCalendarPicker({
             onClick={() =>
               setOpenPanel((curr) => (curr === 'date' ? null : 'date'))
             }
-            className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left text-sm font-semibold transition-colors ${
+            className={`flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left text-sm font-semibold transition-colors ${
               openPanel === 'date'
-                ? 'border-straw bg-straw/15 text-deep-green ring-2 ring-straw/30 dark:bg-[#071F17] dark:text-straw'
-                : 'border-deep-green/20 bg-chalk text-deep-green hover:border-deep-green/40 dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk dark:hover:border-straw/50'
+                ? 'border-[#FFC233] bg-[#0B1B3A] text-[#FFC233] ring-2 ring-[#FFC233]/30'
+                : 'border-white/15 bg-[#0B1B3A] text-[#F7F9FF] hover:border-[#FFC233]/45'
             }`}
           >
             <span className="flex items-center gap-2 truncate">
               <svg
-                className="h-4 w-4 shrink-0 text-ball-red dark:text-straw"
+                className="h-4 w-4 shrink-0 text-[#FFC233]"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -128,14 +128,14 @@ export function DateTimeCalendarPicker({
               </svg>
               <span className="truncate">{formatDisplayDate(date)}</span>
             </span>
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-deep-green/60 dark:text-straw/80">
+            <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#FFC233]/85">
               {openPanel === 'date' ? 'Hide' : 'Pick'}
             </span>
           </button>
         </div>
 
         <div>
-          <span className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+          <span className="mb-1 block text-xs font-bold uppercase tracking-wider text-[#FFC233]">
             Time
           </span>
           <button
@@ -144,15 +144,15 @@ export function DateTimeCalendarPicker({
             onClick={() =>
               setOpenPanel((curr) => (curr === 'time' ? null : 'time'))
             }
-            className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left text-sm font-semibold transition-colors ${
+            className={`flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border px-3 py-2.5 text-left text-sm font-semibold transition-colors ${
               openPanel === 'time'
-                ? 'border-straw bg-straw/15 text-deep-green ring-2 ring-straw/30 dark:bg-[#071F17] dark:text-straw'
-                : 'border-deep-green/20 bg-chalk text-deep-green hover:border-deep-green/40 dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk dark:hover:border-straw/50'
+                ? 'border-[#FFC233] bg-[#0B1B3A] text-[#FFC233] ring-2 ring-[#FFC233]/30'
+                : 'border-white/15 bg-[#0B1B3A] text-[#F7F9FF] hover:border-[#FFC233]/45'
             }`}
           >
             <span className="flex items-center gap-2 truncate">
               <svg
-                className="h-4 w-4 shrink-0 text-ball-red dark:text-straw"
+                className="h-4 w-4 shrink-0 text-[#FFC233]"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"
@@ -164,11 +164,11 @@ export function DateTimeCalendarPicker({
                 <circle cx="12" cy="12" r="9" />
                 <path d="M12 7v5l3 2" />
               </svg>
-              <span className="font-scoreboard text-base font-bold">
+              <span className="font-scoreboard text-base font-bold tabular-nums">
                 {formatDisplayTime(time)}
               </span>
             </span>
-            <span className="text-[10px] font-extrabold uppercase tracking-wider text-deep-green/60 dark:text-straw/80">
+            <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#FFC233]/85">
               {openPanel === 'time' ? 'Hide' : 'Pick'}
             </span>
           </button>
@@ -184,7 +184,7 @@ export function DateTimeCalendarPicker({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.16 }}
-            className="space-y-3 rounded-2xl border border-deep-green/20 bg-chalk p-3.5 shadow-sm dark:border-straw/30 dark:bg-[#071F17]"
+            className="space-y-3 rounded-2xl border border-[#FFC233]/30 bg-[#0B1B3A] p-3.5 shadow-lg"
           >
             {/* Quick Date Chips */}
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -200,10 +200,10 @@ export function DateTimeCalendarPicker({
                       key={quick.label}
                       type="button"
                       onClick={() => selectDateIso(quick.iso)}
-                      className={`rounded-lg px-2.5 py-1 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
+                      className={`min-h-[44px] rounded-lg px-2.5 py-1 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
                         active
-                          ? 'bg-straw text-deep-green'
-                          : 'border border-deep-green/15 bg-white text-deep-green/80 hover:border-deep-green/35 dark:border-straw/20 dark:bg-[#0B2D22] dark:text-chalk/85'
+                          ? 'bg-[#FFC233] text-[#0B1B3A]'
+                          : 'border border-white/15 bg-[#132A55] text-[#F7F9FF]/85 hover:border-[#FFC233]/40'
                       }`}
                     >
                       {quick.label}
@@ -215,7 +215,7 @@ export function DateTimeCalendarPicker({
               <button
                 type="button"
                 onClick={() => setOpenPanel('time')}
-                className="rounded-lg bg-deep-green px-2.5 py-1 font-display text-xs font-extrabold uppercase tracking-wider text-straw dark:bg-straw dark:text-deep-green"
+                className="min-h-[44px] rounded-lg bg-[#FFC233] px-3 py-1 font-display text-xs font-extrabold uppercase tracking-wider text-[#0B1B3A]"
               >
                 Set Time →
               </button>
@@ -227,12 +227,12 @@ export function DateTimeCalendarPicker({
                 type="button"
                 aria-label="Previous month"
                 onClick={() => shiftMonth(-1)}
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-deep-green/20 bg-white font-bold text-deep-green hover:bg-straw/25 dark:border-straw/25 dark:bg-[#0B2D22] dark:text-straw"
+                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-white/15 bg-[#132A55] font-bold text-[#FFC233] hover:border-[#FFC233]"
               >
                 ‹
               </button>
 
-              <span className="font-display text-lg font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
+              <span className="font-display text-lg font-extrabold uppercase tracking-wide text-[#F7F9FF]">
                 {monthTitle}
               </span>
 
@@ -240,7 +240,7 @@ export function DateTimeCalendarPicker({
                 type="button"
                 aria-label="Next month"
                 onClick={() => shiftMonth(1)}
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-deep-green/20 bg-white font-bold text-deep-green hover:bg-straw/25 dark:border-straw/25 dark:bg-[#0B2D22] dark:text-straw"
+                className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg border border-white/15 bg-[#132A55] font-bold text-[#FFC233] hover:border-[#FFC233]"
               >
                 ›
               </button>
@@ -251,7 +251,7 @@ export function DateTimeCalendarPicker({
               {WEEKDAYS.map((wd) => (
                 <span
                   key={wd}
-                  className="py-1 text-[11px] font-bold uppercase tracking-wider text-deep-green/60 dark:text-straw/75"
+                  className="py-1 text-[11px] font-bold uppercase tracking-wider text-[#FFC233]/80"
                 >
                   {wd}
                 </span>
@@ -271,14 +271,14 @@ export function DateTimeCalendarPicker({
                       selectDateIso(cell.isoDate);
                       setOpenPanel('time');
                     }}
-                    className={`flex h-9 items-center justify-center rounded-lg font-scoreboard text-sm font-bold transition-colors ${
+                    className={`flex min-h-[44px] items-center justify-center rounded-lg font-scoreboard text-sm font-bold tabular-nums transition-colors ${
                       isSelected
-                        ? 'bg-straw font-extrabold text-deep-green shadow-sm'
+                        ? 'bg-[#FFC233] font-extrabold text-[#0B1B3A] shadow-sm'
                         : isToday
-                          ? 'border border-ball-red/60 bg-ball-red/10 text-ball-red dark:border-straw/60 dark:text-straw'
+                          ? 'border border-[#FFC233]/60 bg-[#FFC233]/15 text-[#FFC233]'
                           : cell.inCurrentMonth
-                            ? 'bg-white text-deep-green hover:bg-straw/25 dark:bg-[#0B2D22] dark:text-chalk dark:hover:bg-straw/20'
-                            : 'text-deep-green/35 hover:bg-white/60 dark:text-chalk/30 dark:hover:bg-white/5'
+                            ? 'bg-[#132A55] text-[#F7F9FF] hover:bg-[#FFC233]/20'
+                            : 'text-[#F7F9FF]/30 hover:bg-white/5'
                     }`}
                   >
                     {cell.day}
@@ -296,18 +296,18 @@ export function DateTimeCalendarPicker({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -6 }}
             transition={{ duration: 0.16 }}
-            className="space-y-3 rounded-2xl border border-deep-green/20 bg-chalk p-3.5 shadow-sm dark:border-straw/30 dark:bg-[#071F17]"
+            className="space-y-3 rounded-2xl border border-[#FFC233]/30 bg-[#0B1B3A] p-3.5 shadow-lg"
           >
             {/* Quick Match Time Slots */}
             <div>
               <div className="mb-1.5 flex items-center justify-between gap-2">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-deep-green/70 dark:text-straw">
+                <span className="text-[11px] font-bold uppercase tracking-wider text-[#FFC233]">
                   Quick Match Slots
                 </span>
                 <button
                   type="button"
                   onClick={() => setOpenPanel(null)}
-                  className="rounded-lg bg-deep-green px-2.5 py-1 font-display text-xs font-extrabold uppercase tracking-wider text-straw dark:bg-straw dark:text-deep-green"
+                  className="min-h-[44px] rounded-lg bg-[#FFC233] px-3 py-1 font-display text-xs font-extrabold uppercase tracking-wider text-[#0B1B3A]"
                 >
                   Done ✓
                 </button>
@@ -323,10 +323,10 @@ export function DateTimeCalendarPicker({
                         onTimeChange(slot.time24);
                         setOpenPanel(null);
                       }}
-                      className={`rounded-lg px-2 py-1.5 font-scoreboard text-xs font-bold transition-colors ${
+                      className={`min-h-[44px] rounded-lg px-2 py-1.5 font-scoreboard text-xs font-bold tabular-nums transition-colors ${
                         active
-                          ? 'bg-straw font-extrabold text-deep-green'
-                          : 'border border-deep-green/15 bg-white text-deep-green hover:border-deep-green/35 dark:border-straw/20 dark:bg-[#0B2D22] dark:text-chalk'
+                          ? 'bg-[#FFC233] font-extrabold text-[#0B1B3A]'
+                          : 'border border-white/15 bg-[#132A55] text-[#F7F9FF] hover:border-[#FFC233]/40'
                       }`}
                     >
                       {slot.label}
@@ -337,9 +337,9 @@ export function DateTimeCalendarPicker({
             </div>
 
             {/* Custom Hour / Minute / AM-PM Controls */}
-            <div className="grid grid-cols-3 gap-2 border-t border-deep-green/10 pt-2.5 dark:border-straw/15">
+            <div className="grid grid-cols-3 gap-2 border-t border-white/10 pt-2.5">
               <div>
-                <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-deep-green/65 dark:text-chalk/70">
+                <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#F7F9FF]/70">
                   Hour
                 </label>
                 <select
@@ -354,7 +354,7 @@ export function DateTimeCalendarPicker({
                       ),
                     )
                   }
-                  className="w-full rounded-xl border border-deep-green/20 bg-white px-2.5 py-2 font-scoreboard text-sm font-bold text-deep-green dark:border-straw/25 dark:bg-[#0B2D22] dark:text-chalk"
+                  className="min-h-[44px] w-full rounded-xl border border-white/15 bg-[#132A55] px-2.5 py-2 font-scoreboard text-sm font-bold tabular-nums text-[#F7F9FF]"
                 >
                   {HOURS_12.map((h) => (
                     <option key={h} value={h}>
@@ -365,7 +365,7 @@ export function DateTimeCalendarPicker({
               </div>
 
               <div>
-                <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-deep-green/65 dark:text-chalk/70">
+                <label className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#F7F9FF]/70">
                   Minute
                 </label>
                 <select
@@ -380,7 +380,7 @@ export function DateTimeCalendarPicker({
                       ),
                     )
                   }
-                  className="w-full rounded-xl border border-deep-green/20 bg-white px-2.5 py-2 font-scoreboard text-sm font-bold text-deep-green dark:border-straw/25 dark:bg-[#0B2D22] dark:text-chalk"
+                  className="min-h-[44px] w-full rounded-xl border border-white/15 bg-[#132A55] px-2.5 py-2 font-scoreboard text-sm font-bold tabular-nums text-[#F7F9FF]"
                 >
                   {Array.from({ length: 60 }, (_, m) => (
                     <option key={m} value={m}>
@@ -391,7 +391,7 @@ export function DateTimeCalendarPicker({
               </div>
 
               <div>
-                <span className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-deep-green/65 dark:text-chalk/70">
+                <span className="mb-1 block text-[10px] font-bold uppercase tracking-wider text-[#F7F9FF]/70">
                   AM / PM
                 </span>
                 <div className="grid grid-cols-2 gap-1">
@@ -406,10 +406,10 @@ export function DateTimeCalendarPicker({
                             to24HourTime(timeParts.hour12, timeParts.minute, p),
                           )
                         }
-                        className={`rounded-xl py-2 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
+                        className={`min-h-[44px] rounded-xl py-2 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
                           active
-                            ? 'bg-straw text-deep-green shadow-sm'
-                            : 'border border-deep-green/20 bg-white text-deep-green/75 dark:border-straw/25 dark:bg-[#0B2D22] dark:text-chalk/80'
+                            ? 'bg-[#FFC233] text-[#0B1B3A] shadow-sm'
+                            : 'border border-white/15 bg-[#132A55] text-[#F7F9FF]/80'
                         }`}
                       >
                         {p}
@@ -433,10 +433,10 @@ export function DateTimeCalendarPicker({
                         to24HourTime(timeParts.hour12, m, timeParts.period),
                       )
                     }
-                    className={`rounded-md py-1 font-scoreboard text-xs font-bold ${
+                    className={`min-h-[44px] rounded-md py-1 font-scoreboard text-xs font-bold tabular-nums ${
                       active
-                        ? 'bg-deep-green text-straw dark:bg-straw dark:text-deep-green'
-                        : 'bg-white text-deep-green/80 hover:bg-straw/20 dark:bg-[#0B2D22] dark:text-chalk/80'
+                        ? 'bg-[#FFC233] text-[#0B1B3A]'
+                        : 'bg-[#132A55] text-[#F7F9FF]/80 hover:bg-[#FFC233]/20'
                     }`}
                   >
                     :{pad2(m)}

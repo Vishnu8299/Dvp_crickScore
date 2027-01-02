@@ -279,3 +279,92 @@ describe('Offline scorer queue with wide + additional runs', () => {
     ]);
   });
 });
+
+describe('Cold-start limited retry with backoff', () => {
+  beforeEach(() => {
+    vi.resetModules();
+    vi.useFakeTimers();
+    Object.defineProperty(globalThis, 'window', {
+      value: {
+        localStorage: {
+          getItem: () => null,
+          setItem: () => {},
+          removeItem: () => {},
+        },
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      },
+      configurable: true,
+    });
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it('retries transient 503 responses with backoff and recovers without manual refresh', async () => {
+    const api = await import('./api');
+    let attempts = 0;
+
+    const fetchMock = vi.fn(async () => {
+      attempts += 1;
+      if (attempts < 3) {
+        return new Response('Waking up', { status: 503 });
+      }
+      return new Response(JSON.stringify([{ id: 'm1' }]), { status: 200 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const promise = api.fetchResponseWithRetry(
+      'http://localhost:8001/api/matches',
+      'matches',
+    );
+
+    await vi.advanceTimersByTimeAsync(api.COLD_START_RETRY_DELAYS_MS[0]);
+    await vi.advanceTimersByTimeAsync(api.COLD_START_RETRY_DELAYS_MS[1]);
+
+    const res = await promise;
+    expect(res.status).toBe(200);
+    expect(attempts).toBe(3);
+  });
+
+  it('stops retrying after the bounded backoff schedule and does not retry 404', async () => {
+    const api = await import('./api');
+    let attempts = 0;
+
+    const fetchMock = vi.fn(async () => {
+      attempts += 1;
+      return new Response('Service Unavailable', { status: 503 });
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const promise = api.fetchResponseWithRetry(
+      'http://localhost:8001/api/teams',
+      'teams',
+    );
+    const assertion = expect(promise).rejects.toThrow(
+      'Server error (503) loading teams.',
+    );
+
+    for (const delay of api.COLD_START_RETRY_DELAYS_MS) {
+      await vi.advanceTimersByTimeAsync(delay);
+    }
+
+    await assertion;
+    expect(attempts).toBe(1 + api.COLD_START_RETRY_DELAYS_MS.length);
+
+    // 404 should return immediately without retries
+    fetchMock.mockClear();
+    fetchMock.mockImplementationOnce(
+      async () => new Response('Not Found', { status: 404 }),
+    );
+    const notFoundRes = await api.fetchResponseWithRetry(
+      'http://localhost:8001/api/players/missing/history',
+      'player history',
+    );
+    expect(notFoundRes.status).toBe(404);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+  });
+});

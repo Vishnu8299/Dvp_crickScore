@@ -196,6 +196,9 @@ function notifyViews() {
 let matchesCache: ServerMatchDoc[] = [];
 let matchesLoading = true;
 let matchesError: string | null = null;
+let matchesRetryAttempt = 0;
+let matchesRetryTimer: ReturnType<typeof setTimeout> | null = null;
+let matchesFetching = false;
 let prevLiveMatchIds = new Set<string>();
 let lastFinishedLiveMatchId: string | null = null;
 
@@ -337,6 +340,11 @@ function replaceMatchesCache(list: ServerMatchDoc[], fromBroadcast = false) {
   matchesCache = sorted;
   matchesLoading = false;
   matchesError = null;
+  matchesRetryAttempt = 0;
+  if (matchesRetryTimer) {
+    clearTimeout(matchesRetryTimer);
+    matchesRetryTimer = null;
+  }
   if (!fromBroadcast && matchSyncChannel) {
     try {
       matchSyncChannel.postMessage({ type: 'replace', matches: sorted });
@@ -534,23 +542,114 @@ function connectMatchesListSse() {
   };
 }
 
+export const COLD_START_RETRY_DELAYS_MS = [1500, 3000, 6000, 12000] as const;
+
+class ApiHttpError extends Error {
+  status: number;
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+  }
+}
+
+function isRetryableStatus(status: number): boolean {
+  return status >= 500 || status === 408 || status === 429;
+}
+
+function isTransientRetryError(err: unknown): boolean {
+  if (err instanceof ApiHttpError) {
+    return isRetryableStatus(err.status);
+  }
+  return true;
+}
+
+function waitMs(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+export async function fetchResponseWithRetry(
+  url: string,
+  errorLabel: string,
+  isCancelled?: () => boolean,
+): Promise<Response> {
+  let attempt = 0;
+  while (true) {
+    try {
+      const res = await fetch(url);
+      if (isCancelled?.()) return res;
+      if (res.status === 404 || res.ok) return res;
+      if (isRetryableStatus(res.status) && attempt < COLD_START_RETRY_DELAYS_MS.length) {
+        const delay = COLD_START_RETRY_DELAYS_MS[attempt];
+        attempt += 1;
+        await waitMs(delay);
+        if (isCancelled?.()) return res;
+        continue;
+      }
+      throw new ApiHttpError(
+        res.status,
+        `Server error (${res.status}) loading ${errorLabel}.`,
+      );
+    } catch (err) {
+      if (isCancelled?.()) throw err;
+      if (err instanceof ApiHttpError) {
+        throw err;
+      }
+      if (attempt < COLD_START_RETRY_DELAYS_MS.length) {
+        const delay = COLD_START_RETRY_DELAYS_MS[attempt];
+        attempt += 1;
+        await waitMs(delay);
+        if (isCancelled?.()) throw err;
+        continue;
+      }
+      throw err;
+    }
+  }
+}
+
 async function fetchInitialMatches() {
+  if (matchesFetching) return;
+  matchesFetching = true;
   try {
     const res = await fetch(`${API_URL}/api/matches`);
     if (!res.ok) {
-      throw new Error(`Server error (${res.status}) loading matches.`);
+      throw new ApiHttpError(
+        res.status,
+        `Server error (${res.status}) loading matches.`,
+      );
     }
     const data = (await res.json()) as ServerMatchDoc[];
     replaceMatchesCache(data);
     applyOptimisticQueueToCache();
     notifyMatches();
   } catch (err) {
+    if (
+      isTransientRetryError(err) &&
+      matchesRetryAttempt < COLD_START_RETRY_DELAYS_MS.length &&
+      matchesListeners.size > 0 &&
+      typeof setTimeout !== 'undefined'
+    ) {
+      const delay = COLD_START_RETRY_DELAYS_MS[matchesRetryAttempt];
+      matchesRetryAttempt += 1;
+      matchesLoading = true;
+      matchesError = null;
+      notifyMatches();
+      if (matchesRetryTimer) clearTimeout(matchesRetryTimer);
+      matchesRetryTimer = setTimeout(() => {
+        matchesRetryTimer = null;
+        void fetchInitialMatches();
+      }, delay);
+      return;
+    }
     matchesLoading = false;
     matchesError =
       err instanceof Error
         ? err.message
         : 'Could not reach the DVPPL API server.';
     notifyMatches();
+  } finally {
+    matchesFetching = false;
   }
 }
 
@@ -560,7 +659,10 @@ async function fetchInitialTeams() {
   try {
     const res = await fetch(`${API_URL}/api/teams`);
     if (!res.ok) {
-      throw new Error(`Server error (${res.status}) loading teams.`);
+      throw new ApiHttpError(
+        res.status,
+        `Server error (${res.status}) loading teams.`,
+      );
     }
     teamsCache = ((await res.json()) as Team[]).sort((a, b) =>
       a.name.localeCompare(b.name),
@@ -574,20 +676,30 @@ async function fetchInitialTeams() {
     }
     notifyTeams();
   } catch (err) {
+    if (
+      isTransientRetryError(err) &&
+      teamsRetryAttempt < COLD_START_RETRY_DELAYS_MS.length &&
+      teamsListeners.size > 0 &&
+      typeof setTimeout !== 'undefined'
+    ) {
+      const delay = COLD_START_RETRY_DELAYS_MS[teamsRetryAttempt];
+      teamsRetryAttempt += 1;
+      teamsLoading = true;
+      teamsError = null;
+      notifyTeams();
+      if (teamsRetryTimer) clearTimeout(teamsRetryTimer);
+      teamsRetryTimer = setTimeout(() => {
+        teamsRetryTimer = null;
+        void fetchInitialTeams();
+      }, delay);
+      return;
+    }
     teamsLoading = false;
     teamsError =
       err instanceof Error
         ? err.message
         : 'Could not reach the DVPPL API server.';
     notifyTeams();
-    if (teamsListeners.size > 0 && typeof setTimeout !== 'undefined') {
-      const delay = Math.min(30000, 1500 * 2 ** teamsRetryAttempt);
-      teamsRetryAttempt += 1;
-      if (teamsRetryTimer) clearTimeout(teamsRetryTimer);
-      teamsRetryTimer = setTimeout(() => {
-        void fetchInitialTeams();
-      }, delay);
-    }
   } finally {
     teamsFetching = false;
   }
@@ -601,7 +713,10 @@ function ensureMatchesSubscription() {
     });
   }
   if (matchesStarted) {
-    if (matchesError) {
+    if (matchesError || (matchesLoading && !matchesFetching && !matchesRetryTimer)) {
+      matchesRetryAttempt = 0;
+      matchesLoading = true;
+      matchesError = null;
       void fetchInitialMatches();
     }
     return;
@@ -613,7 +728,10 @@ function ensureMatchesSubscription() {
 
 function ensureTeamsSubscription() {
   if (teamsStarted) {
-    if (teamsError) {
+    if (teamsError || (teamsLoading && !teamsFetching && !teamsRetryTimer)) {
+      teamsRetryAttempt = 0;
+      teamsLoading = true;
+      teamsError = null;
       void fetchInitialTeams();
     }
     return;
@@ -628,7 +746,10 @@ async function fetchInitialSeasons() {
   try {
     const res = await fetch(`${API_URL}/api/seasons`);
     if (!res.ok) {
-      throw new Error(`Server error (${res.status}) loading seasons.`);
+      throw new ApiHttpError(
+        res.status,
+        `Server error (${res.status}) loading seasons.`,
+      );
     }
     seasonsCache = sortSeasons((await res.json()) as Season[]);
     seasonsLoading = false;
@@ -640,20 +761,30 @@ async function fetchInitialSeasons() {
     }
     notifySeasons();
   } catch (err) {
+    if (
+      isTransientRetryError(err) &&
+      seasonsRetryAttempt < COLD_START_RETRY_DELAYS_MS.length &&
+      seasonsListeners.size > 0 &&
+      typeof setTimeout !== 'undefined'
+    ) {
+      const delay = COLD_START_RETRY_DELAYS_MS[seasonsRetryAttempt];
+      seasonsRetryAttempt += 1;
+      seasonsLoading = true;
+      seasonsError = null;
+      notifySeasons();
+      if (seasonsRetryTimer) clearTimeout(seasonsRetryTimer);
+      seasonsRetryTimer = setTimeout(() => {
+        seasonsRetryTimer = null;
+        void fetchInitialSeasons();
+      }, delay);
+      return;
+    }
     seasonsLoading = false;
     seasonsError =
       err instanceof Error
         ? err.message
         : 'Could not reach the DVPPL API server.';
     notifySeasons();
-    if (seasonsListeners.size > 0 && typeof setTimeout !== 'undefined') {
-      const delay = Math.min(30000, 1500 * 2 ** seasonsRetryAttempt);
-      seasonsRetryAttempt += 1;
-      if (seasonsRetryTimer) clearTimeout(seasonsRetryTimer);
-      seasonsRetryTimer = setTimeout(() => {
-        void fetchInitialSeasons();
-      }, delay);
-    }
   } finally {
     seasonsFetching = false;
   }
@@ -661,7 +792,10 @@ async function fetchInitialSeasons() {
 
 function ensureSeasonsSubscription() {
   if (seasonsStarted) {
-    if (seasonsError) {
+    if (seasonsError || (seasonsLoading && !seasonsFetching && !seasonsRetryTimer)) {
+      seasonsRetryAttempt = 0;
+      seasonsLoading = true;
+      seasonsError = null;
       void fetchInitialSeasons();
     }
     return;
@@ -676,7 +810,10 @@ async function fetchInitialSponsors() {
   try {
     const res = await fetch(`${API_URL}/api/sponsors`);
     if (!res.ok) {
-      throw new Error(`Server error (${res.status}) loading sponsors.`);
+      throw new ApiHttpError(
+        res.status,
+        `Server error (${res.status}) loading sponsors.`,
+      );
     }
     const fetched = (await res.json()) as SponsorAd[];
     if (Array.isArray(fetched) && fetched.length > 0) {
@@ -691,20 +828,30 @@ async function fetchInitialSponsors() {
     }
     notifySponsors();
   } catch (err) {
+    if (
+      isTransientRetryError(err) &&
+      sponsorsRetryAttempt < COLD_START_RETRY_DELAYS_MS.length &&
+      sponsorsListeners.size > 0 &&
+      typeof setTimeout !== 'undefined'
+    ) {
+      const delay = COLD_START_RETRY_DELAYS_MS[sponsorsRetryAttempt];
+      sponsorsRetryAttempt += 1;
+      sponsorsLoading = true;
+      sponsorsError = null;
+      notifySponsors();
+      if (sponsorsRetryTimer) clearTimeout(sponsorsRetryTimer);
+      sponsorsRetryTimer = setTimeout(() => {
+        sponsorsRetryTimer = null;
+        void fetchInitialSponsors();
+      }, delay);
+      return;
+    }
     sponsorsLoading = false;
     sponsorsError =
       err instanceof Error
         ? err.message
         : 'Could not reach the DVPPL API server.';
     notifySponsors();
-    if (sponsorsListeners.size > 0 && typeof setTimeout !== 'undefined') {
-      const delay = Math.min(30000, 1500 * 2 ** sponsorsRetryAttempt);
-      sponsorsRetryAttempt += 1;
-      if (sponsorsRetryTimer) clearTimeout(sponsorsRetryTimer);
-      sponsorsRetryTimer = setTimeout(() => {
-        void fetchInitialSponsors();
-      }, delay);
-    }
   } finally {
     sponsorsFetching = false;
   }
@@ -712,13 +859,51 @@ async function fetchInitialSponsors() {
 
 function ensureSponsorsSubscription() {
   if (sponsorsStarted) {
-    if (sponsorsError) {
+    if (sponsorsError || (sponsorsLoading && !sponsorsFetching && !sponsorsRetryTimer)) {
+      sponsorsRetryAttempt = 0;
+      sponsorsLoading = true;
+      sponsorsError = null;
       void fetchInitialSponsors();
     }
     return;
   }
   sponsorsStarted = true;
   void fetchInitialSponsors();
+}
+
+export function retryFailedInitialLoads() {
+  if (matchesListeners.size > 0 && matchesError) {
+    matchesRetryAttempt = 0;
+    matchesLoading = true;
+    matchesError = null;
+    notifyMatches();
+    void fetchInitialMatches();
+    if (!matchesSse) connectMatchesListSse();
+  }
+  if (teamsListeners.size > 0 && teamsError) {
+    teamsRetryAttempt = 0;
+    teamsLoading = true;
+    teamsError = null;
+    notifyTeams();
+    void fetchInitialTeams();
+  }
+  if (seasonsListeners.size > 0 && seasonsError) {
+    seasonsRetryAttempt = 0;
+    seasonsLoading = true;
+    seasonsError = null;
+    notifySeasons();
+    void fetchInitialSeasons();
+  }
+  if (sponsorsListeners.size > 0 && sponsorsError) {
+    sponsorsRetryAttempt = 0;
+    sponsorsLoading = true;
+    sponsorsError = null;
+    notifySponsors();
+    void fetchInitialSponsors();
+  }
+  if (typeof window !== 'undefined' && typeof window.dispatchEvent === 'function') {
+    window.dispatchEvent(new Event('dvppl:retry'));
+  }
 }
 
 async function getAuthHeaders(): Promise<Record<string, string>> {
@@ -736,14 +921,6 @@ async function getAuthHeaders(): Promise<Record<string, string>> {
 function isNetworkFailure(err: unknown): boolean {
   if (typeof navigator !== 'undefined' && !navigator.onLine) return true;
   return err instanceof TypeError;
-}
-
-class ApiHttpError extends Error {
-  status: number;
-  constructor(status: number, message: string) {
-    super(message);
-    this.status = status;
-  }
 }
 
 const matchMutationLocks = new Map<string, Promise<unknown>>();
@@ -1786,12 +1963,26 @@ export function usePlayerHistories() {
   const [histories, setHistories] = useState<PlayerHistory[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [retryTick, setRetryTick] = useState(0);
+
+  useEffect(() => {
+    const onRetry = () => setRetryTick((v) => v + 1);
+    window.addEventListener('dvppl:retry', onRetry);
+    return () => window.removeEventListener('dvppl:retry', onRetry);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
+    setLoading(true);
+    setError(null);
     void (async () => {
       try {
-        const res = await fetch(`${API_URL}/api/players/history`);
+        const res = await fetchResponseWithRetry(
+          `${API_URL}/api/players/history`,
+          'player history',
+          () => cancelled,
+        );
+        if (cancelled) return;
         if (!res.ok) {
           throw new Error(`Server error (${res.status}) loading player history.`);
         }
@@ -1815,7 +2006,7 @@ export function usePlayerHistories() {
     return () => {
       cancelled = true;
     };
-  }, [matches, teams]);
+  }, [matches, teams, retryTick]);
 
   return { histories, loading, error };
 }
@@ -1827,6 +2018,13 @@ export function usePlayerHistory(playerId: string | undefined) {
   const [notFound, setNotFound] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [retryTick, setRetryTick] = useState(0);
+
+  useEffect(() => {
+    const onRetry = () => setRetryTick((v) => v + 1);
+    window.addEventListener('dvppl:retry', onRetry);
+    return () => window.removeEventListener('dvppl:retry', onRetry);
+  }, []);
 
   useEffect(() => {
     if (!playerId) {
@@ -1837,10 +2035,16 @@ export function usePlayerHistory(playerId: string | undefined) {
     }
     let cancelled = false;
     setNotFound(false);
+    setLoading(true);
+    setError(null);
 
     void (async () => {
       try {
-        const res = await fetch(`${API_URL}/api/players/${playerId}/history`);
+        const res = await fetchResponseWithRetry(
+          `${API_URL}/api/players/${playerId}/history`,
+          'player history',
+          () => cancelled,
+        );
         if (cancelled) return;
         if (res.status === 404) {
           setPlayerHistory(null);
@@ -1873,7 +2077,7 @@ export function usePlayerHistory(playerId: string | undefined) {
     return () => {
       cancelled = true;
     };
-  }, [playerId, matches, teams]);
+  }, [playerId, matches, teams, retryTick]);
 
   return { playerHistory, notFound, loading, error };
 }
@@ -1884,6 +2088,13 @@ export function useMatchSummary(matchId: string | undefined) {
   const [notFound, setNotFound] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [retryTick, setRetryTick] = useState(0);
+
+  useEffect(() => {
+    const onRetry = () => setRetryTick((v) => v + 1);
+    window.addEventListener('dvppl:retry', onRetry);
+    return () => window.removeEventListener('dvppl:retry', onRetry);
+  }, []);
 
   const fallbackMatch = useMemo(
     () => (matchId ? matches.find((m) => m.id === matchId) ?? null : null),
@@ -1914,10 +2125,15 @@ export function useMatchSummary(matchId: string | undefined) {
     let cancelled = false;
     setNotFound(false);
     setLoading(true);
+    setError(null);
 
     void (async () => {
       try {
-        const res = await fetch(`${API_URL}/api/matches/${matchId}/summary`);
+        const res = await fetchResponseWithRetry(
+          `${API_URL}/api/matches/${matchId}/summary`,
+          'match summary',
+          () => cancelled,
+        );
         if (cancelled) return;
         if (res.status === 404) {
           setSummary(null);
@@ -1958,6 +2174,7 @@ export function useMatchSummary(matchId: string | undefined) {
     fallbackResult,
     matchesLoading,
     fallbackMatch,
+    retryTick,
   ]);
 
   const resolvedNotFound =

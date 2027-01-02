@@ -116,26 +116,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const localPreviewBypass =
-    import.meta.env.DEV &&
-    typeof window !== 'undefined' &&
-    window.localStorage.getItem('dvppl_local_preview') === '1';
-
-  const resolvedUser = localPreviewBypass
-    ? ({
-        email: 'scorer@dvppl.local',
-        getIdToken: async () => 'local-preview',
-      } as unknown as User)
-    : user;
-  const resolvedLoading = localPreviewBypass ? false : loading;
-  const resolvedIsAllowed = localPreviewBypass ? true : isAllowed;
-
   return (
     <AuthContext.Provider
       value={{
-        user: resolvedUser,
-        loading: resolvedLoading,
-        isAllowed: resolvedIsAllowed,
+        user,
+        loading,
+        isAllowed,
         authError,
         signIn,
         signOut,
