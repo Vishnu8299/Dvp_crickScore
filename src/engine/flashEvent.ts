@@ -1,6 +1,27 @@
 import type { StadiumEventFlash } from '../components/StadiumEventOverlay';
 import type { BallEvent, Innings, Match } from '../types';
 
+export type DeliveryAnimKind = 'dot' | 'runs' | 'extra' | 'boundary' | 'wicket';
+
+export type RealisticSceneKind = 'six' | 'wicket-bowled';
+
+export interface DeliveryAnimationEvent {
+  id: string;
+  chipLabel: string;
+  kind: DeliveryAnimKind;
+  totalRuns: number;
+  runsOffBat: number;
+  extraRuns: number;
+  extraType?: BallEvent['extraType'];
+  wicketType?: BallEvent['wicketType'];
+  overthrowRuns?: number;
+  batterName?: string;
+  bowlerName?: string;
+  extraTag: string | null;
+  runsPopup: string | null;
+  isWicket: boolean;
+}
+
 export interface FlashTrackerState {
   matchId: string | null;
   inningsNumber: number | null;
@@ -54,9 +75,127 @@ function toFlashEvent(ball: BallEvent): StadiumEventFlash | null {
   return null;
 }
 
+function toDeliveryAnimationEvent(
+  ball: BallEvent,
+): DeliveryAnimationEvent {
+  if (ball.isWicket) {
+    return {
+      id: ball.id,
+      chipLabel: ball.chipLabel,
+      kind: 'wicket',
+      totalRuns: ball.totalRuns,
+      runsOffBat: ball.runsOffBat,
+      extraRuns: ball.extraRuns,
+      extraType: ball.extraType,
+      wicketType: ball.wicketType,
+      overthrowRuns: ball.overthrowRuns,
+      batterName: ball.batterName,
+      bowlerName: ball.bowlerName,
+      extraTag: null,
+      runsPopup: null,
+      isWicket: true,
+    };
+  }
+  if (ball.extraType === 'wide' || ball.extraType === 'noball') {
+    const code = ball.extraType === 'wide' ? 'WD' : 'NB';
+    return {
+      id: ball.id,
+      chipLabel: ball.chipLabel,
+      kind: 'extra',
+      totalRuns: ball.totalRuns,
+      runsOffBat: ball.runsOffBat,
+      extraRuns: ball.extraRuns,
+      extraType: ball.extraType,
+      overthrowRuns: ball.overthrowRuns,
+      batterName: ball.batterName,
+      bowlerName: ball.bowlerName,
+      extraTag: `+${ball.totalRuns} ${code}`,
+      runsPopup: null,
+      isWicket: false,
+    };
+  }
+  if ((ball.runsOffBat === 4 || ball.runsOffBat === 6) && !ball.overthrowRuns) {
+    return {
+      id: ball.id,
+      chipLabel: ball.chipLabel,
+      kind: 'boundary',
+      totalRuns: ball.totalRuns,
+      runsOffBat: ball.runsOffBat,
+      extraRuns: ball.extraRuns,
+      extraType: ball.extraType,
+      overthrowRuns: ball.overthrowRuns,
+      batterName: ball.batterName,
+      bowlerName: ball.bowlerName,
+      extraTag: null,
+      runsPopup: null,
+      isWicket: false,
+    };
+  }
+  if (ball.totalRuns === 0) {
+    return {
+      id: ball.id,
+      chipLabel: ball.chipLabel,
+      kind: 'dot',
+      totalRuns: 0,
+      runsOffBat: ball.runsOffBat,
+      extraRuns: ball.extraRuns,
+      extraType: ball.extraType,
+      overthrowRuns: ball.overthrowRuns,
+      batterName: ball.batterName,
+      bowlerName: ball.bowlerName,
+      extraTag: null,
+      runsPopup: null,
+      isWicket: false,
+    };
+  }
+  return {
+    id: ball.id,
+    chipLabel: ball.chipLabel,
+    kind: 'runs',
+    totalRuns: ball.totalRuns,
+    runsOffBat: ball.runsOffBat,
+    extraRuns: ball.extraRuns,
+    extraType: ball.extraType,
+    overthrowRuns: ball.overthrowRuns,
+    batterName: ball.batterName,
+    bowlerName: ball.bowlerName,
+    extraTag: null,
+    runsPopup:
+      ball.totalRuns >= 1 && ball.totalRuns <= 3
+        ? `+${ball.totalRuns}`
+        : `+${ball.totalRuns}`,
+    isWicket: false,
+  };
+}
+
+/**
+ * Classifies whether a live delivery event should play the realistic scene strip.
+ * Phase 1 covers SIX and bowled WICKET; caught/runout never map to bowled.
+ */
+export function resolveRealisticSceneKind(
+  event: DeliveryAnimationEvent | null | undefined,
+): RealisticSceneKind | null {
+  if (!event) return null;
+  if (event.isWicket && event.wicketType === 'bowled') {
+    return 'wicket-bowled';
+  }
+  if (
+    event.kind === 'boundary' &&
+    event.runsOffBat === 6 &&
+    !event.overthrowRuns
+  ) {
+    return 'six';
+  }
+  return null;
+}
+
+export function getRealisticSceneDurationMs(kind: RealisticSceneKind): number {
+  return kind === 'six' || kind === 'wicket-bowled' ? 1300 : 600;
+}
+
 /**
  * Evaluates whether a newly observed live innings snapshot should trigger
- * a FOUR / SIX / WICKET / RUN OUT overlay animation.
+ * a FOUR / SIX / WICKET / RUN OUT overlay animation and per-delivery animation.
  *
  * Strictly returns `null` (and syncs state safely) on:
  * - Initial mount / page reload
@@ -72,7 +211,11 @@ export function evaluateLiveFlashEvent(
     innings: Innings | null;
     reconnecting: boolean;
   },
-): { nextState: FlashTrackerState; flash: StadiumEventFlash | null } {
+): {
+  nextState: FlashTrackerState;
+  flash: StadiumEventFlash | null;
+  delivery: DeliveryAnimationEvent | null;
+} {
   const { match, innings, reconnecting } = input;
 
   if (!match || !innings) {
@@ -81,6 +224,7 @@ export function evaluateLiveFlashEvent(
         ? { ...prev, wasReconnecting: true }
         : createInitialFlashTracker(),
       flash: null,
+      delivery: null,
     };
   }
 
@@ -116,6 +260,7 @@ export function evaluateLiveFlashEvent(
         seenBallIds: seededIds,
       },
       flash: null,
+      delivery: null,
     };
   }
 
@@ -139,6 +284,7 @@ export function evaluateLiveFlashEvent(
         seenBallIds: mergedIds,
       },
       flash: null,
+      delivery: null,
     };
   }
 
@@ -154,6 +300,7 @@ export function evaluateLiveFlashEvent(
         lastBalls: innings.balls,
       },
       flash: null,
+      delivery: null,
     };
   }
 
@@ -194,11 +341,12 @@ export function evaluateLiveFlashEvent(
   };
 
   if (isRollbackOrUndo || isDuplicateEvent) {
-    return { nextState, flash: null };
+    return { nextState, flash: null, delivery: null };
   }
 
   return {
     nextState,
     flash: toFlashEvent(latestBall),
+    delivery: toDeliveryAnimationEvent(latestBall),
   };
 }

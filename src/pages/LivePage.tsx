@@ -34,6 +34,9 @@ import {
 import {
   createInitialFlashTracker,
   evaluateLiveFlashEvent,
+  getRealisticSceneDurationMs,
+  resolveRealisticSceneKind,
+  type DeliveryAnimationEvent,
   type FlashTrackerState,
 } from '../engine/flashEvent';
 
@@ -405,6 +408,11 @@ export function LivePage() {
   const { reconnecting } = useConnectionStatus();
   const { season: activeSeason, stats: tournamentStats } = useSeasonData();
   const [flash, setFlash] = useState<FlashEvent | null>(null);
+  const [deliveryAnim, setDeliveryAnim] =
+    useState<DeliveryAnimationEvent | null>(null);
+  const [sceneAnim, setSceneAnim] = useState<DeliveryAnimationEvent | null>(
+    null,
+  );
   const [liveTab, setLiveTab] = useState<
     'live' | 'scorecard' | 'overs' | 'squads'
   >('live');
@@ -440,25 +448,59 @@ export function LivePage() {
     : null;
 
   useEffect(() => {
-    const { nextState, flash: nextFlash } = evaluateLiveFlashEvent(
-      flashTrackerRef.current,
-      {
-        match: liveMatch ?? null,
-        innings: activeInnings,
-        reconnecting,
-      },
-    );
+    const {
+      nextState,
+      flash: nextFlash,
+      delivery: nextDelivery,
+    } = evaluateLiveFlashEvent(flashTrackerRef.current, {
+      match: liveMatch ?? null,
+      innings: activeInnings,
+      reconnecting,
+    });
     flashTrackerRef.current = nextState;
 
     if (!liveMatch || !activeInnings) {
       setFlash(null);
+      setDeliveryAnim(null);
+      setSceneAnim(null);
       return;
     }
 
-    if (nextFlash) {
+    const nextSceneKind = resolveRealisticSceneKind(nextDelivery);
+    if (nextFlash && !nextSceneKind) {
       setFlash(nextFlash);
     }
+    if (nextDelivery) {
+      setDeliveryAnim(nextDelivery);
+      if (nextSceneKind) {
+        setSceneAnim(nextDelivery);
+      }
+    }
   }, [liveMatch, activeInnings, reconnecting]);
+
+  // Clear per-delivery micro-animation cleanly under 600ms
+  useEffect(() => {
+    if (!deliveryAnim) return;
+    const deliveryId = deliveryAnim.id;
+    const timeout = setTimeout(() => {
+      setDeliveryAnim((current) =>
+        current?.id === deliveryId ? null : current,
+      );
+    }, 560);
+    return () => clearTimeout(timeout);
+  }, [deliveryAnim]);
+
+  // Clear realistic broadcast strip animation within duration budget (<= 1.5s for SIX/WICKET)
+  useEffect(() => {
+    if (!sceneAnim) return;
+    const kind = resolveRealisticSceneKind(sceneAnim);
+    if (!kind) return;
+    const sceneId = sceneAnim.id;
+    const timeout = setTimeout(() => {
+      setSceneAnim((current) => (current?.id === sceneId ? null : current));
+    }, getRealisticSceneDurationMs(kind));
+    return () => clearTimeout(timeout);
+  }, [sceneAnim]);
 
   // Auto-dismiss under 1.5s (1350ms) so effects stay crisp and never linger
   useEffect(() => {
@@ -709,7 +751,14 @@ export function LivePage() {
 
   return (
     <div className="space-y-4">
-      <Scoreboard match={liveMatch} innings={activeInnings} flash={flash} />
+      <Scoreboard
+        match={liveMatch}
+        innings={activeInnings}
+        flash={flash}
+        deliveryAnim={deliveryAnim}
+        sceneAnim={sceneAnim}
+        onSkipScene={() => setSceneAnim(null)}
+      />
 
       {/* Live / Full Scorecard / Overs / Squads & Info Tabs (>= 44px touch targets) */}
       <div
