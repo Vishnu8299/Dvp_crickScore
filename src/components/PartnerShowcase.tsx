@@ -53,6 +53,7 @@ export function PartnerShowcase({
   const [activeIndex, setActiveIndex] = useState(0);
   const [direction, setDirection] = useState(1);
   const [paused, setPaused] = useState(false);
+  const [failedAdIds, setFailedAdIds] = useState<Record<string, boolean>>({});
 
   useEffect(() => {
     if (sponsors.length === 0) return;
@@ -83,14 +84,14 @@ export function PartnerShowcase({
     return (
       <div className={`w-full max-w-xl space-y-2 ${className}`}>
         <div className="flex items-center justify-between gap-2">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-deep-green/60 dark:text-straw/75">
+          <p className="text-[10px] font-bold uppercase tracking-widest text-[#FFC233]">
             {title}
           </p>
-          <span className="font-scoreboard text-[10px] font-bold uppercase tracking-wider text-deep-green/50 dark:text-chalk/55">
+          <span className="font-scoreboard text-[10px] font-bold uppercase tracking-wider text-[#F7F9FF]/60">
             {sponsors.length} partner{sponsors.length === 1 ? '' : 's'}
           </span>
         </div>
-        <div className="partner-marquee-shell overflow-hidden rounded-2xl border border-deep-green/10 bg-deep-green/[0.03] p-2 dark:border-straw/15 dark:bg-black/20">
+        <div className="partner-marquee-shell overflow-hidden rounded-2xl border border-white/15 bg-[#0B1B3A]/75 p-2">
           <div className="partner-marquee-track items-center gap-3">
             {loopItems.map((sp, idx) => (
               <div
@@ -114,23 +115,29 @@ export function PartnerShowcase({
 
   const currentAd = sponsors[activeIndex % sponsors.length];
 
-  const slideContent = currentAd.imageUrl ? (
-    <div className="relative h-full w-full overflow-hidden bg-[#04150f]">
-      <img
-        src={currentAd.imageUrl}
-        alt=""
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-50 blur-2xl"
-      />
-      <img
-        src={currentAd.imageUrl}
-        alt={currentAd.name}
-        className="relative z-10 h-full w-full object-contain"
-      />
-    </div>
-  ) : (
-    <PartnerTextSlide ad={currentAd} />
-  );
+  const slideContent =
+    currentAd.imageUrl && !failedAdIds[currentAd.id] ? (
+      <div className="relative h-full w-full overflow-hidden bg-[#0B1B3A]">
+        <img
+          src={currentAd.imageUrl}
+          alt=""
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full scale-110 object-cover opacity-50 blur-2xl"
+        />
+        <img
+          src={currentAd.imageUrl}
+          alt={currentAd.name}
+          onError={() =>
+            setFailedAdIds((prev) =>
+              prev[currentAd.id] ? prev : { ...prev, [currentAd.id]: true },
+            )
+          }
+          className="relative z-10 h-full w-full object-contain"
+        />
+      </div>
+    ) : (
+      <PartnerTextSlide ad={currentAd} />
+    );
 
   return (
     <section
@@ -139,27 +146,27 @@ export function PartnerShowcase({
       onMouseLeave={() => setPaused(false)}
       onFocusCapture={() => setPaused(true)}
       onBlurCapture={() => setPaused(false)}
-      className={`overflow-hidden rounded-2xl border border-deep-green/15 bg-white shadow-sm dark:border-straw/25 dark:bg-[#0B2D22] ${className}`}
+      className={`overflow-hidden rounded-2xl border border-white/15 bg-[#132A55] shadow-lg ${className}`}
     >
       {/* Header Controls */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-deep-green/10 bg-deep-green/[0.02] px-4 py-2.5 dark:border-straw/15 dark:bg-[#062219]">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#0B1B3A]/75 px-4 py-2.5">
         <div className="flex min-w-0 items-center gap-2">
           <span
-            className="h-2 w-2 shrink-0 rounded-full bg-ball-red animate-pulse dark:bg-straw"
+            className="h-2 w-2 shrink-0 rounded-full bg-[#E5332A] animate-pulse"
             aria-hidden="true"
           />
-          <span className="font-display text-sm font-extrabold uppercase tracking-[0.18em] text-deep-green dark:text-straw">
+          <span className="font-display text-sm font-extrabold uppercase tracking-[0.18em] text-[#FFC233]">
             {title}
           </span>
           {currentAd.label && (
-            <span className="hidden rounded-full bg-straw/25 px-2 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-deep-green dark:bg-straw/15 dark:text-straw sm:inline-flex">
+            <span className="hidden rounded-full border border-[#FFC233]/35 bg-[#132A55] px-2 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-[#F7F9FF] sm:inline-flex">
               {currentAd.label}
             </span>
           )}
         </div>
 
         {sponsors.length > 1 && (
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-1.5">
             {sponsors.map((sp, idx) => (
               <button
                 key={sp.id}
@@ -171,8 +178,8 @@ export function PartnerShowcase({
                 }}
                 className={`h-2 rounded-full transition-all ${
                   idx === activeIndex % sponsors.length
-                    ? 'w-5 bg-ball-red dark:bg-straw'
-                    : 'w-2 bg-deep-green/20 hover:bg-deep-green/40 dark:bg-white/20 dark:hover:bg-white/40'
+                    ? 'w-5 bg-[#FFC233]'
+                    : 'w-2 bg-white/25 hover:bg-white/45'
                 }`}
               />
             ))}
@@ -182,20 +189,20 @@ export function PartnerShowcase({
 
       {/* Subtle Slide Progress Bar */}
       {sponsors.length > 1 && !paused && !prefersReducedMotion && (
-        <div className="h-0.5 w-full overflow-hidden bg-deep-green/10 dark:bg-white/10">
+        <div className="h-0.5 w-full overflow-hidden bg-white/10">
           <motion.div
             key={`bar-${activeIndex}`}
             initial={{ scaleX: 0 }}
             animate={{ scaleX: 1 }}
             transition={{ duration: SLIDE_INTERVAL_MS / 1000, ease: 'linear' }}
             style={{ transformOrigin: '0% 50%' }}
-            className="h-full w-full bg-gradient-to-r from-straw via-ball-red to-straw"
+            className="h-full w-full bg-gradient-to-r from-[#FFC233] via-[#E5332A] to-[#1FA66A]"
           />
         </div>
       )}
 
       {/* Fixed-Height Auto-Sliding Ad Banner Stage (zero layout shift across any image dimensions) */}
-      <div className="relative h-[190px] w-full overflow-hidden bg-[#04150f] sm:h-[260px] md:h-[310px] lg:h-[350px]">
+      <div className="relative h-[190px] w-full overflow-hidden bg-[#0B1B3A] sm:h-[260px] md:h-[310px] lg:h-[350px]">
         <AnimatePresence initial={false} custom={direction}>
           <motion.div
             key={currentAd.id}

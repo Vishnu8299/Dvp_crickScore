@@ -29,8 +29,8 @@ export function ShareScoreButton({
 
   const pillClass =
     variant === 'hero'
-      ? 'border border-chalk/25 bg-black/30 text-chalk hover:border-straw/60 hover:text-straw'
-      : 'border border-deep-green/20 bg-white text-deep-green shadow-sm hover:border-deep-green/45 hover:text-ball-red dark:border-straw/25 dark:bg-[#0B2D22] dark:text-straw dark:hover:border-straw';
+      ? 'border border-white/20 bg-[#0B1B3A]/70 text-flood-white hover:border-boundary-gold/60 hover:text-boundary-gold'
+      : 'border border-white/15 bg-[#132A55] text-boundary-gold shadow-sm hover:border-boundary-gold';
 
   const handleShare = async () => {
     if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
@@ -60,7 +60,7 @@ export function ShareScoreButton({
     <button
       type="button"
       onClick={() => void handleShare()}
-      className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${pillClass}`}
+      className={`inline-flex min-h-[44px] items-center gap-1.5 rounded-xl px-3 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${pillClass}`}
       title="Share match score"
     >
       <svg

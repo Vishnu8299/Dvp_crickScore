@@ -1,3 +1,5 @@
+import { useState } from 'react';
+
 interface SponsorSlotProps {
   name: string;
   label?: string;
@@ -14,29 +16,32 @@ export function SponsorSlot({
   linkUrl,
   className = '',
 }: SponsorSlotProps) {
+  const [imgFailed, setImgFailed] = useState(false);
+
   const inner = (
     <div
-      className={`group inline-flex items-center gap-3 rounded-xl border border-deep-green/15 bg-white/90 px-3.5 py-2 shadow-sm transition-colors hover:border-straw/70 dark:border-straw/25 dark:bg-[#0B2D22]/90 ${className}`}
+      className={`group inline-flex min-h-[44px] items-center gap-3 rounded-xl border border-white/15 bg-[#132A55]/95 px-3.5 py-2 shadow-sm transition-colors hover:border-[#FFC233]/70 ${className}`}
     >
-      {imageUrl ? (
+      {imageUrl && !imgFailed ? (
         <img
           src={imageUrl}
           alt={name}
-          className="h-8 w-14 shrink-0 rounded-lg border border-straw/30 bg-[#06131F] object-cover"
+          onError={() => setImgFailed(true)}
+          className="h-8 w-14 shrink-0 rounded-lg border border-[#FFC233]/35 bg-[#0B1B3A] object-cover"
         />
       ) : (
         <span
-          className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-deep-green font-display text-xs font-extrabold uppercase text-straw ring-1 ring-straw/40 dark:bg-straw dark:text-deep-green"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FFC233] font-display text-xs font-extrabold uppercase text-[#0B1B3A] shadow-sm"
           aria-hidden="true"
         >
           {name.slice(0, 2).toUpperCase()}
         </span>
       )}
       <div className="flex flex-col leading-tight">
-        <span className="text-[10px] font-bold uppercase tracking-widest text-deep-green/60 dark:text-straw/80">
+        <span className="text-[10px] font-bold uppercase tracking-widest text-[#FFC233]/85">
           {label}
         </span>
-        <span className="font-display text-base font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
+        <span className="font-display text-base font-extrabold uppercase tracking-wide text-[#F7F9FF]">
           {name}
         </span>
       </div>

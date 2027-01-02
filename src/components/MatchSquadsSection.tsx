@@ -139,24 +139,24 @@ export function MatchSquadsSection({
       <section
         id="match-info"
         aria-label="Overall Match Info"
-        className="scroll-mt-20 overflow-hidden rounded-2xl border border-deep-green/15 bg-white/95 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/95"
+        className="scroll-mt-20 overflow-hidden rounded-2xl border border-white/15 bg-[#132A55]/95 shadow-sm backdrop-blur-md"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-deep-green/10 px-4 py-3 dark:border-straw/15 sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-4 py-3 sm:px-5">
           <div>
-            <p className="font-display text-xs font-extrabold uppercase tracking-[0.2em] text-ball-red dark:text-straw">
+            <p className="font-display text-xs font-extrabold uppercase tracking-[0.2em] text-boundary-gold">
               Fixture Details
             </p>
-            <h2 className="font-display text-xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk sm:text-2xl">
+            <h2 className="font-display text-xl font-extrabold uppercase tracking-wide text-flood-white sm:text-2xl">
               Overall Match Info
             </h2>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
             {meta.group && (
-              <span className="rounded-lg bg-deep-green px-2.5 py-1 font-display text-xs font-extrabold uppercase tracking-wider text-straw dark:bg-straw dark:text-deep-green">
+              <span className="rounded-lg bg-boundary-gold px-2.5 py-1 font-display text-xs font-extrabold uppercase tracking-wider text-[#0B1B3A]">
                 Group {meta.group}
               </span>
             )}
-            <span className="rounded-lg border border-deep-green/15 bg-deep-green/5 px-2.5 py-1 font-display text-xs font-extrabold uppercase tracking-wider text-deep-green dark:border-straw/25 dark:bg-black/30 dark:text-straw">
+            <span className="rounded-lg border border-white/15 bg-[#0B1B3A] px-2.5 py-1 font-display text-xs font-extrabold uppercase tracking-wider text-boundary-gold">
               {meta.status === 'live'
                 ? 'Live'
                 : meta.status === 'completed'
@@ -167,21 +167,21 @@ export function MatchSquadsSection({
         </div>
 
         <dl className="grid gap-3 p-4 text-sm sm:grid-cols-2 lg:grid-cols-3 sm:p-5">
-          <div className="rounded-xl border border-deep-green/10 bg-deep-green/[0.03] px-3.5 py-2.5 dark:border-straw/15 dark:bg-black/25">
-            <dt className="text-[11px] font-bold uppercase tracking-wider text-deep-green/60 dark:text-straw/75">
+          <div className="rounded-xl border border-white/10 bg-[#0B1B3A]/75 px-3.5 py-2.5">
+            <dt className="text-[11px] font-bold uppercase tracking-wider text-boundary-gold/80">
               Match &amp; Stage
             </dt>
-            <dd className="mt-0.5 font-display text-base font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
+            <dd className="mt-0.5 font-display text-base font-extrabold uppercase tracking-wide text-flood-white">
               Match {meta.matchNumber} • {meta.stage}
               {meta.group ? ` (Group ${meta.group})` : ''}
             </dd>
           </div>
 
-          <div className="rounded-xl border border-deep-green/10 bg-deep-green/[0.03] px-3.5 py-2.5 dark:border-straw/15 dark:bg-black/25">
-            <dt className="text-[11px] font-bold uppercase tracking-wider text-deep-green/60 dark:text-straw/75">
+          <div className="rounded-xl border border-white/10 bg-[#0B1B3A]/75 px-3.5 py-2.5">
+            <dt className="text-[11px] font-bold uppercase tracking-wider text-boundary-gold/80">
               Season &amp; Format
             </dt>
-            <dd className="mt-0.5 font-display text-base font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
+            <dd className="mt-0.5 font-display text-base font-extrabold uppercase tracking-wide text-flood-white">
               {meta.season
                 ? `${meta.season.name} (${meta.season.year})`
                 : 'DVPPL Cricket'}{' '}
@@ -189,29 +189,29 @@ export function MatchSquadsSection({
             </dd>
           </div>
 
-          <div className="rounded-xl border border-deep-green/10 bg-deep-green/[0.03] px-3.5 py-2.5 dark:border-straw/15 dark:bg-black/25">
-            <dt className="text-[11px] font-bold uppercase tracking-wider text-deep-green/60 dark:text-straw/75">
+          <div className="rounded-xl border border-white/10 bg-[#0B1B3A]/75 px-3.5 py-2.5">
+            <dt className="text-[11px] font-bold uppercase tracking-wider text-boundary-gold/80">
               Date &amp; Time
             </dt>
-            <dd className="mt-0.5 font-semibold text-deep-green dark:text-chalk">
+            <dd className="mt-0.5 font-semibold text-flood-white">
               {meta.startTime ? formatMatchDateTime(meta.startTime) : 'TBD'}
             </dd>
           </div>
 
-          <div className="rounded-xl border border-deep-green/10 bg-deep-green/[0.03] px-3.5 py-2.5 dark:border-straw/15 dark:bg-black/25">
-            <dt className="text-[11px] font-bold uppercase tracking-wider text-deep-green/60 dark:text-straw/75">
+          <div className="rounded-xl border border-white/10 bg-[#0B1B3A]/75 px-3.5 py-2.5">
+            <dt className="text-[11px] font-bold uppercase tracking-wider text-boundary-gold/80">
               Venue
             </dt>
-            <dd className="mt-0.5 font-semibold text-deep-green dark:text-chalk">
+            <dd className="mt-0.5 font-semibold text-flood-white">
               {meta.venue}
             </dd>
           </div>
 
-          <div className="rounded-xl border border-deep-green/10 bg-deep-green/[0.03] px-3.5 py-2.5 dark:border-straw/15 dark:bg-black/25">
-            <dt className="text-[11px] font-bold uppercase tracking-wider text-deep-green/60 dark:text-straw/75">
+          <div className="rounded-xl border border-white/10 bg-[#0B1B3A]/75 px-3.5 py-2.5">
+            <dt className="text-[11px] font-bold uppercase tracking-wider text-boundary-gold/80">
               Toss
             </dt>
-            <dd className="mt-0.5 font-semibold text-deep-green dark:text-chalk">
+            <dd className="mt-0.5 font-semibold text-flood-white">
               {meta.tossWinner
                 ? `${meta.tossWinner} won & chose to ${
                     meta.tossDecision === 'bowl' ? 'bowl' : 'bat'
@@ -220,11 +220,11 @@ export function MatchSquadsSection({
             </dd>
           </div>
 
-          <div className="rounded-xl border border-deep-green/10 bg-deep-green/[0.03] px-3.5 py-2.5 dark:border-straw/15 dark:bg-black/25">
-            <dt className="text-[11px] font-bold uppercase tracking-wider text-deep-green/60 dark:text-straw/75">
+          <div className="rounded-xl border border-white/10 bg-[#0B1B3A]/75 px-3.5 py-2.5">
+            <dt className="text-[11px] font-bold uppercase tracking-wider text-boundary-gold/80">
               {meta.status === 'completed' ? 'Result' : 'Teams & Status'}
             </dt>
-            <dd className="mt-0.5 font-semibold text-deep-green dark:text-straw">
+            <dd className="mt-0.5 font-semibold text-boundary-gold">
               {meta.result ??
                 `${meta.teamAShort} vs ${meta.teamBShort} • ${
                   meta.status === 'live' ? 'Match in progress' : 'Scheduled'
@@ -236,19 +236,19 @@ export function MatchSquadsSection({
 
       {/* Both Teams' Squads & Members */}
       <section id="team-squads" aria-label="Team Squads" className="scroll-mt-20 space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-deep-green/15 bg-white/95 px-4 py-3 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/95 sm:px-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/15 bg-[#132A55]/95 px-4 py-3 shadow-sm backdrop-blur-md sm:px-5">
           <div>
-            <p className="font-display text-xs font-extrabold uppercase tracking-[0.2em] text-ball-red dark:text-straw">
+            <p className="font-display text-xs font-extrabold uppercase tracking-[0.2em] text-boundary-gold">
               Full Playing Squads
             </p>
-            <h2 className="font-display text-xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk sm:text-2xl">
+            <h2 className="font-display text-xl font-extrabold uppercase tracking-wide text-flood-white sm:text-2xl">
               Team Members ({squadA.length + squadB.length})
             </h2>
           </div>
 
           {/* Quick mobile team filter so 360px users can jump directly between Team A & Team B */}
           <div
-            className="flex w-full items-center gap-1 rounded-xl border border-deep-green/15 bg-deep-green/[0.04] p-1 dark:border-straw/20 dark:bg-black/30 md:hidden"
+            className="flex w-full items-center gap-1 rounded-xl border border-white/15 bg-[#0B1B3A]/85 p-1 md:hidden"
             role="tablist"
             aria-label="Filter team squad"
           >
@@ -257,10 +257,10 @@ export function MatchSquadsSection({
               role="tab"
               aria-selected={mobileTeamFilter === 'all'}
               onClick={() => setMobileTeamFilter('all')}
-              className={`flex-1 rounded-lg px-2.5 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
+              className={`min-h-[44px] flex-1 rounded-lg px-2.5 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
                 mobileTeamFilter === 'all'
-                  ? 'bg-deep-green text-straw shadow-sm dark:bg-straw dark:text-deep-green'
-                  : 'text-deep-green/75 dark:text-chalk/75'
+                  ? 'bg-boundary-gold text-[#0B1B3A] shadow-sm'
+                  : 'text-flood-white/75'
               }`}
             >
               Both
@@ -270,10 +270,10 @@ export function MatchSquadsSection({
               role="tab"
               aria-selected={mobileTeamFilter === 'A'}
               onClick={() => setMobileTeamFilter('A')}
-              className={`flex-1 truncate rounded-lg px-2.5 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
+              className={`min-h-[44px] flex-1 truncate rounded-lg px-2.5 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
                 mobileTeamFilter === 'A'
-                  ? 'bg-deep-green text-straw shadow-sm dark:bg-straw dark:text-deep-green'
-                  : 'text-deep-green/75 dark:text-chalk/75'
+                  ? 'bg-boundary-gold text-[#0B1B3A] shadow-sm'
+                  : 'text-flood-white/75'
               }`}
             >
               {meta.teamAShort} ({squadA.length})
@@ -283,10 +283,10 @@ export function MatchSquadsSection({
               role="tab"
               aria-selected={mobileTeamFilter === 'B'}
               onClick={() => setMobileTeamFilter('B')}
-              className={`flex-1 truncate rounded-lg px-2.5 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
+              className={`min-h-[44px] flex-1 truncate rounded-lg px-2.5 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
                 mobileTeamFilter === 'B'
-                  ? 'bg-deep-green text-straw shadow-sm dark:bg-straw dark:text-deep-green'
-                  : 'text-deep-green/75 dark:text-chalk/75'
+                  ? 'bg-boundary-gold text-[#0B1B3A] shadow-sm'
+                  : 'text-flood-white/75'
               }`}
             >
               {meta.teamBShort} ({squadB.length})
@@ -309,15 +309,15 @@ export function MatchSquadsSection({
                 key={teamCard.key}
                 className={`${
                   hideOnMobile ? 'hidden md:block' : 'block'
-                } overflow-hidden rounded-2xl border border-deep-green/15 bg-white/95 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/95`}
+                } overflow-hidden rounded-2xl border border-white/15 bg-[#132A55]/95 shadow-sm backdrop-blur-md`}
               >
                 <div
                   className="h-1.5 w-full"
                   style={{
-                    backgroundColor: teamCard.teamObj?.color || '#0B3D2E',
+                    backgroundColor: teamCard.teamObj?.color || '#1FA66A',
                   }}
                 />
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-deep-green/10 px-4 py-3.5 dark:border-straw/15">
+                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/10 px-4 py-3.5">
                   <Link
                     to={`/teams/${teamCard.id}`}
                     className="group flex min-w-0 items-center gap-3"
@@ -329,36 +329,36 @@ export function MatchSquadsSection({
                       tone={teamCard.tone}
                     />
                     <div className="min-w-0">
-                      <h3 className="truncate font-display text-xl font-extrabold uppercase tracking-wide text-deep-green transition-colors group-hover:text-ball-red dark:text-chalk dark:group-hover:text-straw">
+                      <h3 className="truncate font-display text-xl font-extrabold uppercase tracking-wide text-flood-white transition-colors group-hover:text-boundary-gold">
                         {teamCard.name}
                       </h3>
-                      <p className="truncate text-xs font-semibold text-deep-green/65 dark:text-chalk/70">
+                      <p className="truncate text-xs font-semibold text-flood-white/70">
                         {teamCard.teamObj?.village ?? 'DVPPL Squad'} •{' '}
-                        <span className="text-ball-red group-hover:underline dark:text-straw">
+                        <span className="text-boundary-gold group-hover:underline">
                           View Team Profile →
                         </span>
                       </p>
                     </div>
                   </Link>
-                  <span className="shrink-0 rounded-full border border-deep-green/15 bg-deep-green/5 px-3 py-1 font-scoreboard text-xs font-extrabold text-deep-green dark:border-straw/25 dark:bg-black/30 dark:text-straw">
+                  <span className="shrink-0 rounded-full border border-white/15 bg-[#0B1B3A] px-3 py-1 font-scoreboard text-xs font-extrabold text-boundary-gold">
                     {teamCard.players.length} players
                   </span>
                 </div>
 
                 {(captain || viceCaptain || keeper) && (
-                  <div className="flex flex-wrap items-center gap-2 border-b border-deep-green/10 bg-deep-green/[0.03] px-4 py-2 text-[11px] font-bold dark:border-straw/15 dark:bg-black/25">
+                  <div className="flex flex-wrap items-center gap-2 border-b border-white/10 bg-[#0B1B3A]/65 px-4 py-2 text-[11px] font-bold">
                     {captain && (
-                      <span className="rounded-md bg-straw/25 px-2 py-0.5 text-deep-green dark:bg-straw/15 dark:text-straw">
+                      <span className="rounded-md bg-boundary-gold/20 px-2 py-0.5 text-boundary-gold">
                         C: {captain.name}
                       </span>
                     )}
                     {viceCaptain && (
-                      <span className="rounded-md border border-deep-green/15 bg-white/80 px-2 py-0.5 text-deep-green dark:border-straw/25 dark:bg-[#0B2D22] dark:text-chalk">
+                      <span className="rounded-md border border-white/15 bg-[#132A55] px-2 py-0.5 text-flood-white">
                         VC: {viceCaptain.name}
                       </span>
                     )}
                     {keeper && (
-                      <span className="rounded-md border border-deep-green/15 bg-white/80 px-2 py-0.5 text-deep-green dark:border-straw/25 dark:bg-[#0B2D22] dark:text-chalk">
+                      <span className="rounded-md border border-white/15 bg-[#132A55] px-2 py-0.5 text-flood-white">
                         WK: {keeper.name}
                       </span>
                     )}
@@ -366,11 +366,11 @@ export function MatchSquadsSection({
                 )}
 
                 {teamCard.players.length === 0 ? (
-                  <div className="p-6 text-center text-sm text-deep-green/65 dark:text-chalk/65">
+                  <div className="p-6 text-center text-sm text-flood-white/65">
                     No players registered for {teamCard.name} yet.
                   </div>
                 ) : (
-                  <ul className="divide-y divide-deep-green/10 dark:divide-straw/10">
+                  <ul className="divide-y divide-white/10">
                     {teamCard.players.map((player, index) => (
                       <PlayerCard
                         key={player.id}

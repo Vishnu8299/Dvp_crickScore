@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { Suspense, lazy, useState } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
   formatOvers,
   formatPlayerDisplayName,
@@ -10,16 +10,16 @@ import {
   type Match,
 } from '../data/api';
 import { groupBallsByOver } from './OversBreakdown';
+import { ScoreFlipCounter } from './ScoreFlipCounter';
 import { ShareScoreButton } from './ShareScoreButton';
+import type { StadiumEventFlash } from './StadiumEventOverlay';
 import { StatusBadge } from './StatusBadge';
 import { TeamBadge } from './TeamBadge';
 import { ViewCountBadge } from './ViewCountBadge';
 
-export interface FlashEvent {
-  id: string;
-  label: 'FOUR!' | 'SIX!' | 'WICKET!' | 'RUN OUT!';
-  tone: 'four' | 'six' | 'wicket';
-}
+const StadiumEventOverlay = lazy(() => import('./StadiumEventOverlay'));
+
+export type FlashEvent = StadiumEventFlash;
 
 interface ScoreboardProps {
   match: Match;
@@ -29,7 +29,7 @@ interface ScoreboardProps {
 
 function getChipClasses(ball: BallEvent): string {
   if (ball.isWicket) {
-    return 'bg-white text-ball-red ring-2 ring-ball-red font-extrabold shadow-sm';
+    return 'bg-[#F7F9FF] text-[#E5332A] ring-2 ring-[#E5332A] font-extrabold shadow-sm';
   }
   if (
     ball.extraType === 'wide' ||
@@ -37,18 +37,18 @@ function getChipClasses(ball: BallEvent): string {
     ball.extraType === 'bye' ||
     ball.extraType === 'legbye'
   ) {
-    return 'border-2 border-dashed border-straw bg-straw/15 text-straw font-bold';
+    return 'border-2 border-dashed border-[#FFC233] bg-[#FFC233]/15 text-[#FFC233] font-bold';
   }
   if (ball.runsOffBat === 6 && !ball.overthrowRuns) {
-    return 'bg-ball-red text-chalk font-extrabold shadow-sm ring-1 ring-straw/40';
+    return 'bg-[#E5332A] text-[#F7F9FF] font-extrabold shadow-sm ring-1 ring-[#FFC233]/60';
   }
   if (ball.runsOffBat === 4 && !ball.overthrowRuns) {
-    return 'bg-straw text-deep-green font-extrabold shadow-sm';
+    return 'bg-[#FFC233] text-[#0B1B3A] font-extrabold shadow-sm';
   }
   if (ball.runsOffBat >= 1) {
-    return 'bg-chalk text-deep-green font-bold';
+    return 'bg-[#1FA66A]/25 text-[#F7F9FF] border border-[#1FA66A]/55 font-bold';
   }
-  return 'border border-chalk/25 bg-white/10 text-chalk/80 font-medium';
+  return 'border border-white/20 bg-[#0B1B3A]/70 text-[#F7F9FF]/80 font-semibold';
 }
 
 function getCurrentOverBalls(innings: Innings): {
@@ -67,13 +67,17 @@ function getCurrentOverBalls(innings: Innings): {
 
 export function Scoreboard({ match, innings, flash }: ScoreboardProps) {
   const { teams } = useTeams();
+  const prefersReducedMotion = useReducedMotion();
   const [showAllOvers, setShowAllOvers] = useState(false);
+
   const maxBalls = innings.maxOvers * 6;
   const ballsLeft = Math.max(0, maxBalls - innings.balls);
   const isPowerplay = innings.balls < 18;
   const currentRunRate = formatRunRate(innings.runs, innings.balls);
   const projectedScore =
-    innings.balls > 0 ? Math.round((innings.runs / innings.balls) * maxBalls) : 0;
+    innings.balls > 0
+      ? Math.round((innings.runs / innings.balls) * maxBalls)
+      : 0;
 
   const isSecondInnings =
     innings.inningsNumber === 2 && innings.target !== undefined;
@@ -96,6 +100,7 @@ export function Scoreboard({ match, innings, flash }: ScoreboardProps) {
   );
   const allOvers = groupBallsByOver(innings.recentBalls);
   const previousOvers = allOvers.filter((o) => o.over !== overNumber);
+
   const striker =
     innings.batters.find((b) => b.playerId === innings.strikerId && !b.isOut) ??
     innings.batters.find((b) => b.playerId === innings.strikerId);
@@ -125,331 +130,268 @@ export function Scoreboard({ match, innings, flash }: ScoreboardProps) {
       : undefined);
 
   return (
-    <motion.section
-      initial={{ opacity: 0, y: 14 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-      className="stadium-hero-bg pitch-stripes relative overflow-hidden rounded-3xl border border-straw/35 p-4 text-chalk shadow-2xl shadow-deep-green/25 dark:shadow-black/50 sm:p-6"
-    >
-      {/* Subtle animated broadcast spotlight sweep */}
-      <motion.div
-        aria-hidden="true"
-        animate={{ opacity: [0.2, 0.42, 0.2], scale: [1, 1.06, 1] }}
-        transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
-        className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-straw/20 blur-3xl"
-      />
+    <>
+      {/* Lazy-loaded 3D boundary / wicket animation (< 1.5s, never blocks taps) */}
+      <Suspense fallback={null}>
+        <StadiumEventOverlay event={flash} />
+      </Suspense>
 
-      {/* Broadcast Flash Overlay (FOUR / SIX / WICKET / RUN OUT) */}
-      <AnimatePresence>
-        {flash && (
-          <motion.div
-            key={flash.id}
-            initial={{ opacity: 0, scale: 0.65, y: -18 }}
-            animate={{ opacity: 1, scale: [1.1, 1], y: 0 }}
-            exit={{ opacity: 0, scale: 0.85, y: -12 }}
-            transition={{ type: 'spring', stiffness: 460, damping: 20 }}
-            className="pointer-events-none absolute inset-x-0 top-12 z-20 flex justify-center px-4 sm:top-5"
-          >
-            <div className="relative">
-              <motion.span
-                initial={{ scale: 0.7, opacity: 0.85 }}
-                animate={{ scale: 1.55, opacity: 0 }}
-                transition={{ duration: 0.75, ease: 'easeOut' }}
-                className={`absolute inset-0 rounded-2xl ${flash.tone === 'four'
-                    ? 'bg-straw/60'
-                    : flash.tone === 'six'
-                      ? 'bg-ball-red/70'
-                      : 'bg-white/70'
-                  }`}
-                aria-hidden="true"
-              />
-              <div
-                className={`relative rounded-2xl px-8 py-3 font-display text-3xl font-extrabold uppercase tracking-widest shadow-2xl sm:text-5xl ${flash.tone === 'four'
-                    ? 'bg-straw text-deep-green ring-4 ring-white/50'
-                    : flash.tone === 'six'
-                      ? 'bg-ball-red text-chalk ring-4 ring-straw'
-                      : 'bg-white text-ball-red ring-4 ring-ball-red'
-                  }`}
-              >
-                {flash.label}
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* 1. STICKY COMPACT SCORE HEADER (Score, Overs & Target always visible above fold & while scrolling) */}
+      <section
+        aria-label="Live compact score"
+        className="sticky top-[56px] z-20 overflow-hidden rounded-2xl border border-boundary-gold/40 bg-[#132A55]/95 px-3 py-2 text-flood-white shadow-[0_10px_28px_rgba(0,0,0,0.45)] backdrop-blur-md sm:px-5 sm:py-3"
+      >
+        <div
+          aria-hidden="true"
+          className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-ball-red via-boundary-gold to-pitch-green"
+        />
 
-      {/* Top Match Meta, Highlighted Matchup & Toss Ribbon */}
-      <div className="space-y-2.5 border-b border-chalk/15 pb-3.5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2 text-xs font-semibold tracking-wide text-chalk/80 sm:text-sm">
-            <span className="rounded-md bg-straw px-2.5 py-0.5 font-display text-xs font-extrabold uppercase tracking-wider text-deep-green shadow-sm">
-              Match {match.matchNumber}
-            </span>
-            {match.group && (
-              <span className="rounded-md border border-straw/50 bg-straw/20 px-2 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-wider text-straw">
-                Group {match.group}
-              </span>
-            )}
-            <span className="rounded-md border border-chalk/20 bg-white/10 px-2 py-0.5 font-display text-[11px] font-bold uppercase tracking-wider text-straw">
-              {match.stage}
-            </span>
-          </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <ViewCountBadge matchId={match.id} isLive variant="hero" />
-            <ShareScoreButton match={match} innings={innings} variant="hero" />
-            <StatusBadge status="live" />
-          </div>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-straw/40 bg-gradient-to-r from-black/45 via-[#0B3D2E]/80 to-black/45 px-3.5 py-2 shadow-sm">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="font-display text-sm font-extrabold uppercase tracking-wide text-chalk sm:text-base">
-              {match.teamAName}
-            </span>
-            <span className="rounded-md bg-ball-red px-1.5 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-wider text-chalk shadow-sm">
-              vs
-            </span>
-            <span className="font-display text-sm font-extrabold uppercase tracking-wide text-chalk sm:text-base">
-              {match.teamBName}
-            </span>
-          </div>
-
-          {match.tossWinner && (
-            <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-straw/40 bg-straw/15 px-2.5 py-1 text-xs">
-              <span className="rounded bg-straw px-1.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-deep-green">
-                Toss
-              </span>
-              <span className="font-semibold text-chalk">
-                <strong className="text-straw">{match.tossWinner}</strong> won
-                &amp; chose to{' '}
-                <strong className="uppercase text-straw">
-                  {match.tossDecision === 'bowl' ? 'bowl' : 'bat'}
-                </strong>
-              </span>
-            </div>
-          )}
-        </div>
-      </div>
-
-      {/* Main Scoreboard Header */}
-      <div className="mt-4 flex flex-col justify-between gap-5 sm:flex-row sm:items-end">
-        <div className="space-y-2">
-          <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex min-w-0 items-center gap-2">
             <TeamBadge
               shortName={innings.battingTeamShort}
               name={innings.battingTeamName}
-              size="lg"
+              size="sm"
               tone="gold"
             />
             <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded bg-white/15 px-2 py-0.5 font-display text-[11px] font-bold uppercase tracking-wider text-straw">
-                  {innings.inningsNumber === 2 ? '2nd Innings' : '1st Innings'}
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="rounded bg-boundary-gold px-1.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-[#0B1B3A]">
+                  M{match.matchNumber}
+                </span>
+                <span className="font-display text-[11px] font-bold uppercase tracking-wider text-flood-white/75">
+                  {innings.inningsNumber === 2 ? '2nd Inn' : '1st Inn'}
                 </span>
                 {isPowerplay && (
-                  <span className="rounded bg-straw/20 px-2 py-0.5 font-display text-[11px] font-bold uppercase tracking-wider text-straw ring-1 ring-straw/40">
-                    Powerplay
+                  <span className="rounded border border-pitch-green/60 bg-pitch-green/20 px-1.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-pitch-green">
+                    PP
                   </span>
                 )}
               </div>
-              <h1 className="mt-1 break-words font-display text-3xl font-extrabold uppercase leading-tight tracking-wide text-chalk sm:text-4xl">
+              <h1 className="truncate font-display text-lg font-extrabold uppercase leading-tight tracking-wide text-flood-white sm:text-2xl">
                 {innings.battingTeamName}
               </h1>
             </div>
           </div>
 
-          {isSecondInnings && (
-            <div className="inline-flex flex-wrap items-center gap-2 rounded-xl border border-straw/40 bg-straw/15 px-3.5 py-1.5">
-              <span className="font-display text-sm font-extrabold uppercase tracking-wider text-straw sm:text-base">
-                Need {runsNeeded} run{runsNeeded === 1 ? '' : 's'} from{' '}
-                {ballsLeft} ball{ballsLeft === 1 ? '' : 's'}
+          {/* 3D Flip Score Digits + Overs */}
+          <div className="shrink-0 text-right">
+            <div className="flex items-baseline justify-end gap-0.5 leading-none">
+              <ScoreFlipCounter
+                value={innings.runs}
+                className="text-3xl font-extrabold tracking-tight text-flood-white sm:text-5xl"
+              />
+              <span className="font-scoreboard text-xl font-extrabold text-boundary-gold sm:text-3xl">
+                /
               </span>
+              <ScoreFlipCounter
+                value={innings.wickets}
+                className="text-2xl font-extrabold text-boundary-gold sm:text-4xl"
+              />
             </div>
+            <div className="mt-0.5 flex items-center justify-end gap-1.5 font-scoreboard text-xs font-bold text-flood-white/85 sm:text-sm">
+              <span>
+                {formatOvers(innings.balls)} / {innings.maxOvers} ov
+              </span>
+              <span className="inline-block h-1.5 w-1.5 rounded-full bg-ball-red animate-pulse" />
+            </div>
+          </div>
+        </div>
+
+        {/* Target / Need / Live Rate Strip */}
+        <div className="mt-1.5 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-1.5 text-xs">
+          {isSecondInnings ? (
+            <>
+              <span className="font-display text-sm font-extrabold uppercase tracking-wider text-boundary-gold">
+                Need {runsNeeded} off {ballsLeft}b
+              </span>
+              <div className="flex items-center gap-2 font-scoreboard font-bold">
+                <span className="rounded-md border border-pitch-green/50 bg-pitch-green/15 px-2 py-0.5 text-pitch-green">
+                  Target {innings.target}
+                </span>
+                <span className="text-flood-white/90">
+                  CRR {currentRunRate} • RRR {requiredRunRate}
+                </span>
+              </div>
+            </>
+          ) : (
+            <>
+              <span className="font-display text-sm font-extrabold uppercase tracking-wider text-pitch-green">
+                Setting Target • {ballsLeft}b left
+              </span>
+              <div className="flex items-center gap-2.5 font-scoreboard font-bold">
+                <span className="text-boundary-gold">CRR {currentRunRate}</span>
+                <span className="text-flood-white/85">
+                  Proj {projectedScore}
+                </span>
+              </div>
+            </>
           )}
         </div>
+      </section>
 
-        {/* Big Score Counter */}
-        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-1 sm:text-right">
-          <AnimatePresence mode="popLayout" initial={false}>
-            <motion.span
-              key={`${innings.runs}-${innings.wickets}`}
-              initial={{ y: -12, opacity: 0, scale: 1.08 }}
-              animate={{ y: 0, opacity: 1, scale: 1 }}
-              exit={{ y: 10, opacity: 0 }}
-              transition={{ type: 'spring', stiffness: 420, damping: 26 }}
-              className="inline-block font-scoreboard text-5xl font-extrabold leading-none tracking-tight text-chalk sm:text-7xl"
-            >
-              {innings.runs}/{innings.wickets}
-            </motion.span>
-          </AnimatePresence>
-          <span className="font-scoreboard text-xl font-bold text-straw sm:text-3xl">
-            ({formatOvers(innings.balls)} ov)
-          </span>
-        </div>
-      </div>
+      {/* 2. FLOODLIT ARENA PANEL: Matchup + Batters & Bowler + This Over Ball Chips */}
+      <section className="stadium-hero-bg pitch-stripes relative overflow-hidden rounded-3xl border border-white/15 p-3 text-flood-white shadow-2xl sm:p-5">
+        {/* Compact Matchup + Views/Share + Chase Progress */}
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2.5">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-1.5 text-xs sm:text-sm">
+              <span className="font-display font-extrabold uppercase tracking-wide text-flood-white">
+                {match.teamAShort}
+              </span>
+              <span className="rounded bg-ball-red px-1.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-wider text-flood-white">
+                vs
+              </span>
+              <span className="font-display font-extrabold uppercase tracking-wide text-flood-white">
+                {match.teamBShort}
+              </span>
+              <span className="text-flood-white/65">•</span>
+              <span className="truncate text-[11px] font-medium text-flood-white/75">
+                {match.stage}
+                {match.group ? ` (Grp ${match.group})` : ''}
+                {match.tossWinner
+                  ? ` • ${match.tossWinner} (${match.tossDecision === 'bowl' ? 'bowl' : 'bat'})`
+                  : ''}
+              </span>
+            </div>
+            <p className="mt-0.5 font-scoreboard text-[11px] font-semibold text-flood-white/70">
+              Extras: {innings.extras.total} (wd {innings.extras.wides}, nb{' '}
+              {innings.extras.noBalls}, b {innings.extras.byes}, lb{' '}
+              {innings.extras.legByes ?? 0})
+            </p>
+          </div>
 
-      {/* Telemetry Grid */}
-      <div className="mt-5 grid grid-cols-2 gap-2.5 rounded-2xl border border-chalk/15 bg-black/25 p-3.5 sm:grid-cols-5 sm:gap-4">
-        <div>
-          <p className="text-[10px] font-bold uppercase tracking-widest text-chalk/60">
-            Overs
-          </p>
-          <p className="font-scoreboard text-2xl font-extrabold text-chalk">
-            {formatOvers(innings.balls)}{' '}
-            <span className="text-sm font-semibold text-chalk/60">
-              / {innings.maxOvers}
-            </span>
-          </p>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <ViewCountBadge matchId={match.id} isLive variant="hero" />
+            <ShareScoreButton match={match} innings={innings} variant="hero" />
+            <StatusBadge status="live" className="hidden sm:inline-flex" />
+          </div>
         </div>
-        <div>
-          <p className="text-[10px] font-bold uppercase tracking-widest text-chalk/60">
-            Current RR
-          </p>
-          <p className="font-scoreboard text-2xl font-extrabold text-straw">
-            {currentRunRate}
-          </p>
-        </div>
-        <div>
-          <p className="text-[10px] font-bold uppercase tracking-widest text-chalk/60">
-            Projected
-          </p>
-          <p className="font-scoreboard text-2xl font-extrabold text-chalk">
-            {projectedScore}
-          </p>
-        </div>
-        <div>
-          <p className="text-[10px] font-bold uppercase tracking-widest text-chalk/60">
-            Balls Left
-          </p>
-          <p className="font-scoreboard text-2xl font-extrabold text-chalk">
-            {ballsLeft}
-          </p>
-        </div>
-        <div className="col-span-2 sm:col-span-1">
-          <p className="text-[10px] font-bold uppercase tracking-widest text-chalk/60">
-            Extras
-          </p>
-          <p className="font-scoreboard text-2xl font-extrabold text-chalk">
-            {innings.extras.total}{' '}
-            <span className="font-sans text-[11px] font-normal text-chalk/70">
-              (wd {innings.extras.wides}, nb {innings.extras.noBalls}, b{' '}
-              {innings.extras.byes}, lb {innings.extras.legByes ?? 0})
-            </span>
-          </p>
-        </div>
-      </div>
 
-      {/* Striker, Non-Striker & Current Bowler at the Crease */}
-      {(striker || nonStriker || currentBowler) && (
-        <div
-          className={`mt-3 grid grid-cols-1 gap-2.5 ${
-            currentBowler ? 'sm:grid-cols-3' : 'sm:grid-cols-2'
-          }`}
-        >
-          {striker && (
-            <div className="flex items-center justify-between gap-3 rounded-2xl border border-straw/45 bg-black/35 px-3.5 py-2.5 shadow-sm backdrop-blur-sm">
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span
-                    className="inline-block h-2 w-2 shrink-0 rounded-full bg-ball-red animate-pulse"
-                    aria-hidden="true"
-                  />
-                  <span className="text-[10px] font-extrabold uppercase tracking-widest text-straw">
+        {isSecondInnings && (
+          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[#0B1B3A]/90">
+            <motion.div
+              className="h-full w-full rounded-full bg-gradient-to-r from-pitch-green via-boundary-gold to-ball-red"
+              initial={false}
+              animate={{ scaleX: chasePct / 100 }}
+              transition={
+                prefersReducedMotion
+                  ? { duration: 0.05 }
+                  : { duration: 0.35, ease: [0.22, 1, 0.36, 1] }
+              }
+              style={{ transformOrigin: '0% 50%' }}
+            />
+          </div>
+        )}
+
+        {/* BATTERS AND BOWLER AT THE CREASE (2-up Batters + Bowler underneath on mobile, 3-col on desktop) */}
+        {(striker || nonStriker || currentBowler) && (
+          <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {striker && (
+              <div className="flex flex-col justify-between rounded-2xl border border-pitch-green/65 bg-[#132A55]/90 px-3 py-2 shadow-sm">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-widest text-pitch-green">
+                    <span
+                      className="inline-block h-1.5 w-1.5 rounded-full bg-pitch-green animate-pulse"
+                      aria-hidden="true"
+                    />
                     Striker *
                   </span>
+                  <span className="font-scoreboard text-[10px] font-semibold text-flood-white/65">
+                    {striker.fours}×4 {striker.sixes}×6
+                  </span>
                 </div>
-                <p className="mt-0.5 truncate font-display text-lg font-extrabold uppercase tracking-wide text-chalk sm:text-xl">
-                  {formatPlayerDisplayName(striker.playerId, striker.name, teams)}
+                <p className="mt-0.5 truncate font-display text-base font-extrabold uppercase tracking-wide text-flood-white sm:text-lg">
+                  {formatPlayerDisplayName(
+                    striker.playerId,
+                    striker.name,
+                    teams,
+                  )}
                 </p>
-              </div>
-              <div className="shrink-0 text-right">
-                <p className="font-scoreboard text-2xl font-extrabold leading-none text-straw sm:text-3xl">
+                <p className="font-scoreboard text-xl font-extrabold leading-tight text-boundary-gold sm:text-2xl">
                   {striker.runs}
-                  <span className="ml-1 text-sm font-semibold text-chalk/80">
+                  <span className="ml-1 text-xs font-semibold text-flood-white/75">
                     ({striker.balls}b)
                   </span>
                 </p>
-                <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-chalk/65">
-                  {striker.fours}×4 • {striker.sixes}×6
-                </p>
               </div>
-            </div>
-          )}
+            )}
 
-          {nonStriker && (
-            <div className="flex items-center justify-between gap-3 rounded-2xl border border-chalk/15 bg-black/25 px-3.5 py-2.5 backdrop-blur-sm">
-              <div className="min-w-0">
-                <span className="block text-[10px] font-bold uppercase tracking-widest text-chalk/65">
-                  Non-Striker
-                </span>
-                <p className="mt-0.5 truncate font-display text-lg font-extrabold uppercase tracking-wide text-chalk/95 sm:text-xl">
+            {nonStriker && (
+              <div className="flex flex-col justify-between rounded-2xl border border-white/15 bg-[#0B1B3A]/75 px-3 py-2">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[10px] font-bold uppercase tracking-widest text-flood-white/60">
+                    Non-Striker
+                  </span>
+                  <span className="font-scoreboard text-[10px] font-semibold text-flood-white/60">
+                    {nonStriker.fours}×4 {nonStriker.sixes}×6
+                  </span>
+                </div>
+                <p className="mt-0.5 truncate font-display text-base font-extrabold uppercase tracking-wide text-flood-white/95 sm:text-lg">
                   {formatPlayerDisplayName(
                     nonStriker.playerId,
                     nonStriker.name,
                     teams,
                   )}
                 </p>
-              </div>
-              <div className="shrink-0 text-right">
-                <p className="font-scoreboard text-2xl font-extrabold leading-none text-chalk sm:text-3xl">
+                <p className="font-scoreboard text-xl font-extrabold leading-tight text-flood-white sm:text-2xl">
                   {nonStriker.runs}
-                  <span className="ml-1 text-sm font-semibold text-chalk/70">
+                  <span className="ml-1 text-xs font-semibold text-flood-white/70">
                     ({nonStriker.balls}b)
                   </span>
                 </p>
-                <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-chalk/60">
-                  {nonStriker.fours}×4 • {nonStriker.sixes}×6
-                </p>
               </div>
-            </div>
-          )}
+            )}
 
-          {currentBowler && (
-            <div className="flex items-center justify-between gap-3 rounded-2xl border border-ball-red/50 bg-black/35 px-3.5 py-2.5 shadow-sm backdrop-blur-sm">
-              <div className="min-w-0">
-                <div className="flex items-center gap-1.5">
-                  <span
-                    className="inline-block h-2 w-2 shrink-0 rounded-full bg-ball-red"
-                    aria-hidden="true"
-                  />
-                  <span className="text-[10px] font-extrabold uppercase tracking-widest text-straw">
-                    Bowling
-                  </span>
+            {currentBowler && (
+              <div className="col-span-2 flex items-center justify-between gap-2 rounded-2xl border border-ball-red/60 bg-[#132A55]/90 px-3 py-2 shadow-sm sm:col-span-1 sm:flex-col sm:items-stretch sm:justify-between">
+                <div className="min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      className="inline-block h-1.5 w-1.5 shrink-0 rounded-full bg-ball-red"
+                      aria-hidden="true"
+                    />
+                    <span className="text-[10px] font-extrabold uppercase tracking-widest text-ball-red">
+                      Bowler
+                    </span>
+                  </div>
+                  <p className="mt-0.5 truncate font-display text-base font-extrabold uppercase tracking-wide text-flood-white sm:text-lg">
+                    {formatPlayerDisplayName(
+                      currentBowler.playerId,
+                      currentBowler.name,
+                      teams,
+                    )}
+                  </p>
                 </div>
-                <p className="mt-0.5 truncate font-display text-lg font-extrabold uppercase tracking-wide text-chalk sm:text-xl">
-                  {formatPlayerDisplayName(
-                    currentBowler.playerId,
-                    currentBowler.name,
-                    teams,
-                  )}
-                </p>
+                <div className="shrink-0 text-right sm:text-left">
+                  <p className="font-scoreboard text-xl font-extrabold leading-tight text-flood-white sm:text-2xl">
+                    {currentBowler.wickets}-{currentBowler.runsConceded}
+                    <span className="ml-1 text-xs font-semibold text-boundary-gold">
+                      ({formatOvers(currentBowler.balls)})
+                    </span>
+                    <span className="ml-2 text-[11px] font-semibold text-flood-white/65">
+                      Econ{' '}
+                      {formatRunRate(
+                        currentBowler.runsConceded,
+                        currentBowler.balls,
+                      )}
+                    </span>
+                  </p>
+                </div>
               </div>
-              <div className="shrink-0 text-right">
-                <p className="font-scoreboard text-2xl font-extrabold leading-none text-chalk sm:text-3xl">
-                  {currentBowler.wickets}-{currentBowler.runsConceded}
-                  <span className="ml-1 text-sm font-semibold text-straw/90">
-                    ({formatOvers(currentBowler.balls)})
-                  </span>
-                </p>
-                <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-wider text-chalk/65">
-                  Econ {formatRunRate(currentBowler.runsConceded, currentBowler.balls)}
-                </p>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
+            )}
+          </div>
+        )}
 
-      {/* Over Timeline Chips (Current Over + Total + All Overs) */}
-      <div className="mt-4 space-y-2.5 border-t border-chalk/15 pt-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-lg bg-white/10 px-2.5 py-1 font-display text-xs font-extrabold uppercase tracking-wider text-straw">
-              Over {overNumber}
-            </span>
+        {/* THIS OVER AS BALL CHIPS */}
+        <div className="mt-2.5 space-y-2 border-t border-white/10 pt-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex flex-wrap items-center gap-1.5">
+              <span className="rounded-lg bg-[#0B1B3A] px-2 py-1 font-display text-xs font-extrabold uppercase tracking-wider text-boundary-gold ring-1 ring-white/10">
+                Ov {overNumber}
+              </span>
               {currentOverBalls.length === 0 ? (
-                <span className="text-xs italic text-chalk/60">
+                <span className="text-xs italic text-flood-white/60">
                   New over starting...
                 </span>
               ) : (
@@ -458,16 +400,14 @@ export function Scoreboard({ match, innings, flash }: ScoreboardProps) {
                   return (
                     <motion.span
                       key={ball.id}
-                      layout
                       initial={
-                        isNewest
-                          ? { scale: 0.2, opacity: 0, y: -8 }
-                          : { scale: 1, opacity: 1 }
+                        isNewest && !prefersReducedMotion
+                          ? { scale: 0.4, opacity: 0, y: -6 }
+                          : false
                       }
                       animate={{ scale: 1, opacity: 1, y: 0 }}
-                      whileHover={{ scale: 1.12, y: -2 }}
-                      transition={{ type: 'spring', stiffness: 520, damping: 22 }}
-                      className={`inline-flex h-8 min-w-[2.1rem] items-center justify-center rounded-full px-2 font-scoreboard text-sm tracking-wide ${getChipClasses(ball)}`}
+                      transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                      className={`inline-flex h-8 min-w-[2rem] items-center justify-center rounded-full px-1.5 font-scoreboard text-sm tracking-wide ${getChipClasses(ball)}`}
                       title={ball.commentary}
                     >
                       {ball.chipLabel}
@@ -475,129 +415,55 @@ export function Scoreboard({ match, innings, flash }: ScoreboardProps) {
                   );
                 })
               )}
+              {currentOverBalls.length > 0 && (
+                <span className="rounded-lg border border-boundary-gold/35 bg-[#0B1B3A]/75 px-2 py-0.5 font-scoreboard text-xs font-extrabold text-boundary-gold">
+                  = {currentOverRuns}R
+                </span>
+              )}
             </div>
-            {currentOverBalls.length > 0 && (
-              <span className="rounded-lg border border-straw/35 bg-straw/15 px-2.5 py-0.5 font-scoreboard text-sm font-extrabold text-straw">
-                = {currentOverRuns} {currentOverRuns === 1 ? 'run' : 'runs'}
-              </span>
+
+            {previousOvers.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowAllOvers((v) => !v)}
+                className="inline-flex min-h-[44px] items-center rounded-xl border border-white/15 bg-[#0B1B3A]/85 px-2.5 font-display text-[11px] font-extrabold uppercase tracking-wider text-boundary-gold transition-colors hover:border-boundary-gold"
+              >
+                {showAllOvers ? 'Hide ▲' : `All (${allOvers.length}) ▼`}
+              </button>
             )}
           </div>
 
-          {previousOvers.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setShowAllOvers((v) => !v)}
-              className="rounded-lg border border-chalk/25 bg-black/25 px-2.5 py-1 font-display text-[11px] font-bold uppercase tracking-wider text-straw transition-colors hover:border-straw/60"
-            >
-              {showAllOvers
-                ? 'Hide Overs ▲'
-                : `All Overs (${allOvers.length}) ▼`}
-            </button>
+          {showAllOvers && previousOvers.length > 0 && (
+            <div className="space-y-2 rounded-2xl border border-white/10 bg-[#0B1B3A]/85 p-3">
+              {previousOvers.map((ov) => (
+                <div
+                  key={`hero-ov-${ov.over}`}
+                  className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 pb-2 last:border-b-0 last:pb-0"
+                >
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="mr-1 min-w-[3.4rem] font-display text-xs font-extrabold uppercase tracking-wider text-flood-white/80">
+                      Over {ov.over}
+                    </span>
+                    {ov.balls.map((ball) => (
+                      <span
+                        key={ball.id}
+                        title={ball.commentary}
+                        className={`inline-flex h-7 min-w-[1.85rem] items-center justify-center rounded-full px-1.5 font-scoreboard text-xs tracking-wide ${getChipClasses(ball)}`}
+                      >
+                        {ball.chipLabel}
+                      </span>
+                    ))}
+                  </div>
+                  <span className="shrink-0 font-scoreboard text-sm font-extrabold text-boundary-gold">
+                    = {ov.runs} {ov.runs === 1 ? 'run' : 'runs'}
+                    {ov.wickets > 0 ? ` • ${ov.wickets}W` : ''}
+                  </span>
+                </div>
+              ))}
+            </div>
           )}
         </div>
-
-        {/* Always-visible compact previous overs summary strip + expandable ball-by-ball */}
-        {previousOvers.length > 0 && !showAllOvers && (
-          <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
-            {previousOvers.map((ov) => (
-              <button
-                key={`compact-ov-${ov.over}`}
-                type="button"
-                onClick={() => setShowAllOvers(true)}
-                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-chalk/15 bg-black/25 px-2.5 py-1 text-chalk/85 transition-colors hover:border-straw/45"
-                title={`Click to view all deliveries in Over ${ov.over}`}
-              >
-                <span className="font-display font-bold uppercase tracking-wider text-chalk/70">
-                  Ov {ov.over}:
-                </span>
-                <span className="font-scoreboard font-extrabold text-straw">
-                  {ov.runs}R
-                </span>
-                {ov.wickets > 0 && (
-                  <span className="font-scoreboard text-[11px] font-bold text-ball-red">
-                    ({ov.wickets}W)
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
-        )}
-
-        {showAllOvers && previousOvers.length > 0 && (
-          <div className="space-y-2 rounded-2xl border border-chalk/15 bg-black/30 p-3">
-            {previousOvers.map((ov) => (
-              <div
-                key={`hero-ov-${ov.over}`}
-                className="flex flex-wrap items-center justify-between gap-2 border-b border-chalk/10 pb-2 last:border-b-0 last:pb-0"
-              >
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="mr-1 min-w-[3.4rem] font-display text-xs font-extrabold uppercase tracking-wider text-chalk/80">
-                    Over {ov.over}
-                  </span>
-                  {ov.balls.map((ball) => (
-                    <span
-                      key={ball.id}
-                      title={ball.commentary}
-                      className={`inline-flex h-7 min-w-[1.85rem] items-center justify-center rounded-full px-1.5 font-scoreboard text-xs tracking-wide ${getChipClasses(ball)}`}
-                    >
-                      {ball.chipLabel}
-                    </span>
-                  ))}
-                </div>
-                <span className="shrink-0 font-scoreboard text-sm font-extrabold text-straw">
-                  = {ov.runs} {ov.runs === 1 ? 'run' : 'runs'}
-                  {ov.wickets > 0 ? ` • ${ov.wickets}W` : ''}
-                </span>
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-
-      {/* Second Innings Chase Progress */}
-      {isSecondInnings && (
-        <div className="mt-4 rounded-2xl border border-straw/40 bg-straw/15 p-3.5 sm:p-4">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="font-display text-base font-extrabold uppercase tracking-wider text-straw">
-              Chase Equation: Need {runsNeeded} run{runsNeeded === 1 ? '' : 's'}{' '}
-              from {ballsLeft} ball{ballsLeft === 1 ? '' : 's'}
-            </p>
-            <span className="rounded-md bg-chalk px-2.5 py-0.5 font-scoreboard text-sm font-extrabold text-ball-red">
-              RRR {requiredRunRate}
-            </span>
-          </div>
-
-          <div className="mt-2.5 h-2.5 w-full overflow-hidden rounded-full bg-black/35">
-            <motion.div
-              className="shimmer-sweep h-full rounded-full bg-gradient-to-r from-straw to-amber-300"
-              initial={false}
-              animate={{ width: `${chasePct}%` }}
-              transition={{ type: 'spring', stiffness: 260, damping: 28 }}
-            />
-          </div>
-
-          <div className="mt-2.5 grid grid-cols-3 gap-2 text-xs">
-            <div>
-              <span className="text-chalk/70">Target: </span>
-              <strong className="font-scoreboard text-base text-chalk">
-                {innings.target}
-              </strong>
-            </div>
-            <div className="text-center">
-              <span className="text-chalk/70">Scored: </span>
-              <strong className="font-scoreboard text-base text-straw">
-                {innings.runs} ({chasePct}%)
-              </strong>
-            </div>
-            <div className="text-right">
-              <span className="text-chalk/70">Remaining: </span>
-              <strong className="font-scoreboard text-base text-chalk">
-                {runsNeeded}
-              </strong>
-            </div>
-          </div>
-        </div>
-      )}
-    </motion.section>
+      </section>
+    </>
   );
 }

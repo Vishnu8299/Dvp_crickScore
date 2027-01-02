@@ -5,16 +5,21 @@ export default {
   theme: {
     extend: {
       colors: {
+        night: 'var(--color-night)',
+        panel: 'var(--color-panel)',
+        'ball-red': 'var(--color-ball-red)',
+        'boundary-gold': 'var(--color-gold)',
+        'pitch-green': 'var(--color-pitch-green)',
+        'flood-white': 'var(--color-white)',
         'deep-green': '#0B3D2E',
-        'ball-red': '#C8242B',
-        straw: '#E9C46A',
-        chalk: '#F5F8F2',
+        straw: '#FFC233',
+        chalk: '#F7F9FF',
       },
       fontFamily: {
-        display: ['"Barlow Condensed"', 'sans-serif'],
-        heading: ['"Barlow Condensed"', 'sans-serif'],
-        sans: ['"Mukta"', 'sans-serif'],
-        body: ['"Mukta"', 'sans-serif'],
+        display: ['"Saira Condensed"', '"Barlow Condensed"', 'sans-serif'],
+        heading: ['"Saira Condensed"', '"Barlow Condensed"', 'sans-serif'],
+        sans: ['"Barlow"', 'sans-serif'],
+        body: ['"Barlow"', 'sans-serif'],
       },
     },
   },

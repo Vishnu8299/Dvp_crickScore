@@ -2,10 +2,29 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --color-night: #0B1B3A;
+  --color-panel: #132A55;
+  --color-ball-red: #E5332A;
+  --color-gold: #FFC233;
+  --color-pitch-green: #1FA66A;
+  --color-white: #F7F9FF;
+}
+
 @layer base {
   html {
-    font-family: 'Mukta', sans-serif;
+    font-family: 'Barlow', sans-serif;
     scroll-behavior: smooth;
+    overflow-x: hidden;
+    background-color: var(--color-night);
+    color: var(--color-white);
+  }
+
+  body {
+    overflow-x: hidden;
+    background-color: var(--color-night);
+    color: var(--color-white);
+    font-variant-numeric: tabular-nums;
   }
 
   html.dark {
@@ -18,60 +37,100 @@
   h4,
   h5,
   h6 {
-    font-family: 'Barlow Condensed', sans-serif;
+    font-family: 'Saira Condensed', sans-serif;
   }
 }
 
 .font-scoreboard {
-  font-family: 'Barlow Condensed', sans-serif;
+  font-family: 'Saira Condensed', sans-serif;
   font-variant-numeric: tabular-nums;
 }
 
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Floodlit Night Match Stadium Hero & Page Backdrop */
 .stadium-hero-bg {
-  background-color: #0b3d2e;
+  background-color: var(--color-night);
   background-image:
+    radial-gradient(90% 70% at 15% 0%,
+      rgba(247, 249, 255, 0.14) 0%,
+      rgba(247, 249, 255, 0) 55%),
+    radial-gradient(90% 70% at 88% 0%,
+      rgba(255, 194, 51, 0.18) 0%,
+      rgba(255, 194, 51, 0) 56%),
     linear-gradient(165deg,
-      rgba(6, 34, 25, 0.72) 0%,
-      rgba(11, 61, 46, 0.54) 48%,
-      rgba(5, 24, 18, 0.84) 100%),
-    radial-gradient(115% 85% at 88% 0%,
-      rgba(233, 196, 106, 0.16) 0%,
-      rgba(233, 196, 106, 0) 56%),
+      rgba(11, 27, 58, 0.82) 0%,
+      rgba(19, 42, 85, 0.72) 52%,
+      rgba(8, 20, 44, 0.92) 100%),
     url('/stadium-bg.jpg');
-  background-size: cover, cover, cover;
-  background-position: center, center, center 62%;
-  background-repeat: no-repeat, no-repeat, no-repeat;
+  background-size: cover, cover, cover, cover;
+  background-position: center, center, center, center 62%;
+  background-repeat: no-repeat;
 }
 
 .stadium-hero-bg.pitch-stripes {
-  background-color: #0b3d2e;
+  background-color: var(--color-night);
   background-image:
+    radial-gradient(90% 70% at 15% 0%,
+      rgba(247, 249, 255, 0.14) 0%,
+      rgba(247, 249, 255, 0) 55%),
+    radial-gradient(90% 70% at 88% 0%,
+      rgba(255, 194, 51, 0.18) 0%,
+      rgba(255, 194, 51, 0) 56%),
     linear-gradient(165deg,
-      rgba(6, 34, 25, 0.72) 0%,
-      rgba(11, 61, 46, 0.52) 48%,
-      rgba(5, 24, 18, 0.84) 100%),
-    radial-gradient(115% 85% at 88% 0%,
-      rgba(233, 196, 106, 0.16) 0%,
-      rgba(233, 196, 106, 0) 56%),
+      rgba(11, 27, 58, 0.82) 0%,
+      rgba(19, 42, 85, 0.72) 52%,
+      rgba(8, 20, 44, 0.92) 100%),
     repeating-linear-gradient(90deg,
-      rgba(245, 248, 242, 0.025) 0px,
-      rgba(245, 248, 242, 0.025) 26px,
+      rgba(31, 166, 106, 0.045) 0px,
+      rgba(31, 166, 106, 0.045) 26px,
       transparent 26px,
       transparent 52px),
     url('/stadium-bg.jpg');
-  background-size: cover, cover, auto, cover;
-  background-position: center, center, center, center 62%;
-  background-repeat: no-repeat, no-repeat, repeat, no-repeat;
+  background-size: cover, cover, cover, auto, cover;
+  background-position: center, center, center, center, center 62%;
+  background-repeat: no-repeat, no-repeat, no-repeat, repeat, no-repeat;
 }
 
 .broadcast-ambient {
   background-image:
-    radial-gradient(60% 40% at 50% 0%,
-      rgba(233, 196, 106, 0.1) 0%,
-      rgba(233, 196, 106, 0) 70%),
-    radial-gradient(45% 35% at 90% 20%,
-      rgba(200, 36, 43, 0.06) 0%,
-      rgba(200, 36, 43, 0) 70%);
+    radial-gradient(65% 42% at 50% 0%,
+      rgba(255, 194, 51, 0.08) 0%,
+      rgba(255, 194, 51, 0) 70%),
+    radial-gradient(48% 36% at 90% 18%,
+      rgba(31, 166, 106, 0.08) 0%,
+      rgba(31, 166, 106, 0) 72%);
+}
+
+.home-stadium-backdrop {
+  background-color: var(--color-night);
+  background-image:
+    radial-gradient(85% 45% at 50% -5%,
+      rgba(247, 249, 255, 0.1) 0%,
+      rgba(11, 27, 58, 0) 68%),
+    linear-gradient(180deg,
+      rgba(11, 27, 58, 0.76) 0%,
+      rgba(11, 27, 58, 0.88) 55%,
+      rgba(7, 17, 38, 0.96) 100%),
+    url('/page-bg.jpg');
+  background-size: cover, cover, cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+}
+
+.perspective-card {
+  perspective: 1100px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
 }
 
 @keyframes broadcast-sweep {
@@ -96,7 +155,7 @@
   width: 40%;
   background: linear-gradient(90deg,
       transparent,
-      rgba(255, 255, 255, 0.35),
+      rgba(247, 249, 255, 0.28),
       transparent);
   animation: broadcast-sweep 2.8s ease-in-out infinite;
   pointer-events: none;
@@ -136,30 +195,4 @@
     width: auto;
     flex-wrap: wrap;
   }
-}
-
-.home-stadium-backdrop {
-  background-color: #e9efe5;
-  background-image:
-    linear-gradient(180deg,
-      rgba(245, 248, 242, 0.72) 0%,
-      rgba(245, 248, 242, 0.82) 55%,
-      rgba(245, 248, 242, 0.92) 100%),
-    url('/page-bg.jpg');
-  background-size: cover;
-  background-position: center center;
-  background-repeat: no-repeat;
-}
-
-.dark .home-stadium-backdrop {
-  background-color: #051610;
-  background-image:
-    linear-gradient(180deg,
-      rgba(5, 22, 16, 0.62) 0%,
-      rgba(7, 31, 23, 0.74) 55%,
-      rgba(5, 20, 15, 0.88) 100%),
-    url('/page-bg.jpg');
-  background-size: cover;
-  background-position: center center;
-  background-repeat: no-repeat;
 }
