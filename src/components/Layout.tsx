@@ -99,6 +99,7 @@ export function Layout() {
   const location = useLocation();
   const { reconnecting } = useConnectionStatus();
   const prefersReducedMotion = useReducedMotion();
+  const isScorerRoute = location.pathname.startsWith('/scorer');
 
   return (
     <div className="broadcast-ambient relative flex min-h-screen flex-col bg-transparent text-flood-white">
@@ -179,7 +180,11 @@ export function Layout() {
         </div>
       </header>
 
-      <main className="relative z-10 mx-auto w-full max-w-6xl flex-1 px-3 pt-2.5 pb-24 sm:px-6 sm:pt-5 md:pb-10">
+      <main
+        className={`relative z-10 mx-auto w-full max-w-6xl flex-1 px-3 sm:px-6 sm:pt-5 ${
+          isScorerRoute ? 'pt-1.5 pb-6' : 'pt-2.5 pb-24 md:pb-10'
+        }`}
+      >
         <AnimatePresence>
           {reconnecting && (
             <motion.div
@@ -204,7 +209,11 @@ export function Layout() {
         </motion.div>
       </main>
 
-      <footer className="relative z-10 border-t border-white/10 bg-[#081530]/95 pb-24 pt-6 backdrop-blur-md md:pb-7">
+      <footer
+        className={`relative z-10 border-t border-white/10 bg-[#081530]/95 pt-6 backdrop-blur-md ${
+          isScorerRoute ? 'pb-6' : 'pb-24 md:pb-7'
+        }`}
+      >
         <div className="mx-auto flex max-w-6xl flex-col items-start justify-between gap-5 px-4 sm:flex-row sm:items-center sm:px-6">
           <div>
             <div className="flex items-center gap-3">
@@ -248,44 +257,46 @@ export function Layout() {
         </div>
       </footer>
 
-      {/* Mobile Bottom Tab Bar (Safe-area aware, >= 44px targets) */}
-      <nav
-        aria-label="Main navigation"
-        className="fixed inset-x-0 bottom-0 z-40 border-t border-white/15 bg-[#081530]/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_30px_rgba(0,0,0,0.45)] backdrop-blur-lg md:hidden"
-      >
-        <div className="mx-auto grid max-w-md grid-cols-4 gap-1 px-2 py-1.5">
-          {NAV_ITEMS.map((item) => {
-            const active = item.isActivePath(location.pathname);
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                className={`relative flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 transition-colors ${
-                  active
-                    ? 'text-[#0B1B3A]'
-                    : 'text-flood-white/75 active:text-flood-white'
-                }`}
-              >
-                {active && (
-                  <motion.span
-                    layoutId="mobile-bottom-tab-pill"
-                    className="absolute inset-0 rounded-xl bg-boundary-gold shadow-md shadow-[#FFC233]/20"
-                    transition={
-                      prefersReducedMotion
-                        ? { duration: 0.05 }
-                        : { type: 'spring', stiffness: 450, damping: 34 }
-                    }
-                  />
-                )}
-                <span className="relative z-10">{item.icon}</span>
-                <span className="relative z-10 font-display text-xs font-extrabold uppercase leading-none tracking-wider">
-                  {item.label}
-                </span>
-              </NavLink>
-            );
-          })}
-        </div>
-      </nav>
+      {/* Mobile Bottom Tab Bar (hidden on /scorer so scoring controls never get covered) */}
+      {!isScorerRoute && (
+        <nav
+          aria-label="Main navigation"
+          className="fixed inset-x-0 bottom-0 z-40 border-t border-white/15 bg-[#081530]/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-8px_30px_rgba(0,0,0,0.45)] backdrop-blur-lg md:hidden"
+        >
+          <div className="mx-auto grid max-w-md grid-cols-4 gap-1 px-2 py-1.5">
+            {NAV_ITEMS.map((item) => {
+              const active = item.isActivePath(location.pathname);
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  className={`relative flex min-h-[48px] flex-col items-center justify-center gap-0.5 rounded-xl px-1 py-1 transition-colors ${
+                    active
+                      ? 'text-[#0B1B3A]'
+                      : 'text-flood-white/75 active:text-flood-white'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="mobile-bottom-tab-pill"
+                      className="absolute inset-0 rounded-xl bg-boundary-gold shadow-md shadow-[#FFC233]/20"
+                      transition={
+                        prefersReducedMotion
+                          ? { duration: 0.05 }
+                          : { type: 'spring', stiffness: 450, damping: 34 }
+                      }
+                    />
+                  )}
+                  <span className="relative z-10">{item.icon}</span>
+                  <span className="relative z-10 font-display text-xs font-extrabold uppercase leading-none tracking-wider">
+                    {item.label}
+                  </span>
+                </NavLink>
+              );
+            })}
+          </div>
+        </nav>
+      )}
     </div>
   );
 }

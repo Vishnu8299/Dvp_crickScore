@@ -20,6 +20,7 @@ import {
   formatPlayerDisplayName,
   formatRunRate,
   resolveMatchSeasonId,
+  useConnectionStatus,
   useLiveMatch,
   useMatches,
   usePlayerHistories,
@@ -30,6 +31,11 @@ import {
   type Season,
   type Team,
 } from '../data/api';
+import {
+  createInitialFlashTracker,
+  evaluateLiveFlashEvent,
+  type FlashTrackerState,
+} from '../engine/flashEvent';
 
 function formatCountdown(targetIso: string) {
   const diff = Math.max(0, new Date(targetIso).getTime() - Date.now());
@@ -396,6 +402,7 @@ export function LivePage() {
   const prefersReducedMotion = useReducedMotion();
   const { liveMatch, lastCompletedMatch, nextMatch, loading, error } =
     useLiveMatch();
+  const { reconnecting } = useConnectionStatus();
   const { season: activeSeason, stats: tournamentStats } = useSeasonData();
   const [flash, setFlash] = useState<FlashEvent | null>(null);
   const [liveTab, setLiveTab] = useState<
@@ -404,8 +411,7 @@ export function LivePage() {
   const [selectedCompletedId, setSelectedCompletedId] = useState<string | null>(
     null,
   );
-  const lastSeenBallIdRef = useRef<string | null>(null);
-  const lastFlashedSignatureRef = useRef<string | null>(null);
+  const flashTrackerRef = useRef<FlashTrackerState>(createInitialFlashTracker());
 
   const completedMatches = useMemo(
     () =>
@@ -430,57 +436,29 @@ export function LivePage() {
   const heroCompletedMatch = lastCompletedMatch ?? completedMatches[0] ?? null;
 
   const activeInnings = liveMatch
-    ? liveMatch.innings[liveMatch.currentInningsIndex]
+    ? liveMatch.innings[liveMatch.currentInningsIndex] ?? null
     : null;
-  const latestBall =
-    activeInnings && activeInnings.recentBalls.length > 0
-      ? activeInnings.recentBalls[activeInnings.recentBalls.length - 1]
-      : null;
 
   useEffect(() => {
-    if (!latestBall) {
-      lastSeenBallIdRef.current = null;
-      lastFlashedSignatureRef.current = null;
+    const { nextState, flash: nextFlash } = evaluateLiveFlashEvent(
+      flashTrackerRef.current,
+      {
+        match: liveMatch ?? null,
+        innings: activeInnings,
+        reconnecting,
+      },
+    );
+    flashTrackerRef.current = nextState;
+
+    if (!liveMatch || !activeInnings) {
       setFlash(null);
       return;
-    }
-
-    const ballSignature = `${latestBall.overLabel}|${latestBall.chipLabel}|${latestBall.totalRuns}|${latestBall.isWicket}`;
-
-    // Never replay old boundary/wicket events on initial load or page reload
-    if (lastSeenBallIdRef.current === null) {
-      lastSeenBallIdRef.current = latestBall.id;
-      lastFlashedSignatureRef.current = ballSignature;
-      return;
-    }
-
-    if (lastSeenBallIdRef.current === latestBall.id) {
-      return;
-    }
-    lastSeenBallIdRef.current = latestBall.id;
-
-    if (lastFlashedSignatureRef.current === ballSignature) {
-      return;
-    }
-    lastFlashedSignatureRef.current = ballSignature;
-
-    let nextFlash: FlashEvent | null = null;
-    if (latestBall.isWicket) {
-      nextFlash = {
-        id: latestBall.id,
-        label: latestBall.wicketType === 'runout' ? 'RUN OUT!' : 'WICKET!',
-        tone: 'wicket',
-      };
-    } else if (latestBall.runsOffBat === 6 && !latestBall.overthrowRuns) {
-      nextFlash = { id: latestBall.id, label: 'SIX!', tone: 'six' };
-    } else if (latestBall.runsOffBat === 4 && !latestBall.overthrowRuns) {
-      nextFlash = { id: latestBall.id, label: 'FOUR!', tone: 'four' };
     }
 
     if (nextFlash) {
       setFlash(nextFlash);
     }
-  }, [latestBall]);
+  }, [liveMatch, activeInnings, reconnecting]);
 
   // Auto-dismiss under 1.5s (1350ms) so effects stay crisp and never linger
   useEffect(() => {

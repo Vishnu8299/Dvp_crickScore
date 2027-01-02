@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
 import { BottomSheet } from '../components/BottomSheet';
 import { ConfirmationDialog } from '../components/ConfirmationDialog';
 import { EmptyState } from '../components/EmptyState';
@@ -174,83 +173,118 @@ function StartMatchForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="overflow-hidden rounded-2xl border border-deep-green/15 bg-white/95 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/95"
+      className="overflow-hidden rounded-2xl border border-white/15 bg-[#132A55]/95 shadow-lg"
     >
       <div
         aria-hidden="true"
-        className="h-1.5 w-full bg-gradient-to-r from-straw via-ball-red to-straw"
+        className="h-1 w-full bg-gradient-to-r from-boundary-gold via-ball-red to-pitch-green"
       />
       <div className="space-y-4 p-4 sm:p-5">
-      <div className="flex items-start justify-between gap-2 border-b border-deep-green/10 pb-3 dark:border-straw/15">
-        <div className="min-w-0">
-          <span className="inline-flex rounded-md bg-deep-green px-2 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-wider text-straw dark:bg-straw dark:text-deep-green">
-            Match {match.matchNumber}
-            {match.group ? ` • Group ${match.group}` : ''} • {match.stage}
-          </span>
-          <h2 className="mt-1.5 font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
-            Pre-Match Setup &amp; Toss
-          </h2>
-          <p className="text-xs font-medium text-deep-green/70 dark:text-chalk/70">
-            {teamA.name} vs {teamB.name}
-          </p>
-        </div>
-        <StatusBadge status="upcoming" className="shrink-0" />
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-2">
-        <div>
-          <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/80 dark:text-straw">
-            Toss Winner
-          </label>
-          <select
-            value={tossWinner}
-            onChange={(e) => setTossWinner(e.target.value)}
-            className="w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2.5 text-sm font-semibold text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
-          >
-            <option value={teamA.id}>{teamA.name}</option>
-            <option value={teamB.id}>{teamB.name}</option>
-          </select>
+        <div className="flex items-start justify-between gap-2 border-b border-white/10 pb-3">
+          <div className="min-w-0">
+            <span className="inline-flex rounded-md bg-boundary-gold px-2 py-0.5 font-display text-[11px] font-extrabold uppercase tracking-wider text-[#0B1B3A]">
+              Match {match.matchNumber}
+              {match.group ? ` • Group ${match.group}` : ''} • {match.stage}
+            </span>
+            <h2 className="mt-1.5 font-display text-2xl font-extrabold uppercase tracking-wide text-flood-white">
+              Pre-Match Setup &amp; Toss
+            </h2>
+            <p className="text-xs font-medium text-flood-white/75">
+              {teamA.name} vs {teamB.name}
+            </p>
+          </div>
+          <StatusBadge status="upcoming" className="shrink-0" />
         </div>
 
-        <div>
-          <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/80 dark:text-straw">
-            Toss Decision
-          </label>
-          <div className="grid grid-cols-2 gap-2">
-            {(['bat', 'bowl'] as const).map((dec) => (
-              <button
-                key={dec}
-                type="button"
-                onClick={() => setTossDecision(dec)}
-                className={`min-h-[44px] rounded-xl font-display text-base font-bold uppercase tracking-wider transition-colors ${
-                  tossDecision === dec
-                    ? 'bg-deep-green text-straw dark:bg-straw dark:text-deep-green'
-                    : 'border border-deep-green/20 bg-chalk text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk'
-                }`}
-              >
-                {dec}
-              </button>
-            ))}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-boundary-gold">
+              Toss Winner
+            </label>
+            <select
+              value={tossWinner}
+              onChange={(e) => setTossWinner(e.target.value)}
+              className="min-h-[48px] w-full rounded-xl border border-white/20 bg-[#0B1B3A] px-3 text-sm font-semibold text-flood-white"
+            >
+              <option value={teamA.id}>{teamA.name}</option>
+              <option value={teamB.id}>{teamB.name}</option>
+            </select>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-boundary-gold">
+              Toss Decision
+            </label>
+            <div className="grid grid-cols-2 gap-2">
+              {(['bat', 'bowl'] as const).map((dec) => (
+                <button
+                  key={dec}
+                  type="button"
+                  onClick={() => setTossDecision(dec)}
+                  className={`min-h-[48px] rounded-xl font-display text-base font-bold uppercase tracking-wider transition-colors ${
+                    tossDecision === dec
+                      ? 'bg-boundary-gold text-[#0B1B3A]'
+                      : 'border border-white/20 bg-[#0B1B3A] text-flood-white'
+                  }`}
+                >
+                  {dec}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
-      </div>
 
-      <div className="flex items-center justify-between rounded-xl bg-deep-green/5 px-3.5 py-2.5 text-xs font-semibold text-deep-green dark:bg-black/25 dark:text-straw">
-        <span>Batting 1st: {battingTeam.name}</span>
-        <span>Bowling: {bowlingTeam.name}</span>
-      </div>
+        <div className="flex items-center justify-between rounded-xl border border-white/10 bg-[#0B1B3A]/80 px-3.5 py-2.5 text-xs font-semibold text-boundary-gold">
+          <span>Batting 1st: {battingTeam.name}</span>
+          <span>Bowling: {bowlingTeam.name}</span>
+        </div>
 
-      <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-boundary-gold">
+              Opener 1 (Striker)
+            </label>
+            <select
+              value={strikerId}
+              onChange={(e) => setStrikerId(e.target.value)}
+              className="min-h-[48px] w-full rounded-xl border border-white/20 bg-[#0B1B3A] px-3 text-sm font-semibold text-flood-white"
+            >
+              {battingTeam.players.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} ({p.role})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-boundary-gold">
+              Opener 2 (Non-Striker)
+            </label>
+            <select
+              value={nonStrikerId}
+              onChange={(e) => setNonStrikerId(e.target.value)}
+              className="min-h-[48px] w-full rounded-xl border border-white/20 bg-[#0B1B3A] px-3 text-sm font-semibold text-flood-white"
+            >
+              {battingTeam.players.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} ({p.role})
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
         <div>
-          <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/80 dark:text-straw">
-            Opener 1 (Striker)
+          <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-boundary-gold">
+            Opening Bowler ({bowlingTeam.shortName})
           </label>
           <select
-            value={strikerId}
-            onChange={(e) => setStrikerId(e.target.value)}
-            className="w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2.5 text-sm font-semibold text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
+            value={openingBowlerId}
+            onChange={(e) => setOpeningBowlerId(e.target.value)}
+            className="min-h-[48px] w-full rounded-xl border border-white/20 bg-[#0B1B3A] px-3 text-sm font-semibold text-flood-white"
           >
-            {battingTeam.players.map((p) => (
+            {bowlingTeam.players.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name} ({p.role})
               </option>
@@ -258,55 +292,19 @@ function StartMatchForm({
           </select>
         </div>
 
-        <div>
-          <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/80 dark:text-straw">
-            Opener 2 (Non-Striker)
-          </label>
-          <select
-            value={nonStrikerId}
-            onChange={(e) => setNonStrikerId(e.target.value)}
-            className="w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2.5 text-sm font-semibold text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
-          >
-            {battingTeam.players.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name} ({p.role})
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
+        {error && (
+          <p className="rounded-lg bg-ball-red/15 px-3 py-2 text-xs font-semibold text-ball-red">
+            {error}
+          </p>
+        )}
 
-      <div>
-        <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/80 dark:text-straw">
-          Opening Bowler ({bowlingTeam.shortName})
-        </label>
-        <select
-          value={openingBowlerId}
-          onChange={(e) => setOpeningBowlerId(e.target.value)}
-          className="w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2.5 text-sm font-semibold text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
+        <button
+          disabled={submitting}
+          type="submit"
+          className="min-h-[54px] w-full rounded-xl bg-boundary-gold font-display text-xl font-extrabold uppercase tracking-wider text-[#0B1B3A] shadow-md transition-opacity active:opacity-90 disabled:opacity-50"
         >
-          {bowlingTeam.players.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name} ({p.role})
-            </option>
-          ))}
-        </select>
-      </div>
-
-      {error && (
-        <p className="rounded-lg bg-ball-red/10 px-3 py-2 text-xs font-semibold text-ball-red">
-          {error}
-        </p>
-      )}
-
-      <motion.button
-        whileTap={{ scale: 0.96 }}
-        disabled={submitting}
-        type="submit"
-        className="min-h-[56px] w-full rounded-xl bg-deep-green font-display text-xl font-extrabold uppercase tracking-wider text-straw shadow-md transition-opacity hover:opacity-95 disabled:opacity-50 dark:bg-straw dark:text-deep-green"
-      >
-        {submitting ? 'Starting...' : 'Start Match'}
-      </motion.button>
+          {submitting ? 'Starting...' : 'Start Match'}
+        </button>
       </div>
     </form>
   );
@@ -373,33 +371,68 @@ function StartSecondInningsForm({
   return (
     <form
       onSubmit={handleSubmit}
-      className="overflow-hidden rounded-2xl border border-straw/40 bg-white/95 p-4 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/95 sm:p-5"
+      className="overflow-hidden rounded-2xl border border-boundary-gold/40 bg-[#132A55]/95 p-4 shadow-lg sm:p-5"
     >
       <div className="space-y-4">
-      <div>
-        <span className="inline-flex rounded-full bg-straw px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-deep-green">
-          Innings Break
-        </span>
-        <h2 className="mt-2 font-display text-2xl font-extrabold uppercase tracking-wide text-deep-green dark:text-chalk">
-          Start 2nd Innings — Target {firstInnings.runs + 1}
-        </h2>
-        <p className="text-xs text-deep-green/70 dark:text-chalk/70">
-          {firstInnings.battingTeamName}: {firstInnings.runs}/
-          {firstInnings.wickets} ({formatOvers(firstInnings.balls)} ov)
-        </p>
-      </div>
-
-      <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/80 dark:text-straw">
-            Opener 1 ({battingTeam.shortName})
+          <span className="inline-flex rounded-full bg-boundary-gold px-2.5 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-[#0B1B3A]">
+            Innings Break
+          </span>
+          <h2 className="mt-2 font-display text-2xl font-extrabold uppercase tracking-wide text-flood-white">
+            Start 2nd Innings — Target {firstInnings.runs + 1}
+          </h2>
+          <p className="text-xs text-flood-white/75">
+            {firstInnings.battingTeamName}: {firstInnings.runs}/
+            {firstInnings.wickets} ({formatOvers(firstInnings.balls)} ov)
+          </p>
+        </div>
+
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-boundary-gold">
+              Opener 1 ({battingTeam.shortName})
+            </label>
+            <select
+              value={strikerId}
+              onChange={(e) => setStrikerId(e.target.value)}
+              className="min-h-[48px] w-full rounded-xl border border-white/20 bg-[#0B1B3A] px-3 text-sm font-semibold text-flood-white"
+            >
+              {battingTeam.players.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} ({p.role})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-boundary-gold">
+              Opener 2 ({battingTeam.shortName})
+            </label>
+            <select
+              value={nonStrikerId}
+              onChange={(e) => setNonStrikerId(e.target.value)}
+              className="min-h-[48px] w-full rounded-xl border border-white/20 bg-[#0B1B3A] px-3 text-sm font-semibold text-flood-white"
+            >
+              {battingTeam.players.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name} ({p.role})
+                </option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-boundary-gold">
+            Opening Bowler ({bowlingTeam.shortName})
           </label>
           <select
-            value={strikerId}
-            onChange={(e) => setStrikerId(e.target.value)}
-            className="w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2.5 text-sm font-semibold text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
+            value={openingBowlerId}
+            onChange={(e) => setOpeningBowlerId(e.target.value)}
+            className="min-h-[48px] w-full rounded-xl border border-white/20 bg-[#0B1B3A] px-3 text-sm font-semibold text-flood-white"
           >
-            {battingTeam.players.map((p) => (
+            {bowlingTeam.players.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name} ({p.role})
               </option>
@@ -407,55 +440,19 @@ function StartSecondInningsForm({
           </select>
         </div>
 
-        <div>
-          <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/80 dark:text-straw">
-            Opener 2 ({battingTeam.shortName})
-          </label>
-          <select
-            value={nonStrikerId}
-            onChange={(e) => setNonStrikerId(e.target.value)}
-            className="w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2.5 text-sm font-semibold text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
-          >
-            {battingTeam.players.map((p) => (
-              <option key={p.id} value={p.id}>
-                {p.name} ({p.role})
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
+        {error && (
+          <p className="rounded-lg bg-ball-red/15 px-3 py-2 text-xs font-semibold text-ball-red">
+            {error}
+          </p>
+        )}
 
-      <div>
-        <label className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/80 dark:text-straw">
-          Opening Bowler ({bowlingTeam.shortName})
-        </label>
-        <select
-          value={openingBowlerId}
-          onChange={(e) => setOpeningBowlerId(e.target.value)}
-          className="w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2.5 text-sm font-semibold text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
+        <button
+          disabled={submitting}
+          type="submit"
+          className="min-h-[54px] w-full rounded-xl bg-boundary-gold font-display text-xl font-extrabold uppercase tracking-wider text-[#0B1B3A] shadow-md transition-opacity active:opacity-90 disabled:opacity-50"
         >
-          {bowlingTeam.players.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.name} ({p.role})
-            </option>
-          ))}
-        </select>
-      </div>
-
-      {error && (
-        <p className="rounded-lg bg-ball-red/10 px-3 py-2 text-xs font-semibold text-ball-red">
-          {error}
-        </p>
-      )}
-
-      <motion.button
-        whileTap={{ scale: 0.96 }}
-        disabled={submitting}
-        type="submit"
-        className="min-h-[56px] w-full rounded-xl bg-deep-green font-display text-xl font-extrabold uppercase tracking-wider text-straw shadow-md disabled:opacity-50 dark:bg-straw dark:text-deep-green"
-      >
-        {submitting ? 'Starting...' : 'Start 2nd Innings'}
-      </motion.button>
+          {submitting ? 'Starting...' : 'Start 2nd Innings'}
+        </button>
       </div>
     </form>
   );
@@ -469,6 +466,22 @@ export function ScorerPage() {
   const { reconnecting, pendingBallsCount } = useConnectionStatus();
   const { showToast } = useToast();
   const [actionError, setActionError] = useState<string | null>(null);
+  const [browserOnline, setBrowserOnline] = useState<boolean>(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine : true,
+  );
+
+  useEffect(() => {
+    const handleOnline = () => setBrowserOnline(true);
+    const handleOffline = () => setBrowserOnline(false);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
+
+  const isOffline = !browserOnline || reconnecting;
 
   const selectableMatches = useMemo(
     () =>
@@ -560,10 +573,13 @@ export function ScorerPage() {
     ? buildOverlayUrl(siteOrigin, selectedMatch.id, overlayOpts)
     : '';
   const autoOverlayUrl = buildOverlayUrl(siteOrigin, undefined, overlayOpts);
-  const previewOverlayUrl = buildOverlayUrl(
-    siteOrigin,
-    selectedMatch?.id,
-    { ...overlayOpts, bg: 'field' },
+  const previewOverlayUrl = useMemo(
+    () =>
+      buildOverlayUrl(siteOrigin, selectedMatch?.id, {
+        ...overlayOpts,
+        bg: 'field',
+      }),
+    [siteOrigin, selectedMatch?.id, overlayDark, overlayCompact, overlayHideSponsor],
   );
 
   const copyOverlayUrl = async (url: string, kind: 'match' | 'auto') => {
@@ -1120,8 +1136,6 @@ export function ScorerPage() {
 
   const eligibleBowlers = useMemo(() => {
     if (!currentInnings) return [];
-    // Merge match bowlingOrder with all registered players on the bowling team
-    // so every player on the squad can be selected as a bowler (even on older seeded matches).
     const seen = new Set<string>();
     const fullBowlingOrder: { playerId: string; name: string }[] = [];
     for (const p of currentInnings.bowlingOrder) {
@@ -1174,86 +1188,50 @@ export function ScorerPage() {
   }
 
   return (
-    <div className="mx-auto max-w-xl space-y-4">
-      {/* Broadcast Scorer Command Header */}
-      <section className="stadium-hero-bg pitch-stripes relative overflow-hidden rounded-2xl border border-straw/35 p-4 text-chalk shadow-xl">
-        <div className="flex flex-wrap items-center justify-between gap-2.5">
-          <div>
-            <div className="flex items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-straw/35 bg-black/35 px-2.5 py-0.5 font-display text-[10px] font-extrabold uppercase tracking-[0.18em] text-straw">
-                <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    reconnecting ? 'bg-ball-red animate-pulse' : 'bg-emerald-400'
-                  }`}
-                />
-                {reconnecting ? 'Offline Queue Mode' : 'Live Sync Connected'}
-              </span>
-              {pendingBallsCount > 0 && (
-                <span className="rounded-full bg-straw px-2 py-0.5 font-scoreboard text-[11px] font-extrabold uppercase text-deep-green">
-                  {pendingBallsCount} queued
-                </span>
-              )}
-            </div>
-            <h1 className="mt-1.5 font-display text-3xl font-extrabold uppercase tracking-wide text-chalk">
-              Scorer Console
-            </h1>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            {selectedMatch && (teamA || teamB) && (
-              <button
-                type="button"
-                onClick={() => openAddPlayerSheet()}
-                className="inline-flex min-h-[38px] items-center gap-1 rounded-xl bg-straw px-3 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider text-deep-green shadow-sm transition-opacity hover:opacity-90"
-              >
-                + Add Player
-              </button>
-            )}
-            <button
-              type="button"
-              onClick={() => setOverlayToolsOpen((v) => !v)}
-              aria-expanded={overlayToolsOpen}
-              className={`inline-flex min-h-[38px] items-center gap-1 rounded-xl border px-3 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
-                overlayToolsOpen
-                  ? 'border-straw bg-straw/20 text-straw'
-                  : 'border-white/25 bg-black/30 text-chalk hover:border-straw/45'
-              }`}
-            >
-              <span>OBS Overlay</span>
-              <span aria-hidden="true">{overlayToolsOpen ? '▴' : '▾'}</span>
-            </button>
-          </div>
-        </div>
-      </section>
-
-      {actionError && (
+    <div className="mx-auto max-w-xl space-y-2">
+      {/* Always-Visible Online/Offline + Unsynced Count & Match Switcher Bar */}
+      <div className="flex items-center justify-between gap-2 rounded-2xl border border-white/15 bg-[#132A55]/95 p-1 shadow-md">
         <div
-          role="alert"
-          className="rounded-xl border border-ball-red/40 bg-ball-red/10 px-3.5 py-2.5 text-xs font-semibold text-ball-red"
+          role="status"
+          aria-live="polite"
+          className="flex shrink-0 items-center gap-1.5 rounded-xl border border-white/10 bg-[#0B1B3A] px-2.5 py-2"
         >
-          {actionError}
-        </div>
-      )}
-
-      {/* Compact Match Switcher */}
-      <div className="rounded-2xl border border-deep-green/15 bg-white/95 p-3.5 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/95">
-        <div className="mb-1.5 flex items-center justify-between gap-2">
-          <label
-            htmlFor="scorer-match-picker"
-            className="block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw"
+          <span
+            className={`h-2 w-2 shrink-0 rounded-full ${
+              isOffline ? 'bg-ball-red animate-pulse' : 'bg-pitch-green'
+            }`}
+            aria-hidden="true"
+          />
+          <span
+            className={`font-display text-xs font-extrabold uppercase tracking-wider ${
+              isOffline ? 'text-ball-red' : 'text-pitch-green'
+            }`}
           >
-            Select Match (Live &amp; Upcoming)
-          </label>
-          {selectedMatch && <StatusBadge status={selectedMatch.status} />}
+            {isOffline ? 'Offline' : 'Online'}
+          </span>
+          <span className="text-white/25" aria-hidden="true">
+            •
+          </span>
+          <span
+            className={`font-scoreboard text-xs font-bold tabular-nums ${
+              pendingBallsCount > 0
+                ? 'text-boundary-gold'
+                : 'text-flood-white/75'
+            }`}
+          >
+            {pendingBallsCount} unsynced
+          </span>
         </div>
+
         <select
           id="scorer-match-picker"
+          aria-label="Select match"
           value={selectedMatchId}
           onChange={(e) => {
             setSelectedMatchId(e.target.value);
             setNoBallOpen(false);
           }}
-          className="min-h-[44px] w-full rounded-xl border border-deep-green/20 bg-chalk px-3 py-2.5 text-sm font-semibold text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
+          className="min-h-[48px] min-w-0 flex-1 rounded-xl border border-white/15 bg-[#0B1B3A] px-2.5 text-xs font-semibold text-flood-white sm:text-sm"
         >
           {selectableMatches.map((m) => {
             const sName =
@@ -1263,119 +1241,26 @@ export function ScorerPage() {
                 : undefined;
             return (
               <option key={m.id} value={m.id}>
-                [{m.status.toUpperCase()}]{sName ? ` ${sName} •` : ''} Match{' '}
-                {m.matchNumber}
-                {m.group ? ` (Grp ${m.group})` : ''}: {m.teamAShort} vs{' '}
-                {m.teamBShort}
+                [{m.status.toUpperCase()}]{sName ? ` ${sName} •` : ''} M
+                {m.matchNumber}: {m.teamAShort} vs {m.teamBShort}
               </option>
             );
           })}
           {selectedMatch && selectedMatch.status === 'completed' && (
             <option value={selectedMatch.id}>
-              [COMPLETED] Match {selectedMatch.matchNumber}:{' '}
+              [COMPLETED] M{selectedMatch.matchNumber}:{' '}
               {selectedMatch.teamAShort} vs {selectedMatch.teamBShort}
             </option>
           )}
         </select>
       </div>
 
-      {/* Collapsible Stream Overlay Panel (kept out of scorer keypad way until needed) */}
-      {overlayToolsOpen && (
-        <div className="space-y-3 rounded-2xl border border-deep-green/15 bg-white/95 p-3.5 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/95">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <p className="font-display text-sm font-extrabold uppercase tracking-wider text-deep-green dark:text-straw">
-                Stream overlay
-              </p>
-              <span className="text-[11px] font-semibold text-deep-green/60 dark:text-chalk/60">
-                1920×1080 OBS Browser Source
-              </span>
-            </div>
-            <a
-              href={previewOverlayUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="rounded-lg border border-deep-green/25 bg-chalk px-2.5 py-1 font-display text-xs font-extrabold uppercase tracking-wider text-deep-green transition-colors hover:bg-straw/30 dark:border-straw/30 dark:bg-[#071F17] dark:text-straw"
-            >
-              Preview ↗
-            </a>
-          </div>
-
-          <div className="flex flex-wrap gap-1.5">
-            <button
-              type="button"
-              onClick={() => setOverlayDark((v) => !v)}
-              className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider transition-colors ${
-                overlayDark
-                  ? 'border-straw bg-straw text-deep-green'
-                  : 'border-deep-green/20 bg-chalk text-deep-green/75 dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk/75'
-              }`}
-            >
-              Dark theme
-            </button>
-            <button
-              type="button"
-              onClick={() => setOverlayCompact((v) => !v)}
-              className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider transition-colors ${
-                overlayCompact
-                  ? 'border-straw bg-straw text-deep-green'
-                  : 'border-deep-green/20 bg-chalk text-deep-green/75 dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk/75'
-              }`}
-            >
-              Compact
-            </button>
-            <button
-              type="button"
-              onClick={() => setOverlayHideSponsor((v) => !v)}
-              className={`rounded-lg border px-2.5 py-1 text-[11px] font-bold uppercase tracking-wider transition-colors ${
-                overlayHideSponsor
-                  ? 'border-straw bg-straw text-deep-green'
-                  : 'border-deep-green/20 bg-chalk text-deep-green/75 dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk/75'
-              }`}
-            >
-              Hide sponsor
-            </button>
-          </div>
-
-          <div className="space-y-2">
-            {selectedMatch && (
-              <div className="flex items-center justify-between gap-2 rounded-xl border border-deep-green/15 bg-chalk px-3 py-2 dark:border-straw/20 dark:bg-[#071F17]">
-                <div className="min-w-0">
-                  <span className="block text-[10px] font-bold uppercase tracking-wider text-deep-green/65 dark:text-straw/80">
-                    This match
-                  </span>
-                  <p className="truncate font-mono text-xs text-deep-green dark:text-chalk">
-                    {matchOverlayUrl}
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => void copyOverlayUrl(matchOverlayUrl, 'match')}
-                  className="shrink-0 rounded-lg bg-deep-green px-3 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider text-straw transition-opacity hover:opacity-90 dark:bg-straw dark:text-deep-green"
-                >
-                  {copiedOverlayKind === 'match' ? 'Copied' : 'Copy link'}
-                </button>
-              </div>
-            )}
-
-            <div className="flex items-center justify-between gap-2 rounded-xl border border-deep-green/15 bg-chalk px-3 py-2 dark:border-straw/20 dark:bg-[#071F17]">
-              <div className="min-w-0">
-                <span className="block text-[10px] font-bold uppercase tracking-wider text-deep-green/65 dark:text-straw/80">
-                  Auto live
-                </span>
-                <p className="truncate font-mono text-xs text-deep-green dark:text-chalk">
-                  {autoOverlayUrl}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => void copyOverlayUrl(autoOverlayUrl, 'auto')}
-                className="shrink-0 rounded-lg border border-deep-green/25 bg-white px-3 py-1.5 font-display text-xs font-extrabold uppercase tracking-wider text-deep-green transition-colors hover:bg-straw/25 dark:border-straw/30 dark:bg-[#0B2D22] dark:text-straw"
-              >
-                {copiedOverlayKind === 'auto' ? 'Copied' : 'Copy link'}
-              </button>
-            </div>
-          </div>
+      {actionError && (
+        <div
+          role="alert"
+          className="rounded-xl border border-ball-red/50 bg-ball-red/15 px-3 py-2 text-xs font-semibold text-flood-white"
+        >
+          {actionError}
         </div>
       )}
 
@@ -1387,20 +1272,22 @@ export function ScorerPage() {
       )}
 
       {selectedMatch && selectedMatch.status === 'completed' && (
-        <div className="stadium-hero-bg rounded-2xl border border-straw/40 p-5 text-chalk shadow-md">
-          <StatusBadge status="completed" className="bg-straw text-deep-green" />
-          <h2 className="mt-3 font-display text-3xl font-extrabold uppercase tracking-wide text-straw">
+        <div className="stadium-hero-bg rounded-2xl border border-boundary-gold/35 p-5 text-flood-white shadow-md">
+          <StatusBadge
+            status="completed"
+            className="bg-boundary-gold text-[#0B1B3A]"
+          />
+          <h2 className="mt-3 font-display text-3xl font-extrabold uppercase tracking-wide text-boundary-gold">
             {selectedMatch.result ?? 'Match Completed'}
           </h2>
           {undoAvailable && (
-            <motion.button
-              whileTap={{ scale: 0.95 }}
+            <button
               type="button"
               onClick={handleUndo}
-              className="mt-4 min-h-[48px] rounded-xl border border-chalk/30 bg-white/10 px-4 font-display text-base font-bold uppercase tracking-wider text-chalk"
+              className="mt-4 min-h-[48px] rounded-xl border border-white/25 bg-[#132A55] px-4 font-display text-base font-bold uppercase tracking-wider text-flood-white"
             >
               Undo Last Ball
-            </motion.button>
+            </button>
           )}
         </div>
       )}
@@ -1426,7 +1313,7 @@ export function ScorerPage() {
             <button
               type="button"
               onClick={() => setConfirmAction('revertToUpcoming')}
-              className="min-h-[44px] w-full rounded-xl border border-amber-500/45 bg-amber-500/10 px-3 font-display text-sm font-bold uppercase tracking-wider text-amber-800 transition-colors hover:bg-amber-500/20 dark:border-straw/35 dark:bg-straw/10 dark:text-straw dark:hover:bg-straw/20"
+              className="min-h-[48px] w-full rounded-xl border border-boundary-gold/40 bg-[#132A55] px-3 font-display text-sm font-bold uppercase tracking-wider text-boundary-gold transition-colors hover:bg-boundary-gold/15"
             >
               Started by mistake? Stop Live → Back to Upcoming
             </button>
@@ -1438,89 +1325,103 @@ export function ScorerPage() {
         currentInnings &&
         !currentInnings.isComplete && (
           <>
-            {/* Compact Scorer Telemetry Card */}
-            <section className="stadium-hero-bg pitch-stripes rounded-2xl border border-straw/40 p-4 text-chalk shadow-xl">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-2.5">
+            {/* Compact Floodlit Score, Batters & Bowler Card */}
+            <section
+              aria-label="Live score and crease status"
+              className="rounded-2xl border border-white/15 bg-[#132A55]/95 p-2.5 text-flood-white shadow-xl"
+            >
+              {/* Row 1: Team, Score, Overs & Target */}
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex min-w-0 items-center gap-2">
                   <TeamBadge
                     shortName={currentInnings.battingTeamShort}
                     size="sm"
                     tone="gold"
                   />
-                  <div>
-                    <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-straw">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-boundary-gold">
                       <span className="h-1.5 w-1.5 rounded-full bg-ball-red animate-pulse" />
-                      {currentInnings.inningsNumber === 2
-                        ? `2nd Innings • Target ${currentInnings.target}`
-                        : '1st Innings Live'}
-                    </span>
-                    <h2 className="font-display text-2xl font-extrabold uppercase tracking-wide text-chalk">
+                      <span>
+                        {currentInnings.inningsNumber === 2
+                          ? `2nd Inn • Tgt ${currentInnings.target}`
+                          : '1st Inn Live'}
+                      </span>
+                    </div>
+                    <h2 className="truncate font-display text-xl font-extrabold uppercase leading-tight tracking-wide text-flood-white">
                       {currentInnings.battingTeamName}
                     </h2>
                   </div>
                 </div>
-                <div className="text-right">
-                  <p className="font-scoreboard text-5xl font-extrabold leading-none text-chalk">
-                    {currentInnings.runs}/{currentInnings.wickets}
+
+                <div className="shrink-0 text-right">
+                  <p className="font-scoreboard text-3xl font-extrabold leading-none tabular-nums text-flood-white">
+                    {currentInnings.runs}
+                    <span className="text-boundary-gold">
+                      /{currentInnings.wickets}
+                    </span>
                   </p>
-                  <p className="mt-0.5 font-scoreboard text-base font-bold text-straw">
+                  <p className="mt-0.5 font-scoreboard text-xs font-bold tabular-nums text-boundary-gold">
                     {formatOvers(currentInnings.balls)} /{' '}
                     {currentInnings.maxOvers} ov
+                    {currentInnings.inningsNumber === 2 &&
+                      currentInnings.target !== undefined && (
+                        <span className="ml-1.5 text-pitch-green">
+                          • Need{' '}
+                          {Math.max(
+                            0,
+                            currentInnings.target - currentInnings.runs,
+                          )}
+                          (
+                          {Math.max(
+                            0,
+                            currentInnings.maxOvers * 6 - currentInnings.balls,
+                          )}
+                          b)
+                        </span>
+                      )}
                   </p>
                 </div>
               </div>
 
-              {currentInnings.inningsNumber === 2 &&
-                currentInnings.target !== undefined && (
-                  <p className="mt-2.5 rounded-xl border border-straw/30 bg-black/35 px-3 py-1.5 font-scoreboard text-sm font-bold text-straw">
-                    Need{' '}
-                    {Math.max(0, currentInnings.target - currentInnings.runs)}{' '}
-                    runs in{' '}
-                    {Math.max(
-                      0,
-                      currentInnings.maxOvers * 6 - currentInnings.balls,
-                    )}{' '}
-                    balls
-                  </p>
-                )}
-
-              {/* Crease Batters */}
-              <div className="mt-3 grid grid-cols-2 gap-2 border-t border-chalk/15 pt-3 text-xs">
-                <div className="rounded-xl bg-straw/15 px-3 py-2 ring-1 ring-straw/45">
-                  <p className="truncate font-bold text-straw">
+              {/* Row 2: Striker & Non-Striker (2-up compact) */}
+              <div className="mt-2 grid grid-cols-2 gap-1.5 border-t border-white/10 pt-2 text-xs">
+                <div className="flex items-center justify-between gap-1.5 rounded-xl border border-pitch-green/55 bg-[#0B1B3A]/85 px-2.5 py-1.5">
+                  <span className="truncate font-bold text-pitch-green">
                     * {striker?.name ?? 'Striker'}
-                  </p>
-                  <p className="font-scoreboard text-xl font-extrabold leading-tight text-chalk">
-                    {striker?.runs ?? 0}{' '}
-                    <span className="text-xs font-normal text-chalk/80">
+                  </span>
+                  <span className="shrink-0 font-scoreboard text-base font-extrabold tabular-nums text-boundary-gold">
+                    {striker?.runs ?? 0}
+                    <span className="ml-0.5 text-[11px] font-normal text-flood-white/75">
                       ({striker?.balls ?? 0})
                     </span>
-                  </p>
+                  </span>
                 </div>
-                <div className="rounded-xl bg-black/25 px-3 py-2 ring-1 ring-white/15">
-                  <p className="truncate font-semibold text-chalk/80">
+                <div className="flex items-center justify-between gap-1.5 rounded-xl border border-white/15 bg-[#0B1B3A]/65 px-2.5 py-1.5">
+                  <span className="truncate font-semibold text-flood-white/85">
                     {nonStriker?.name ?? 'Non-Striker'}
-                  </p>
-                  <p className="font-scoreboard text-xl font-bold leading-tight text-chalk/90">
-                    {nonStriker?.runs ?? 0}{' '}
-                    <span className="text-xs font-normal text-chalk/65">
+                  </span>
+                  <span className="shrink-0 font-scoreboard text-base font-bold tabular-nums text-flood-white">
+                    {nonStriker?.runs ?? 0}
+                    <span className="ml-0.5 text-[11px] font-normal text-flood-white/65">
                       ({nonStriker?.balls ?? 0})
                     </span>
-                  </p>
+                  </span>
                 </div>
               </div>
 
-              {/* Current Bowler + Recent Over Strip */}
-              <div className="mt-2.5 flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/35 px-3 py-2 text-xs">
+              {/* Row 3: Bowler + Change Button (>= 48px target) */}
+              <div className="mt-1.5 flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#0B1B3A]/85 px-2.5 py-1 text-xs">
                 <div className="min-w-0 truncate">
-                  <span className="text-chalk/65">Bowler: </span>
-                  <span className="font-bold text-chalk">
+                  <span className="font-bold uppercase tracking-wider text-ball-red">
+                    Bowl:{' '}
+                  </span>
+                  <span className="font-bold text-flood-white">
                     {currentBowler?.name ?? '—'}
                   </span>
                   {currentBowler && (
-                    <span className="ml-2 font-scoreboard text-sm font-bold text-straw">
-                      {formatOvers(currentBowler.balls)}-
-                      {currentBowler.runsConceded}-{currentBowler.wickets}
+                    <span className="ml-1.5 font-scoreboard text-sm font-bold tabular-nums text-boundary-gold">
+                      {currentBowler.wickets}-{currentBowler.runsConceded} (
+                      {formatOvers(currentBowler.balls)})
                     </span>
                   )}
                 </div>
@@ -1530,182 +1431,143 @@ export function ScorerPage() {
                     setPreviousOverBowlerId(undefined);
                     setBowlerSheetOpen(true);
                   }}
-                  className="shrink-0 rounded-lg border border-straw/45 bg-straw/10 px-2.5 py-1 font-display text-xs font-extrabold uppercase tracking-wider text-straw transition-colors hover:bg-straw hover:text-deep-green"
+                  className="inline-flex min-h-[48px] shrink-0 items-center rounded-lg border border-boundary-gold/45 bg-[#132A55] px-3 font-display text-xs font-extrabold uppercase tracking-wider text-boundary-gold transition-colors active:bg-boundary-gold active:text-[#0B1B3A]"
                 >
-                  Change
+                  Change Bowler
                 </button>
               </div>
-
-              {currentOverBalls.length > 0 && (
-                <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-                  <span className="mr-1 text-[10px] font-bold uppercase tracking-wider text-chalk/65">
-                    This over:
-                  </span>
-                  {currentOverBalls.map((b) => (
-                    <span
-                      key={b.id}
-                      className={`inline-flex h-6 min-w-[1.6rem] items-center justify-center rounded-full px-1.5 font-scoreboard text-xs font-bold ${
-                        b.isWicket
-                          ? 'bg-white text-ball-red ring-1 ring-ball-red'
-                          : b.runsOffBat === 6
-                            ? 'bg-ball-red text-chalk'
-                            : b.runsOffBat === 4
-                              ? 'bg-straw text-deep-green'
-                              : 'bg-white/15 text-chalk'
-                      }`}
-                    >
-                      {b.chipLabel}
-                    </span>
-                  ))}
-                </div>
-              )}
-
-              {currentInnings.recentBalls.length > 0 && (
-                <p className="mt-2 truncate rounded-lg bg-black/30 px-2.5 py-1.5 text-[11px] font-medium text-chalk/85">
-                  {
-                    currentInnings.recentBalls[
-                      currentInnings.recentBalls.length - 1
-                    ].commentary
-                  }
-                </p>
-              )}
             </section>
 
-            {/* One-Handed Touch Scoring Keypad */}
-            <section className="space-y-3 rounded-2xl border border-deep-green/15 bg-white/95 p-3.5 shadow-sm backdrop-blur-md dark:border-straw/25 dark:bg-[#072017]/95">
-              <div className="flex items-center justify-between px-0.5">
-                <span className="font-display text-xs font-extrabold uppercase tracking-[0.16em] text-deep-green/70 dark:text-straw">
-                  Runs Off Bat
-                </span>
-                <span className="text-[11px] font-semibold text-deep-green/55 dark:text-chalk/55">
-                  One-tap live delivery
-                </span>
-              </div>
-              <div className="grid grid-cols-3 gap-2.5">
+            {/* Instant Flat Scoring Keypad (NO 3D, all buttons >= 48px, Undo & Wicket separated) */}
+            <section
+              aria-label="Scoring keypad"
+              className="space-y-2 rounded-2xl border border-white/15 bg-[#132A55]/95 p-2.5 shadow-lg"
+            >
+              {/* Run Buttons (0, 1, 2, 3, 4, 6) */}
+              <div className="grid grid-cols-3 gap-2">
                 {RUN_BUTTONS.map((runs) => (
-                  <motion.button
+                  <button
                     key={runs}
-                    whileTap={{ scale: 0.93 }}
                     type="button"
                     onClick={() => handleScoreBall({ runsOffBat: runs })}
-                    className={`min-h-[66px] rounded-2xl font-scoreboard text-3xl font-extrabold shadow-sm transition-colors ${
+                    className={`min-h-[50px] rounded-xl font-scoreboard text-3xl font-extrabold tabular-nums transition-opacity active:opacity-80 ${
                       runs === 4
-                        ? 'bg-straw text-deep-green ring-1 ring-straw/60'
+                        ? 'bg-boundary-gold text-[#0B1B3A] shadow-sm'
                         : runs === 6
-                          ? 'bg-ball-red text-chalk ring-1 ring-ball-red/60'
-                          : 'border border-deep-green/20 bg-chalk text-deep-green hover:bg-deep-green/5 dark:border-straw/25 dark:bg-[#0B2D22] dark:text-chalk dark:hover:bg-white/10'
+                          ? 'bg-ball-red text-flood-white shadow-sm'
+                          : 'border border-white/15 bg-[#0B1B3A] text-flood-white hover:border-boundary-gold/45'
                     }`}
                   >
                     {runs}
-                  </motion.button>
+                  </button>
                 ))}
               </div>
 
-              {noBallOpen && (
-                <div className="rounded-2xl border-2 border-dashed border-straw bg-straw/15 p-3">
-                  <div className="mb-2 flex items-center justify-between">
-                    <span className="text-xs font-extrabold uppercase tracking-wider text-deep-green dark:text-straw">
-                      No-Ball: Runs off the bat?
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setNoBallOpen(false)}
-                      className="text-xs font-bold uppercase text-ball-red"
-                    >
-                      Cancel
-                    </button>
-                  </div>
-                  <div className="grid grid-cols-6 gap-1.5">
-                    {RUN_BUTTONS.map((runs) => (
-                      <motion.button
-                        key={`nb-${runs}`}
-                        whileTap={{ scale: 0.93 }}
-                        type="button"
-                        onClick={() =>
-                          handleScoreBall({
-                            extraType: 'noball',
-                            extraRuns: 1,
-                            runsOffBat: runs,
-                          })
-                        }
-                        className="min-h-[56px] rounded-xl border border-deep-green/20 bg-white font-scoreboard text-xl font-extrabold text-deep-green dark:border-straw/30 dark:bg-[#071F17] dark:text-chalk"
-                      >
-                        {runs}
-                      </motion.button>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              <div className="grid grid-cols-3 gap-2.5">
-                <motion.button
-                  whileTap={{ scale: 0.94 }}
-                  type="button"
-                  onClick={openWideSheet}
-                  className="min-h-[58px] rounded-2xl border-2 border-dashed border-deep-green/35 bg-chalk font-display text-lg font-bold uppercase tracking-wider text-deep-green dark:border-straw/50 dark:bg-[#071F17] dark:text-straw"
-                >
-                  Wide
-                </motion.button>
-
-                <motion.button
-                  whileTap={{ scale: 0.94 }}
-                  type="button"
-                  onClick={() => {
-                    triggerTapFeedback();
-                    setNoBallOpen((prev) => !prev);
-                  }}
-                  className={`min-h-[58px] rounded-2xl border-2 border-dashed font-display text-lg font-bold uppercase tracking-wider ${
-                    noBallOpen
-                      ? 'border-straw bg-straw text-deep-green'
-                      : 'border-deep-green/35 bg-chalk text-deep-green dark:border-straw/50 dark:bg-[#071F17] dark:text-straw'
-                  }`}
-                >
-                  No Ball
-                </motion.button>
-
-                <motion.button
-                  whileTap={{ scale: 0.94 }}
-                  type="button"
-                  onClick={() => openExtrasSheet('bye')}
-                  className="min-h-[58px] rounded-2xl border-2 border-straw/60 bg-straw/20 font-display text-lg font-extrabold uppercase tracking-wider text-deep-green dark:border-straw/50 dark:bg-straw/15 dark:text-straw"
-                >
-                  Extras
-                </motion.button>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2.5">
-                <motion.button
-                  whileTap={{ scale: 0.94 }}
+              {/* Clearly Separated Wicket & Undo Row (never adjacent to run buttons without divider) */}
+              <div className="grid grid-cols-2 gap-2 border-t border-white/15 pt-2">
+                <button
                   type="button"
                   onClick={openWicketSheet}
-                  className="min-h-[58px] rounded-2xl bg-ball-red font-display text-lg font-extrabold uppercase tracking-wider text-chalk shadow-sm"
+                  className="min-h-[48px] rounded-xl bg-ball-red font-display text-lg font-extrabold uppercase tracking-wider text-flood-white shadow-sm transition-opacity active:opacity-85"
                 >
                   Wicket
-                </motion.button>
+                </button>
 
-                <motion.button
-                  whileTap={{ scale: 0.94 }}
+                <button
                   type="button"
                   disabled={!undoAvailable}
                   onClick={handleUndo}
-                  className="min-h-[58px] rounded-2xl border border-deep-green/20 bg-deep-green/10 font-display text-lg font-bold uppercase tracking-wider text-deep-green disabled:opacity-40 dark:border-straw/20 dark:bg-white/10 dark:text-chalk"
+                  className="min-h-[48px] rounded-xl border-2 border-boundary-gold/55 bg-[#0B1B3A] font-display text-lg font-extrabold uppercase tracking-wider text-boundary-gold transition-opacity active:opacity-85 disabled:border-white/15 disabled:text-flood-white/35"
                 >
                   Undo
-                </motion.button>
+                </button>
               </div>
 
-              <div className="grid grid-cols-2 gap-2.5 border-t border-deep-green/10 pt-3 dark:border-straw/15">
+              {/* Extras Quick Triggers */}
+              <div className="grid grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  onClick={openWideSheet}
+                  className="min-h-[48px] rounded-xl border-2 border-dashed border-boundary-gold/45 bg-[#0B1B3A]/85 font-display text-base font-bold uppercase tracking-wider text-boundary-gold transition-colors active:bg-boundary-gold active:text-[#0B1B3A]"
+                >
+                  Wide
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    triggerTapFeedback();
+                    setNoBallOpen(true);
+                  }}
+                  className="min-h-[48px] rounded-xl border-2 border-dashed border-boundary-gold/45 bg-[#0B1B3A]/85 font-display text-base font-bold uppercase tracking-wider text-boundary-gold transition-colors active:bg-boundary-gold active:text-[#0B1B3A]"
+                >
+                  No Ball
+                </button>
+
+                <button
+                  type="button"
+                  onClick={() => openExtrasSheet('bye')}
+                  className="min-h-[48px] rounded-xl border border-pitch-green/55 bg-pitch-green/15 font-display text-base font-extrabold uppercase tracking-wider text-pitch-green transition-colors active:bg-pitch-green active:text-[#0B1B3A]"
+                >
+                  Extras
+                </button>
+              </div>
+            </section>
+
+            {/* Current Over Chips & Last Ball Commentary (below main keypad) */}
+            {(currentOverBalls.length > 0 ||
+              currentInnings.recentBalls.length > 0) && (
+              <section className="space-y-2 rounded-2xl border border-white/15 bg-[#132A55]/90 p-3">
+                {currentOverBalls.length > 0 && (
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="mr-1 text-[11px] font-bold uppercase tracking-wider text-boundary-gold">
+                      This over:
+                    </span>
+                    {currentOverBalls.map((b) => (
+                      <span
+                        key={b.id}
+                        className={`inline-flex h-7 min-w-[1.8rem] items-center justify-center rounded-full px-1.5 font-scoreboard text-xs font-bold ${
+                          b.isWicket
+                            ? 'bg-flood-white text-ball-red ring-1 ring-ball-red'
+                            : b.runsOffBat === 6
+                              ? 'bg-ball-red text-flood-white'
+                              : b.runsOffBat === 4
+                                ? 'bg-boundary-gold text-[#0B1B3A]'
+                                : 'bg-[#0B1B3A] text-flood-white'
+                        }`}
+                      >
+                        {b.chipLabel}
+                      </span>
+                    ))}
+                  </div>
+                )}
+
+                {currentInnings.recentBalls.length > 0 && (
+                  <p className="rounded-xl bg-[#0B1B3A]/75 px-3 py-2 text-xs font-medium text-flood-white/85">
+                    {
+                      currentInnings.recentBalls[
+                        currentInnings.recentBalls.length - 1
+                      ].commentary
+                    }
+                  </p>
+                )}
+              </section>
+            )}
+
+            {/* Match Control Actions (all >= 48px) */}
+            <section className="space-y-2 rounded-2xl border border-white/15 bg-[#132A55]/90 p-3">
+              <div className="grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => setConfirmAction('endInnings')}
-                  className="min-h-[48px] rounded-xl border border-deep-green/20 px-3 font-display text-sm font-bold uppercase tracking-wider text-deep-green transition-colors hover:bg-deep-green/5 dark:border-straw/25 dark:text-chalk dark:hover:bg-white/10"
+                  className="min-h-[48px] rounded-xl border border-white/20 bg-[#0B1B3A] px-3 font-display text-sm font-bold uppercase tracking-wider text-flood-white transition-colors hover:border-boundary-gold"
                 >
                   End Innings
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmAction('endMatch')}
-                  className="min-h-[48px] rounded-xl border border-ball-red/40 px-3 font-display text-sm font-bold uppercase tracking-wider text-ball-red transition-colors hover:bg-ball-red/10"
+                  className="min-h-[48px] rounded-xl border border-ball-red/60 bg-ball-red/15 px-3 font-display text-sm font-bold uppercase tracking-wider text-flood-white transition-colors hover:bg-ball-red/30"
                 >
                   End Match
                 </button>
@@ -1713,13 +1575,198 @@ export function ScorerPage() {
               <button
                 type="button"
                 onClick={() => setConfirmAction('revertToUpcoming')}
-                className="min-h-[44px] w-full rounded-xl border border-amber-500/45 bg-amber-500/10 px-3 font-display text-sm font-bold uppercase tracking-wider text-amber-800 transition-colors hover:bg-amber-500/20 dark:border-straw/35 dark:bg-straw/10 dark:text-straw dark:hover:bg-straw/20"
+                className="min-h-[48px] w-full rounded-xl border border-boundary-gold/35 bg-[#0B1B3A] px-3 font-display text-sm font-bold uppercase tracking-wider text-boundary-gold transition-colors hover:bg-boundary-gold/15"
               >
                 Started by mistake? Stop Live → Back to Upcoming
               </button>
             </section>
           </>
         )}
+
+      {/* Scorer Utilities Row (+ Add Player & OBS Stream Overlay) */}
+      <div className="grid grid-cols-2 gap-2">
+        {selectedMatch && (teamA || teamB) && (
+          <button
+            type="button"
+            onClick={() => openAddPlayerSheet()}
+            className="min-h-[48px] rounded-xl bg-boundary-gold px-3 font-display text-sm font-extrabold uppercase tracking-wider text-[#0B1B3A] shadow-sm transition-opacity active:opacity-90"
+          >
+            + Add Player
+          </button>
+        )}
+        <button
+          type="button"
+          onClick={() => setOverlayToolsOpen((v) => !v)}
+          aria-expanded={overlayToolsOpen}
+          className={`min-h-[48px] rounded-xl border px-3 font-display text-sm font-extrabold uppercase tracking-wider transition-colors ${
+            selectedMatch && (teamA || teamB) ? '' : 'col-span-2'
+          } ${
+            overlayToolsOpen
+              ? 'border-boundary-gold bg-boundary-gold/20 text-boundary-gold'
+              : 'border-white/20 bg-[#132A55] text-flood-white hover:border-boundary-gold/50'
+          }`}
+        >
+          OBS Overlay {overlayToolsOpen ? '▴' : '▾'}
+        </button>
+      </div>
+
+      {/* Collapsible Stream Overlay Panel */}
+      {overlayToolsOpen && (
+        <div className="space-y-3 rounded-2xl border border-white/15 bg-[#132A55]/95 p-3.5 shadow-lg">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <p className="font-display text-sm font-extrabold uppercase tracking-wider text-boundary-gold">
+                Stream overlay
+              </p>
+              <span className="text-[11px] font-semibold text-flood-white/70">
+                1920×1080 OBS Browser Source
+              </span>
+            </div>
+            <a
+              href={previewOverlayUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex min-h-[48px] items-center rounded-xl border border-boundary-gold/45 bg-[#0B1B3A] px-3 font-display text-xs font-extrabold uppercase tracking-wider text-boundary-gold"
+            >
+              Preview ↗
+            </a>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={() => setOverlayDark((v) => !v)}
+              className={`min-h-[48px] rounded-xl border px-3 text-xs font-bold uppercase tracking-wider transition-colors ${
+                overlayDark
+                  ? 'border-boundary-gold bg-boundary-gold text-[#0B1B3A]'
+                  : 'border-white/15 bg-[#0B1B3A] text-flood-white/80'
+              }`}
+            >
+              Dark theme
+            </button>
+            <button
+              type="button"
+              onClick={() => setOverlayCompact((v) => !v)}
+              className={`min-h-[48px] rounded-xl border px-3 text-xs font-bold uppercase tracking-wider transition-colors ${
+                overlayCompact
+                  ? 'border-boundary-gold bg-boundary-gold text-[#0B1B3A]'
+                  : 'border-white/15 bg-[#0B1B3A] text-flood-white/80'
+              }`}
+            >
+              Compact
+            </button>
+            <button
+              type="button"
+              onClick={() => setOverlayHideSponsor((v) => !v)}
+              className={`min-h-[48px] rounded-xl border px-3 text-xs font-bold uppercase tracking-wider transition-colors ${
+                overlayHideSponsor
+                  ? 'border-boundary-gold bg-boundary-gold text-[#0B1B3A]'
+                  : 'border-white/15 bg-[#0B1B3A] text-flood-white/80'
+              }`}
+            >
+              Hide sponsor
+            </button>
+          </div>
+
+          <div className="space-y-2">
+            {selectedMatch && (
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-white/15 bg-[#0B1B3A] px-3 py-2">
+                <div className="min-w-0">
+                  <span className="block text-[10px] font-bold uppercase tracking-wider text-boundary-gold">
+                    This match
+                  </span>
+                  <p className="truncate font-mono text-xs text-flood-white">
+                    {matchOverlayUrl}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void copyOverlayUrl(matchOverlayUrl, 'match')}
+                  className="min-h-[48px] shrink-0 rounded-xl bg-boundary-gold px-3 font-display text-xs font-extrabold uppercase tracking-wider text-[#0B1B3A]"
+                >
+                  {copiedOverlayKind === 'match' ? 'Copied' : 'Copy link'}
+                </button>
+              </div>
+            )}
+
+            <div className="flex items-center justify-between gap-2 rounded-xl border border-white/15 bg-[#0B1B3A] px-3 py-2">
+              <div className="min-w-0">
+                <span className="block text-[10px] font-bold uppercase tracking-wider text-boundary-gold">
+                  Auto live
+                </span>
+                <p className="truncate font-mono text-xs text-flood-white">
+                  {autoOverlayUrl}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => void copyOverlayUrl(autoOverlayUrl, 'auto')}
+                className="min-h-[48px] shrink-0 rounded-xl border border-boundary-gold/45 bg-[#132A55] px-3 font-display text-xs font-extrabold uppercase tracking-wider text-boundary-gold"
+              >
+                {copiedOverlayKind === 'auto' ? 'Copied' : 'Copy link'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* No-Ball Bottom Sheet */}
+      <BottomSheet
+        open={noBallOpen}
+        title="No Ball Delivery"
+        onClose={() => setNoBallOpen(false)}
+      >
+        <div className="space-y-4">
+          <div>
+            <p className="mb-2.5 text-xs font-bold uppercase tracking-wider text-boundary-gold">
+              No Ball (+1 extra) • Select runs off bat
+            </p>
+            <div className="grid grid-cols-3 gap-2.5">
+              {RUN_BUTTONS.map((runs) => (
+                <button
+                  key={`nb-${runs}`}
+                  type="button"
+                  onClick={() =>
+                    handleScoreBall({
+                      extraType: 'noball',
+                      extraRuns: 1,
+                      runsOffBat: runs,
+                    })
+                  }
+                  className={`min-h-[54px] rounded-xl font-scoreboard text-2xl font-extrabold tabular-nums transition-opacity active:opacity-80 ${
+                    runs === 4
+                      ? 'bg-boundary-gold text-[#0B1B3A]'
+                      : runs === 6
+                        ? 'bg-ball-red text-flood-white'
+                        : 'border border-white/20 bg-[#0B1B3A] text-flood-white hover:border-boundary-gold'
+                  }`}
+                >
+                  {runs}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setNoBallOpen(false);
+              openExtrasSheet('noball');
+            }}
+            className="min-h-[48px] w-full rounded-xl border border-pitch-green/50 bg-pitch-green/15 px-3 font-display text-sm font-extrabold uppercase tracking-wider text-pitch-green"
+          >
+            No Ball + Overthrows →
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setNoBallOpen(false)}
+            className="min-h-[48px] w-full rounded-xl border border-white/20 bg-[#0B1B3A] font-display text-base font-bold uppercase tracking-wider text-flood-white"
+          >
+            Cancel
+          </button>
+        </div>
+      </BottomSheet>
 
       {/* Wicket Bottom Sheet */}
       <BottomSheet
@@ -1729,7 +1776,7 @@ export function ScorerPage() {
       >
         <form onSubmit={handleConfirmWicket} className="space-y-4">
           <div>
-            <p className="mb-2 text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+            <p className="mb-2 text-xs font-bold uppercase tracking-wider text-boundary-gold">
               How Out (No LBW)
             </p>
             <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
@@ -1746,8 +1793,8 @@ export function ScorerPage() {
                   }}
                   className={`min-h-[48px] rounded-xl px-2 font-display text-base font-bold uppercase tracking-wider transition-colors ${
                     wicketType === opt.value
-                      ? 'bg-ball-red text-chalk'
-                      : 'border border-deep-green/20 bg-white text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk'
+                      ? 'bg-ball-red text-flood-white'
+                      : 'border border-white/20 bg-[#0B1B3A] text-flood-white'
                   }`}
                 >
                   {opt.label}
@@ -1758,7 +1805,7 @@ export function ScorerPage() {
 
           {wicketType === 'runout' && currentInnings && (
             <div>
-              <p className="mb-2 text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+              <p className="mb-2 text-xs font-bold uppercase tracking-wider text-boundary-gold">
                 Who Got Out?
               </p>
               <div className="grid grid-cols-2 gap-2">
@@ -1771,8 +1818,8 @@ export function ScorerPage() {
                       onClick={() => setDismissedBatterId(b.playerId)}
                       className={`min-h-[48px] rounded-xl px-3 text-sm font-bold transition-colors ${
                         dismissedBatterId === b.playerId
-                          ? 'bg-deep-green text-straw dark:bg-straw dark:text-deep-green'
-                          : 'border border-deep-green/20 bg-white text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk'
+                          ? 'bg-boundary-gold text-[#0B1B3A]'
+                          : 'border border-white/20 bg-[#0B1B3A] text-flood-white'
                       }`}
                     >
                       {b.name}
@@ -1786,7 +1833,7 @@ export function ScorerPage() {
             currentInnings && (
               <div>
                 <div className="mb-1.5 flex items-center justify-between gap-2">
-                  <label className="block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-boundary-gold">
                     {wicketType === 'caught'
                       ? `Caught By (${currentInnings.bowlingTeamShort})`
                       : `Stumped By (${currentInnings.bowlingTeamShort})`}
@@ -1796,7 +1843,7 @@ export function ScorerPage() {
                     onClick={() =>
                       openAddPlayerSheet(currentInnings.bowlingTeamId)
                     }
-                    className="font-display text-xs font-extrabold uppercase tracking-wider text-ball-red hover:underline dark:text-straw"
+                    className="min-h-[48px] px-2 font-display text-xs font-extrabold uppercase tracking-wider text-boundary-gold hover:underline"
                   >
                     + Add Fielder
                   </button>
@@ -1804,7 +1851,7 @@ export function ScorerPage() {
                 <select
                   value={fielderId}
                   onChange={(e) => setFielderId(e.target.value)}
-                  className="w-full rounded-xl border border-deep-green/20 bg-white px-3 py-3 text-sm font-semibold text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
+                  className="min-h-[48px] w-full rounded-xl border border-white/20 bg-[#0B1B3A] px-3 text-sm font-semibold text-flood-white"
                 >
                   <option value="">
                     {wicketType === 'caught'
@@ -1828,7 +1875,7 @@ export function ScorerPage() {
           {currentInnings && currentInnings.wickets + 1 < 10 && (
             <div>
               <div className="mb-1.5 flex items-center justify-between gap-2">
-                <label className="block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+                <label className="block text-xs font-bold uppercase tracking-wider text-boundary-gold">
                   New Batter
                 </label>
                 <button
@@ -1836,7 +1883,7 @@ export function ScorerPage() {
                   onClick={() =>
                     openAddPlayerSheet(currentInnings.battingTeamId)
                   }
-                  className="font-display text-xs font-extrabold uppercase tracking-wider text-ball-red hover:underline dark:text-straw"
+                  className="min-h-[48px] px-2 font-display text-xs font-extrabold uppercase tracking-wider text-boundary-gold hover:underline"
                 >
                   + Add Player
                 </button>
@@ -1845,7 +1892,7 @@ export function ScorerPage() {
                 <select
                   value={nextBatterId}
                   onChange={(e) => setNextBatterId(e.target.value)}
-                  className="w-full rounded-xl border border-deep-green/20 bg-white px-3 py-3 text-sm font-semibold text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
+                  className="min-h-[48px] w-full rounded-xl border border-white/20 bg-[#0B1B3A] px-3 text-sm font-semibold text-flood-white"
                 >
                   {remainingBatters.map((p) => (
                     <option key={p.playerId} value={p.playerId}>
@@ -1854,7 +1901,7 @@ export function ScorerPage() {
                   ))}
                 </select>
               ) : (
-                <p className="rounded-xl border border-dashed border-deep-green/25 px-3 py-2.5 text-xs text-deep-green/70 dark:border-straw/25 dark:text-chalk/70">
+                <p className="rounded-xl border border-dashed border-white/25 px-3 py-2.5 text-xs text-flood-white/75">
                   No remaining batters in squad. Tap + Add Player above.
                 </p>
               )}
@@ -1865,13 +1912,12 @@ export function ScorerPage() {
             <p className="text-xs font-semibold text-ball-red">{wicketError}</p>
           )}
 
-          <motion.button
-            whileTap={{ scale: 0.96 }}
+          <button
             type="submit"
-            className="min-h-[54px] w-full rounded-xl bg-ball-red font-display text-xl font-extrabold uppercase tracking-wider text-chalk"
+            className="min-h-[54px] w-full rounded-xl bg-ball-red font-display text-xl font-extrabold uppercase tracking-wider text-flood-white shadow-sm"
           >
             Confirm Wicket
-          </motion.button>
+          </button>
         </form>
       </BottomSheet>
 
@@ -1883,7 +1929,7 @@ export function ScorerPage() {
         onClose={() => setBowlerSheetOpen(false)}
       >
         <div className="mb-3 flex items-center justify-between gap-2">
-          <p className="text-xs text-deep-green/75 dark:text-chalk/75">
+          <p className="text-xs text-flood-white/75">
             Max 2 overs per bowler. Previous over&apos;s bowler cannot bowl
             consecutive overs.
           </p>
@@ -1891,7 +1937,7 @@ export function ScorerPage() {
             <button
               type="button"
               onClick={() => openAddPlayerSheet(currentInnings.bowlingTeamId)}
-              className="shrink-0 rounded-lg border border-deep-green/20 px-2.5 py-1 font-display text-xs font-extrabold uppercase tracking-wider text-deep-green hover:bg-straw/25 dark:border-straw/30 dark:text-straw"
+              className="min-h-[48px] shrink-0 rounded-xl border border-boundary-gold/40 bg-[#0B1B3A] px-3 font-display text-xs font-extrabold uppercase tracking-wider text-boundary-gold"
             >
               + Add Player
             </button>
@@ -1906,28 +1952,26 @@ export function ScorerPage() {
               onClick={() => handlePickBowler(b.playerId)}
               className={`flex min-h-[52px] w-full items-center justify-between rounded-xl px-4 py-2.5 text-left transition-colors ${
                 b.eligible
-                  ? 'border border-deep-green/20 bg-white hover:border-deep-green hover:bg-straw/20 dark:border-straw/25 dark:bg-[#071F17] dark:hover:bg-straw/15'
-                  : 'cursor-not-allowed border border-deep-green/10 bg-deep-green/5 opacity-50 dark:border-white/10 dark:bg-black/20'
+                  ? 'border border-white/20 bg-[#0B1B3A] hover:border-boundary-gold'
+                  : 'cursor-not-allowed border border-white/10 bg-[#0B1B3A]/45 opacity-45'
               }`}
             >
               <div>
                 <div className="flex items-center gap-2">
-                  <p className="font-semibold text-deep-green dark:text-chalk">
-                    {b.name}
-                  </p>
+                  <p className="font-semibold text-flood-white">{b.name}</p>
                   {b.role && (
-                    <span className="rounded bg-deep-green/10 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-deep-green/70 dark:bg-straw/15 dark:text-straw">
+                    <span className="rounded bg-boundary-gold/20 px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-boundary-gold">
                       {b.role}
                     </span>
                   )}
                 </div>
                 {b.reason && (
-                  <p className="text-[11px] font-semibold text-ball-red dark:text-straw">
+                  <p className="text-[11px] font-semibold text-ball-red">
                     {b.reason}
                   </p>
                 )}
               </div>
-              <span className="font-scoreboard text-base font-bold text-deep-green/80 dark:text-straw">
+              <span className="font-scoreboard text-base font-bold text-boundary-gold">
                 {formatOvers(b.balls)} / 2.0 ov
               </span>
             </button>
@@ -1943,16 +1987,15 @@ export function ScorerPage() {
       >
         <div className="space-y-4">
           <div>
-            <p className="mb-2.5 text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+            <p className="mb-2.5 text-xs font-bold uppercase tracking-wider text-boundary-gold">
               Additional runs completed
             </p>
             <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-6">
               {WIDE_ADDITIONAL_OPTIONS.map((runs) => {
                 const selected = wideAdditionalRuns === runs;
                 return (
-                  <motion.button
+                  <button
                     key={`wd-opt-${runs}`}
-                    whileTap={{ scale: 0.94 }}
                     type="button"
                     onClick={() => {
                       triggerTapFeedback();
@@ -1960,29 +2003,29 @@ export function ScorerPage() {
                     }}
                     className={`min-h-[54px] rounded-xl font-scoreboard text-2xl font-extrabold transition-colors ${
                       selected
-                        ? 'bg-deep-green text-straw ring-2 ring-straw dark:bg-straw dark:text-deep-green'
-                        : 'border border-deep-green/20 bg-white text-deep-green hover:bg-deep-green/5 dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk'
+                        ? 'bg-boundary-gold text-[#0B1B3A] ring-2 ring-boundary-gold'
+                        : 'border border-white/20 bg-[#0B1B3A] text-flood-white'
                     }`}
                   >
                     {runs}
-                  </motion.button>
+                  </button>
                 );
               })}
             </div>
           </div>
 
-          <div className="space-y-1.5 rounded-2xl border border-deep-green/15 bg-white p-3.5 text-sm dark:border-straw/20 dark:bg-[#071F17]">
-            <div className="flex items-center justify-between text-deep-green/80 dark:text-chalk/80">
+          <div className="space-y-1.5 rounded-2xl border border-white/15 bg-[#0B1B3A] p-3.5 text-sm">
+            <div className="flex items-center justify-between text-flood-white/80">
               <span>Wide penalty</span>
               <span className="font-scoreboard text-base font-bold">1</span>
             </div>
-            <div className="flex items-center justify-between text-deep-green/80 dark:text-chalk/80">
+            <div className="flex items-center justify-between text-flood-white/80">
               <span>Additional runs</span>
               <span className="font-scoreboard text-base font-bold">
                 {wideAdditionalRuns}
               </span>
             </div>
-            <div className="flex items-center justify-between border-t border-deep-green/10 pt-2 font-bold text-deep-green dark:border-straw/15 dark:text-straw">
+            <div className="flex items-center justify-between border-t border-white/15 pt-2 font-bold text-boundary-gold">
               <span>Total extras</span>
               <span className="font-scoreboard text-xl font-extrabold">
                 {1 + wideAdditionalRuns}
@@ -1994,18 +2037,17 @@ export function ScorerPage() {
             <button
               type="button"
               onClick={() => setWideSheetOpen(false)}
-              className="min-h-[50px] rounded-xl border border-deep-green/20 font-display text-base font-bold uppercase tracking-wider text-deep-green dark:border-straw/25 dark:text-chalk"
+              className="min-h-[50px] rounded-xl border border-white/20 bg-[#0B1B3A] font-display text-base font-bold uppercase tracking-wider text-flood-white"
             >
               Cancel
             </button>
-            <motion.button
-              whileTap={{ scale: 0.96 }}
+            <button
               type="button"
               onClick={handleConfirmWide}
-              className="min-h-[50px] rounded-xl bg-deep-green font-display text-base font-extrabold uppercase tracking-wider text-straw dark:bg-straw dark:text-deep-green"
+              className="min-h-[50px] rounded-xl bg-boundary-gold font-display text-base font-extrabold uppercase tracking-wider text-[#0B1B3A]"
             >
               Confirm Wide
-            </motion.button>
+            </button>
           </div>
         </div>
       </BottomSheet>
@@ -2018,7 +2060,7 @@ export function ScorerPage() {
       >
         <form onSubmit={handleAddPlayerSubmit} className="space-y-4">
           <div>
-            <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+            <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-boundary-gold">
               Team
             </p>
             <div className="grid grid-cols-2 gap-2">
@@ -2048,10 +2090,10 @@ export function ScorerPage() {
                       setAddPlayerTeamId(option.id);
                       setAddPlayerError('');
                     }}
-                    className={`rounded-xl px-3 py-2.5 text-left transition-colors ${
+                    className={`min-h-[52px] rounded-xl px-3 py-2 text-left transition-colors ${
                       active
-                        ? 'bg-deep-green text-straw dark:bg-straw dark:text-deep-green'
-                        : 'border border-deep-green/20 bg-white text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk'
+                        ? 'bg-boundary-gold text-[#0B1B3A]'
+                        : 'border border-white/20 bg-[#0B1B3A] text-flood-white'
                     }`}
                   >
                     <span className="block text-[10px] font-extrabold uppercase tracking-wider opacity-75">
@@ -2069,7 +2111,7 @@ export function ScorerPage() {
           <div>
             <label
               htmlFor="add-player-name"
-              className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw"
+              className="mb-1 block text-xs font-bold uppercase tracking-wider text-boundary-gold"
             >
               Player Name
             </label>
@@ -2082,14 +2124,14 @@ export function ScorerPage() {
                 setAddPlayerError('');
               }}
               placeholder="Enter player name"
-              className="w-full rounded-xl border border-deep-green/20 bg-white px-3 py-2.5 text-sm font-medium text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
+              className="min-h-[48px] w-full rounded-xl border border-white/20 bg-[#0B1B3A] px-3 text-sm font-medium text-flood-white placeholder:text-flood-white/40"
             />
           </div>
 
           <div>
             <label
               htmlFor="add-player-role"
-              className="mb-1 block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw"
+              className="mb-1 block text-xs font-bold uppercase tracking-wider text-boundary-gold"
             >
               Player Role (Optional)
             </label>
@@ -2097,7 +2139,7 @@ export function ScorerPage() {
               id="add-player-role"
               value={newPlayerRole}
               onChange={(e) => setNewPlayerRole(e.target.value as PlayerRole)}
-              className="w-full rounded-xl border border-deep-green/20 bg-white px-3 py-2.5 text-sm font-semibold text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
+              className="min-h-[48px] w-full rounded-xl border border-white/20 bg-[#0B1B3A] px-3 text-sm font-semibold text-flood-white"
             >
               {ROLE_OPTIONS.map((r) => (
                 <option key={r.value} value={r.value}>
@@ -2108,7 +2150,7 @@ export function ScorerPage() {
           </div>
 
           {addPlayerError && (
-            <p className="rounded-lg bg-ball-red/10 px-3 py-2 text-xs font-semibold text-ball-red">
+            <p className="rounded-lg bg-ball-red/15 px-3 py-2 text-xs font-semibold text-ball-red">
               {addPlayerError}
             </p>
           )}
@@ -2117,18 +2159,17 @@ export function ScorerPage() {
             <button
               type="button"
               onClick={() => setAddPlayerSheetOpen(false)}
-              className="min-h-[50px] rounded-xl border border-deep-green/20 font-display text-base font-bold uppercase tracking-wider text-deep-green dark:border-straw/25 dark:text-chalk"
+              className="min-h-[50px] rounded-xl border border-white/20 bg-[#0B1B3A] font-display text-base font-bold uppercase tracking-wider text-flood-white"
             >
               Cancel
             </button>
-            <motion.button
-              whileTap={{ scale: 0.96 }}
+            <button
               disabled={addingPlayer}
               type="submit"
-              className="min-h-[50px] rounded-xl bg-deep-green font-display text-base font-extrabold uppercase tracking-wider text-straw disabled:opacity-50 dark:bg-straw dark:text-deep-green"
+              className="min-h-[50px] rounded-xl bg-boundary-gold font-display text-base font-extrabold uppercase tracking-wider text-[#0B1B3A] disabled:opacity-50"
             >
               {addingPlayer ? 'Adding...' : 'Add Player'}
-            </motion.button>
+            </button>
           </div>
         </form>
       </BottomSheet>
@@ -2140,7 +2181,6 @@ export function ScorerPage() {
         onClose={() => setExtrasSheetOpen(false)}
       >
         <div className="space-y-4">
-          {/* Delivery Type Tabs */}
           <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
             {EXTRAS_TABS.map((t) => {
               const active = extrasTab === t.id;
@@ -2149,10 +2189,10 @@ export function ScorerPage() {
                   key={t.id}
                   type="button"
                   onClick={() => switchExtrasTab(t.id)}
-                  className={`min-h-[42px] rounded-xl px-2 font-display text-sm font-bold uppercase tracking-wider transition-colors ${
+                  className={`min-h-[48px] rounded-xl px-2 font-display text-sm font-bold uppercase tracking-wider transition-colors ${
                     active
-                      ? 'bg-deep-green text-straw ring-2 ring-straw dark:bg-straw dark:text-deep-green'
-                      : 'border border-deep-green/20 bg-white text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk'
+                      ? 'bg-boundary-gold text-[#0B1B3A]'
+                      : 'border border-white/20 bg-[#0B1B3A] text-flood-white'
                   }`}
                 >
                   {t.label}
@@ -2161,10 +2201,9 @@ export function ScorerPage() {
             })}
           </div>
 
-          {/* Original delivery selector when Overthrow tab is active */}
           {extrasTab === 'overthrow' && (
             <div>
-              <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+              <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-boundary-gold">
                 Original Delivery Type
               </p>
               <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
@@ -2186,10 +2225,10 @@ export function ScorerPage() {
                           setExtrasCompletedRuns(1);
                         }
                       }}
-                      className={`min-h-[40px] rounded-xl px-2 font-display text-xs font-bold uppercase tracking-wider transition-colors ${
+                      className={`min-h-[48px] rounded-xl px-2 font-display text-xs font-bold uppercase tracking-wider transition-colors ${
                         selected
-                          ? 'bg-ball-red text-chalk'
-                          : 'border border-deep-green/20 bg-white text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk'
+                          ? 'bg-ball-red text-flood-white'
+                          : 'border border-white/20 bg-[#0B1B3A] text-flood-white'
                       }`}
                     >
                       {DELIVERY_LABELS[orig]}
@@ -2200,9 +2239,8 @@ export function ScorerPage() {
             </div>
           )}
 
-          {/* Completed / Batter Runs Control */}
           <div>
-            <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+            <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-boundary-gold">
               {extrasTab === 'noball' ||
               (extrasTab === 'overthrow' && extrasOriginType === 'noball')
                 ? 'Batter Runs Off Bat'
@@ -2229,8 +2267,8 @@ export function ScorerPage() {
                     }}
                     className={`min-h-[48px] rounded-xl font-scoreboard text-xl font-extrabold transition-colors ${
                       selected
-                        ? 'bg-deep-green text-straw ring-2 ring-straw dark:bg-straw dark:text-deep-green'
-                        : 'border border-deep-green/20 bg-white text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk'
+                        ? 'bg-boundary-gold text-[#0B1B3A]'
+                        : 'border border-white/20 bg-[#0B1B3A] text-flood-white'
                     }`}
                   >
                     {r}
@@ -2240,9 +2278,8 @@ export function ScorerPage() {
             </div>
           </div>
 
-          {/* Overthrow Runs Control */}
           <div>
-            <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+            <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-boundary-gold">
               Overthrow Runs
             </p>
             <div className="grid grid-cols-6 gap-1.5">
@@ -2256,10 +2293,10 @@ export function ScorerPage() {
                       triggerTapFeedback();
                       setExtrasOverthrowRuns(ot);
                     }}
-                    className={`min-h-[46px] rounded-xl font-scoreboard text-xl font-extrabold transition-colors ${
+                    className={`min-h-[48px] rounded-xl font-scoreboard text-xl font-extrabold transition-colors ${
                       selected
-                        ? 'bg-ball-red text-chalk'
-                        : 'border border-deep-green/20 bg-white text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk'
+                        ? 'bg-ball-red text-flood-white'
+                        : 'border border-white/20 bg-[#0B1B3A] text-flood-white'
                     }`}
                   >
                     {ot}
@@ -2270,79 +2307,64 @@ export function ScorerPage() {
           </div>
 
           {extrasOverthrowRuns > 0 && (
-            <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-deep-green/15 bg-white px-3 py-2.5 text-xs font-semibold text-deep-green dark:border-straw/20 dark:bg-[#071F17] dark:text-chalk">
+            <label className="flex min-h-[48px] cursor-pointer items-center gap-2.5 rounded-xl border border-white/15 bg-[#0B1B3A] px-3 py-2 text-xs font-semibold text-flood-white">
               <input
                 type="checkbox"
                 checked={extrasCrossedAtThrow}
                 onChange={(e) => setExtrasCrossedAtThrow(e.target.checked)}
-                className="h-4 w-4 accent-deep-green dark:accent-straw"
+                className="h-4 w-4 accent-[#FFC233]"
               />
               <span>Batters crossed at instant of throw (+1 completed run)</span>
             </label>
           )}
 
-          {/* Live Scoring Summary */}
-          <div className="space-y-1.5 rounded-2xl border border-deep-green/15 bg-white p-3.5 text-xs dark:border-straw/20 dark:bg-[#071F17]">
+          <div className="space-y-1.5 rounded-2xl border border-white/15 bg-[#0B1B3A] p-3.5 text-xs">
             <div className="flex items-center justify-between">
-              <span className="text-deep-green/70 dark:text-chalk/70">
-                Delivery
-              </span>
-              <span className="font-display text-sm font-extrabold uppercase text-deep-green dark:text-straw">
+              <span className="text-flood-white/70">Delivery</span>
+              <span className="font-display text-sm font-extrabold uppercase text-boundary-gold">
                 {DELIVERY_LABELS[extrasPreview.deliveryType]}
                 {extrasPreview.overthrowRuns > 0 ? ' + Overthrow' : ''}
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-deep-green/70 dark:text-chalk/70">
-                Completed runs
-              </span>
+              <span className="text-flood-white/70">Completed runs</span>
               <span className="font-scoreboard text-sm font-bold">
                 {extrasPreview.completedRuns}
               </span>
             </div>
             {extrasPreview.overthrowRuns > 0 && (
               <div className="flex items-center justify-between">
-                <span className="text-deep-green/70 dark:text-chalk/70">
-                  Overthrow runs
-                </span>
+                <span className="text-flood-white/70">Overthrow runs</span>
                 <span className="font-scoreboard text-sm font-bold">
                   {extrasPreview.overthrowRuns}
                 </span>
               </div>
             )}
             <div className="flex items-center justify-between">
-              <span className="text-deep-green/70 dark:text-chalk/70">
-                Team extras
-              </span>
+              <span className="text-flood-white/70">Team extras</span>
               <span className="font-scoreboard text-sm font-bold">
                 {extrasPreview.extraRuns}
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-deep-green/70 dark:text-chalk/70">
-                Batter runs
-              </span>
+              <span className="text-flood-white/70">Batter runs</span>
               <span className="font-scoreboard text-sm font-bold">
                 {extrasPreview.batterRuns}
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-deep-green/70 dark:text-chalk/70">
-                Bowler conceded
-              </span>
+              <span className="text-flood-white/70">Bowler conceded</span>
               <span className="font-scoreboard text-sm font-bold">
                 {extrasPreview.bowlerRuns}
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-deep-green/70 dark:text-chalk/70">
-                Legal ball
-              </span>
+              <span className="text-flood-white/70">Legal ball</span>
               <span className="font-bold">
                 {extrasPreview.legalBall ? 'Yes' : 'No'}
               </span>
             </div>
-            <div className="flex items-center justify-between border-t border-deep-green/10 pt-2 text-sm font-extrabold text-deep-green dark:border-straw/15 dark:text-straw">
+            <div className="flex items-center justify-between border-t border-white/15 pt-2 text-sm font-extrabold text-boundary-gold">
               <span>Total runs awarded</span>
               <span className="font-scoreboard text-lg">
                 {extrasPreview.totalRuns}
@@ -2354,18 +2376,17 @@ export function ScorerPage() {
             <button
               type="button"
               onClick={() => setExtrasSheetOpen(false)}
-              className="min-h-[50px] rounded-xl border border-deep-green/20 font-display text-base font-bold uppercase tracking-wider text-deep-green dark:border-straw/25 dark:text-chalk"
+              className="min-h-[50px] rounded-xl border border-white/20 bg-[#0B1B3A] font-display text-base font-bold uppercase tracking-wider text-flood-white"
             >
               Cancel
             </button>
-            <motion.button
-              whileTap={{ scale: 0.96 }}
+            <button
               type="button"
               onClick={handleConfirmExtras}
-              className="min-h-[50px] rounded-xl bg-deep-green font-display text-base font-extrabold uppercase tracking-wider text-straw dark:bg-straw dark:text-deep-green"
+              className="min-h-[50px] rounded-xl bg-boundary-gold font-display text-base font-extrabold uppercase tracking-wider text-[#0B1B3A]"
             >
               Confirm Delivery
-            </motion.button>
+            </button>
           </div>
         </div>
       </BottomSheet>
@@ -2377,10 +2398,9 @@ export function ScorerPage() {
         onClose={() => setRunOutSheetOpen(false)}
       >
         <form onSubmit={handleConfirmRunOut} className="space-y-4">
-          {/* 1. Who is out? */}
           {currentInnings && (
             <div>
-              <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+              <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-boundary-gold">
                 Who is out?
               </p>
               <div className="grid grid-cols-2 gap-2">
@@ -2408,8 +2428,8 @@ export function ScorerPage() {
                         }}
                         className={`min-h-[54px] rounded-xl px-3 py-2 text-left transition-colors ${
                           selected
-                            ? 'bg-ball-red text-chalk ring-2 ring-ball-red/40'
-                            : 'border border-deep-green/20 bg-white text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk'
+                            ? 'bg-ball-red text-flood-white ring-2 ring-ball-red/60'
+                            : 'border border-white/20 bg-[#0B1B3A] text-flood-white'
                         }`}
                       >
                         <span className="block text-[10px] font-extrabold uppercase tracking-wider opacity-80">
@@ -2425,12 +2445,11 @@ export function ScorerPage() {
             </div>
           )}
 
-          {/* Delivery Context (Normal vs Wide/NB/Bye/LB) */}
           <div>
-            <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+            <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-boundary-gold">
               Delivery Type
             </p>
-            <div className="grid grid-cols-5 gap-1.5">
+            <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-5">
               {(
                 ['normal', 'wide', 'noball', 'bye', 'legbye'] as DeliveryType[]
               ).map((dt) => {
@@ -2443,10 +2462,10 @@ export function ScorerPage() {
                       triggerTapFeedback();
                       setRunOutDeliveryType(dt);
                     }}
-                    className={`min-h-[38px] rounded-lg px-1.5 font-display text-xs font-bold uppercase tracking-wider transition-colors ${
+                    className={`min-h-[48px] rounded-xl px-1.5 font-display text-xs font-bold uppercase tracking-wider transition-colors ${
                       active
-                        ? 'bg-deep-green text-straw dark:bg-straw dark:text-deep-green'
-                        : 'border border-deep-green/20 bg-white text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk'
+                        ? 'bg-boundary-gold text-[#0B1B3A]'
+                        : 'border border-white/20 bg-[#0B1B3A] text-flood-white'
                     }`}
                   >
                     {DELIVERY_LABELS[dt]}
@@ -2456,9 +2475,8 @@ export function ScorerPage() {
             </div>
           </div>
 
-          {/* 2. Completed runs: 0 / 1 / 2 / 3 / 4 / More */}
           <div>
-            <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+            <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-boundary-gold">
               Completed runs (before wicket)
             </p>
             <div className="grid grid-cols-6 gap-1.5">
@@ -2473,10 +2491,10 @@ export function ScorerPage() {
                       setRunOutCompletedMore(false);
                       setRunOutCompletedRuns(r);
                     }}
-                    className={`min-h-[46px] rounded-xl font-scoreboard text-xl font-extrabold transition-colors ${
+                    className={`min-h-[48px] rounded-xl font-scoreboard text-xl font-extrabold transition-colors ${
                       selected
-                        ? 'bg-deep-green text-straw ring-2 ring-straw dark:bg-straw dark:text-deep-green'
-                        : 'border border-deep-green/20 bg-white text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk'
+                        ? 'bg-boundary-gold text-[#0B1B3A]'
+                        : 'border border-white/20 bg-[#0B1B3A] text-flood-white'
                     }`}
                   >
                     {r}
@@ -2490,18 +2508,18 @@ export function ScorerPage() {
                   setRunOutCompletedMore(true);
                   if (runOutCompletedRuns < 5) setRunOutCompletedRuns(5);
                 }}
-                className={`min-h-[46px] rounded-xl font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
+                className={`min-h-[48px] rounded-xl font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
                   runOutCompletedMore || runOutCompletedRuns > 4
-                    ? 'bg-deep-green text-straw ring-2 ring-straw dark:bg-straw dark:text-deep-green'
-                    : 'border border-deep-green/20 bg-white text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk'
+                    ? 'bg-boundary-gold text-[#0B1B3A]'
+                    : 'border border-white/20 bg-[#0B1B3A] text-flood-white'
                 }`}
               >
                 More
               </button>
             </div>
             {(runOutCompletedMore || runOutCompletedRuns > 4) && (
-              <div className="mt-2 flex items-center justify-between rounded-xl border border-deep-green/20 bg-white px-3 py-2 dark:border-straw/25 dark:bg-[#071F17]">
-                <span className="text-xs font-bold uppercase tracking-wider text-deep-green/80 dark:text-chalk/80">
+              <div className="mt-2 flex items-center justify-between rounded-xl border border-white/15 bg-[#0B1B3A] px-3 py-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-flood-white/80">
                   Completed runs ({runOutCompletedRuns})
                 </span>
                 <div className="flex items-center gap-2">
@@ -2510,11 +2528,11 @@ export function ScorerPage() {
                     onClick={() =>
                       setRunOutCompletedRuns((v) => Math.max(0, v - 1))
                     }
-                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-deep-green/25 font-scoreboard text-lg font-bold text-deep-green dark:border-straw/30 dark:text-chalk"
+                    className="flex h-12 w-12 items-center justify-center rounded-xl border border-white/20 font-scoreboard text-lg font-bold text-flood-white"
                   >
                     -
                   </button>
-                  <span className="min-w-[24px] text-center font-scoreboard text-lg font-extrabold text-deep-green dark:text-straw">
+                  <span className="min-w-[24px] text-center font-scoreboard text-lg font-extrabold text-boundary-gold">
                     {runOutCompletedRuns}
                   </span>
                   <button
@@ -2522,7 +2540,7 @@ export function ScorerPage() {
                     onClick={() =>
                       setRunOutCompletedRuns((v) => Math.min(12, v + 1))
                     }
-                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-deep-green/25 font-scoreboard text-lg font-bold text-deep-green dark:border-straw/30 dark:text-chalk"
+                    className="flex h-12 w-12 items-center justify-center rounded-xl border border-white/20 font-scoreboard text-lg font-bold text-flood-white"
                   >
                     +
                   </button>
@@ -2531,9 +2549,8 @@ export function ScorerPage() {
             )}
           </div>
 
-          {/* 3. Overthrow runs: 0 / 1 / 2 / 3 / 4 / More */}
           <div>
-            <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+            <p className="mb-1.5 text-xs font-bold uppercase tracking-wider text-boundary-gold">
               Overthrow runs (0 if none, 4 if boundary)
             </p>
             <div className="grid grid-cols-6 gap-1.5">
@@ -2548,10 +2565,10 @@ export function ScorerPage() {
                       setRunOutOverthrowMore(false);
                       setRunOutOverthrowRuns(r);
                     }}
-                    className={`min-h-[46px] rounded-xl font-scoreboard text-xl font-extrabold transition-colors ${
+                    className={`min-h-[48px] rounded-xl font-scoreboard text-xl font-extrabold transition-colors ${
                       selected
-                        ? 'bg-deep-green text-straw ring-2 ring-straw dark:bg-straw dark:text-deep-green'
-                        : 'border border-deep-green/20 bg-white text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk'
+                        ? 'bg-boundary-gold text-[#0B1B3A]'
+                        : 'border border-white/20 bg-[#0B1B3A] text-flood-white'
                     }`}
                   >
                     {r}
@@ -2565,18 +2582,18 @@ export function ScorerPage() {
                   setRunOutOverthrowMore(true);
                   if (runOutOverthrowRuns < 5) setRunOutOverthrowRuns(5);
                 }}
-                className={`min-h-[46px] rounded-xl font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
+                className={`min-h-[48px] rounded-xl font-display text-xs font-extrabold uppercase tracking-wider transition-colors ${
                   runOutOverthrowMore || runOutOverthrowRuns > 4
-                    ? 'bg-deep-green text-straw ring-2 ring-straw dark:bg-straw dark:text-deep-green'
-                    : 'border border-deep-green/20 bg-white text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk'
+                    ? 'bg-boundary-gold text-[#0B1B3A]'
+                    : 'border border-white/20 bg-[#0B1B3A] text-flood-white'
                 }`}
               >
                 More
               </button>
             </div>
             {(runOutOverthrowMore || runOutOverthrowRuns > 4) && (
-              <div className="mt-2 flex items-center justify-between rounded-xl border border-deep-green/20 bg-white px-3 py-2 dark:border-straw/25 dark:bg-[#071F17]">
-                <span className="text-xs font-bold uppercase tracking-wider text-deep-green/80 dark:text-chalk/80">
+              <div className="mt-2 flex items-center justify-between rounded-xl border border-white/15 bg-[#0B1B3A] px-3 py-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-flood-white/80">
                   Overthrow runs ({runOutOverthrowRuns})
                 </span>
                 <div className="flex items-center gap-2">
@@ -2585,11 +2602,11 @@ export function ScorerPage() {
                     onClick={() =>
                       setRunOutOverthrowRuns((v) => Math.max(0, v - 1))
                     }
-                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-deep-green/25 font-scoreboard text-lg font-bold text-deep-green dark:border-straw/30 dark:text-chalk"
+                    className="flex h-12 w-12 items-center justify-center rounded-xl border border-white/20 font-scoreboard text-lg font-bold text-flood-white"
                   >
                     -
                   </button>
-                  <span className="min-w-[24px] text-center font-scoreboard text-lg font-extrabold text-deep-green dark:text-straw">
+                  <span className="min-w-[24px] text-center font-scoreboard text-lg font-extrabold text-boundary-gold">
                     {runOutOverthrowRuns}
                   </span>
                   <button
@@ -2597,7 +2614,7 @@ export function ScorerPage() {
                     onClick={() =>
                       setRunOutOverthrowRuns((v) => Math.min(12, v + 1))
                     }
-                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-deep-green/25 font-scoreboard text-lg font-bold text-deep-green dark:border-straw/30 dark:text-chalk"
+                    className="flex h-12 w-12 items-center justify-center rounded-xl border border-white/20 font-scoreboard text-lg font-bold text-flood-white"
                   >
                     +
                   </button>
@@ -2606,28 +2623,26 @@ export function ScorerPage() {
             )}
           </div>
 
-          {/* 4. Batters crossed during incomplete run? */}
-          <label className="flex cursor-pointer items-start gap-2.5 rounded-xl border border-deep-green/15 bg-white px-3 py-2.5 text-xs dark:border-straw/20 dark:bg-[#071F17]">
+          <label className="flex min-h-[48px] cursor-pointer items-start gap-2.5 rounded-xl border border-white/15 bg-[#0B1B3A] px-3 py-2.5 text-xs">
             <input
               type="checkbox"
               checked={runOutCrossedAtWicket}
               onChange={(e) => setRunOutCrossedAtWicket(e.target.checked)}
-              className="mt-0.5 h-4 w-4 accent-deep-green dark:accent-straw"
+              className="mt-0.5 h-4 w-4 accent-[#FFC233]"
             />
-            <span className="font-semibold text-deep-green dark:text-chalk">
+            <span className="font-semibold text-flood-white">
               Batters had crossed during the run when the wicket was broken
-              <span className="mt-0.5 block font-normal text-deep-green/65 dark:text-chalk/65">
+              <span className="mt-0.5 block font-normal text-flood-white/65">
                 Determines which end the surviving batter &amp; incoming batter
                 occupy under Law 18.11/18.12.
               </span>
             </span>
           </label>
 
-          {/* Fielder (Run Out By) */}
           {currentInnings && (
             <div>
               <div className="mb-1.5 flex items-center justify-between gap-2">
-                <label className="block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+                <label className="block text-xs font-bold uppercase tracking-wider text-boundary-gold">
                   Run Out By ({currentInnings.bowlingTeamShort} Fielder)
                 </label>
                 <button
@@ -2635,7 +2650,7 @@ export function ScorerPage() {
                   onClick={() =>
                     openAddPlayerSheet(currentInnings.bowlingTeamId)
                   }
-                  className="font-display text-xs font-extrabold uppercase tracking-wider text-ball-red hover:underline dark:text-straw"
+                  className="min-h-[48px] px-2 font-display text-xs font-extrabold uppercase tracking-wider text-boundary-gold hover:underline"
                 >
                   + Add Fielder
                 </button>
@@ -2643,7 +2658,7 @@ export function ScorerPage() {
               <select
                 value={fielderId}
                 onChange={(e) => setFielderId(e.target.value)}
-                className="w-full rounded-xl border border-deep-green/20 bg-white px-3 py-3 text-sm font-semibold text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
+                className="min-h-[48px] w-full rounded-xl border border-white/20 bg-[#0B1B3A] px-3 text-sm font-semibold text-flood-white"
               >
                 <option value="">Skip / Team fielding</option>
                 {bowlingTeamPlayers.map((p) => (
@@ -2656,54 +2671,10 @@ export function ScorerPage() {
             </div>
           )}
 
-          {/* 5. Incoming Batter */}
-          {(wicketType === 'caught' || wicketType === 'stumped') &&
-            currentInnings && (
-              <div>
-                <div className="mb-1.5 flex items-center justify-between gap-2">
-                  <label className="block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
-                    {wicketType === 'caught'
-                      ? `Caught By (${currentInnings.bowlingTeamShort})`
-                      : `Stumped By (${currentInnings.bowlingTeamShort})`}
-                  </label>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      openAddPlayerSheet(currentInnings.bowlingTeamId)
-                    }
-                    className="font-display text-xs font-extrabold uppercase tracking-wider text-ball-red hover:underline dark:text-straw"
-                  >
-                    + Add Fielder
-                  </button>
-                </div>
-                <select
-                  value={fielderId}
-                  onChange={(e) => setFielderId(e.target.value)}
-                  className="w-full rounded-xl border border-deep-green/20 bg-white px-3 py-3 text-sm font-semibold text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
-                >
-                  <option value="">
-                    {wicketType === 'caught'
-                      ? 'Skip / Sub fielder'
-                      : 'Skip / Wicketkeeper'}
-                  </option>
-                  {bowlingTeamPlayers.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.name}
-                      {p.id === currentInnings.currentBowlerId
-                        ? ' (Bowler — c & b)'
-                        : p.isWicketkeeper || p.role === 'WK'
-                          ? ' (WK)'
-                          : ''}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-
           {currentInnings && currentInnings.wickets + 1 < 10 && (
             <div>
               <div className="mb-1.5 flex items-center justify-between gap-2">
-                <label className="block text-xs font-bold uppercase tracking-wider text-deep-green/75 dark:text-straw">
+                <label className="block text-xs font-bold uppercase tracking-wider text-boundary-gold">
                   Incoming Batter
                 </label>
                 <button
@@ -2711,7 +2682,7 @@ export function ScorerPage() {
                   onClick={() =>
                     openAddPlayerSheet(currentInnings.battingTeamId)
                   }
-                  className="font-display text-xs font-extrabold uppercase tracking-wider text-ball-red hover:underline dark:text-straw"
+                  className="min-h-[48px] px-2 font-display text-xs font-extrabold uppercase tracking-wider text-boundary-gold hover:underline"
                 >
                   + Add Player
                 </button>
@@ -2720,7 +2691,7 @@ export function ScorerPage() {
                 <select
                   value={nextBatterId}
                   onChange={(e) => setNextBatterId(e.target.value)}
-                  className="w-full rounded-xl border border-deep-green/20 bg-white px-3 py-3 text-sm font-semibold text-deep-green dark:border-straw/25 dark:bg-[#071F17] dark:text-chalk"
+                  className="min-h-[48px] w-full rounded-xl border border-white/20 bg-[#0B1B3A] px-3 text-sm font-semibold text-flood-white"
                 >
                   {remainingBatters.map((p) => (
                     <option key={p.playerId} value={p.playerId}>
@@ -2729,37 +2700,32 @@ export function ScorerPage() {
                   ))}
                 </select>
               ) : (
-                <p className="rounded-xl border border-dashed border-deep-green/25 px-3 py-2.5 text-xs text-deep-green/70 dark:border-straw/25 dark:text-chalk/70">
+                <p className="rounded-xl border border-dashed border-white/25 px-3 py-2.5 text-xs text-flood-white/75">
                   No remaining batters in squad. Tap + Add Player above.
                 </p>
               )}
             </div>
           )}
 
-          {/* Live Calculation Summary */}
-          <div className="space-y-1 rounded-2xl border border-deep-green/15 bg-white p-3 text-xs dark:border-straw/20 dark:bg-[#071F17]">
+          <div className="space-y-1 rounded-2xl border border-white/15 bg-[#0B1B3A] p-3 text-xs">
             <div className="flex items-center justify-between">
-              <span className="text-deep-green/70 dark:text-chalk/70">
+              <span className="text-flood-white/70">
                 Runs credited (total / bat / ext)
               </span>
-              <span className="font-scoreboard text-sm font-bold text-deep-green dark:text-straw">
+              <span className="font-scoreboard text-sm font-bold text-boundary-gold">
                 {runOutPreview.alloc.totalRuns} ({runOutPreview.alloc.batterRuns}{' '}
                 bat + {runOutPreview.alloc.extraRuns} ext)
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-deep-green/70 dark:text-chalk/70">
-                Next striker
-              </span>
-              <span className="font-bold text-deep-green dark:text-chalk">
+              <span className="text-flood-white/70">Next striker</span>
+              <span className="font-bold text-flood-white">
                 {runOutPreview.nextStrikerName}
               </span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="text-deep-green/70 dark:text-chalk/70">
-                Next non-striker
-              </span>
-              <span className="font-semibold text-deep-green/80 dark:text-chalk/80">
+              <span className="text-flood-white/70">Next non-striker</span>
+              <span className="font-semibold text-flood-white/80">
                 {runOutPreview.nextNonStrikerName}
               </span>
             </div>
@@ -2777,17 +2743,16 @@ export function ScorerPage() {
                 setWicketType('caught');
                 setWicketSheetOpen(true);
               }}
-              className="min-h-[50px] rounded-xl border border-deep-green/20 font-display text-base font-bold uppercase tracking-wider text-deep-green dark:border-straw/25 dark:text-chalk"
+              className="min-h-[50px] rounded-xl border border-white/20 bg-[#0B1B3A] font-display text-base font-bold uppercase tracking-wider text-flood-white"
             >
               Back
             </button>
-            <motion.button
-              whileTap={{ scale: 0.96 }}
+            <button
               type="submit"
-              className="min-h-[50px] rounded-xl bg-ball-red font-display text-base font-extrabold uppercase tracking-wider text-chalk"
+              className="min-h-[50px] rounded-xl bg-ball-red font-display text-base font-extrabold uppercase tracking-wider text-flood-white"
             >
               Confirm Run Out
-            </motion.button>
+            </button>
           </div>
         </form>
       </BottomSheet>

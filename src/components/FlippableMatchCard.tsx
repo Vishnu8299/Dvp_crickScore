@@ -30,7 +30,8 @@ function getTeamInningsScore(match: Match, teamId: string) {
 
 /**
  * 3D flippable match card for LivePage:
- * Front shows match summary & score; tapping flips in 3D (rotateY) to reveal both squads.
+ * Front shows match summary & score; flips only via the explicit "Squads ↻" button
+ * so vertical scroll gestures never accidentally flip cards.
  */
 export function FlippableMatchCard({
   match,
@@ -79,17 +80,8 @@ export function FlippableMatchCard({
       >
         {/* FRONT FACE: Fixture & Score Summary */}
         <article
-          onClick={() => setIsFlipped(true)}
-          role="button"
-          tabIndex={isFlipped ? -1 : 0}
-          aria-label={`Match ${match.matchNumber}: ${match.teamAName} vs ${match.teamBName}. Tap to flip for squads.`}
-          onKeyDown={(e) => {
-            if (e.key === 'Enter' || e.key === ' ') {
-              e.preventDefault();
-              setIsFlipped(true);
-            }
-          }}
-          className={`backface-hidden col-start-1 row-start-1 flex cursor-pointer flex-col justify-between overflow-hidden rounded-2xl border bg-[#132A55]/95 p-3.5 text-flood-white shadow-lg transition-colors sm:p-4 ${
+          aria-label={`Match ${match.matchNumber}: ${match.teamAName} vs ${match.teamBName}`}
+          className={`backface-hidden col-start-1 row-start-1 flex flex-col justify-between overflow-hidden rounded-2xl border bg-[#132A55]/95 p-3.5 text-flood-white shadow-lg transition-colors sm:p-4 ${
             isLive
               ? 'border-ball-red/80 ring-1 ring-ball-red/50'
               : 'border-white/15 hover:border-boundary-gold/50'
@@ -218,17 +210,13 @@ export function FlippableMatchCard({
             <div className="flex shrink-0 items-center gap-2">
               <button
                 type="button"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setIsFlipped(true);
-                }}
+                onClick={() => setIsFlipped(true)}
                 className="inline-flex min-h-[44px] items-center rounded-xl border border-boundary-gold/45 bg-[#0B1B3A]/85 px-3 font-display text-xs font-extrabold uppercase tracking-wider text-boundary-gold transition-colors hover:bg-boundary-gold hover:text-[#0B1B3A]"
               >
                 Squads ↻
               </button>
               <Link
                 to={`/matches/${match.id}`}
-                onClick={(e) => e.stopPropagation()}
                 className="inline-flex min-h-[44px] items-center rounded-xl bg-boundary-gold px-3 font-display text-xs font-extrabold uppercase tracking-wider text-[#0B1B3A] transition-opacity hover:opacity-90"
               >
                 Details →
